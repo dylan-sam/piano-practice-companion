@@ -231,11 +231,32 @@ export class ChordJudge {
     return []
   }
 
+  /** Whether the notes gathered for a chord are the ones it wants, at this judge's stage (its rhythm aside). */
+  private hasNotes(slot: Slot, notes: ReadonlySet<number>): boolean {
+    const bassOnly = this.stage === 'bass' || this.stage === 'pattern'
+    return bassOnly ? [...notes].some((note) => note % 12 === slot.chord.bass) : coversChord(notes, slot.chord)
+  }
+
   /** Whether the notes gathered for a chord and the keys struck make it, at this judge's stage. */
   private made(slot: Slot, notes: Set<number>): boolean {
-    const bassOnly = this.stage === 'bass' || this.stage === 'pattern'
-    if (bassOnly ? ![...notes].some((note) => note % 12 === slot.chord.bass) : !coversChord(notes, slot.chord)) return false
-    return this.beatsOf(slot).every((beat) => this.presses.some((press) => Math.abs(press - beat) <= this.window))
+    return this.hasNotes(slot, notes) &&
+      this.beatsOf(slot).every((beat) => this.presses.some((press) => Math.abs(press - beat) <= this.window))
+  }
+
+  /**
+   * Wait mode: whether a chord begun by `beat` is still to be played. Broken, its notes are
+   * enough (its rhythm is judged as the band goes on); otherwise it must be accepted.
+   */
+  waitingFor(beat: number): boolean {
+    const { slots } = this.timeline
+    for (let i = this.finalized; i < slots.length; i++) {
+      const slot = slots[i]
+      if (slot.start > beat + 0.001) return false
+      if (slot.chordIndex < 0 || this.judged.has(i) || slot.start + slot.beats <= beat) continue
+      if (this.broken && this.hasNotes(slot, this.gathered.get(i) ?? new Set())) continue
+      return true
+    }
+    return false
   }
 
   /** The chord sounding at a beat, if any. */

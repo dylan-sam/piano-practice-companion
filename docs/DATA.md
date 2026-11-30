@@ -653,8 +653,8 @@ readings of the same files:
 
 The catalog has chords only. To test the app's lead sheets (a melody over the
 chords) on real music, `weimar_playlist.py` turns the solos of the
-[Weimar Jazz Database](https://jazzomat.hfm-weimar.de/) into a Studio export
-that the app imports with **Import > Studio export**. The database, the solo
+[Weimar Jazz Database](https://jazzomat.hfm-weimar.de/) into a PPC .json export
+that the app imports with **Import > PPC .json export**. The database, the solo
 files made from it and the licks mined from them are **not shipped** with the
 project and the app does not load them: they live in the `weimar/` folder of
 your copy, which git ignores. It is a test tool.
@@ -667,8 +667,8 @@ python weimar_playlist.py wjazzd.db weimar/weimar_some.json --melid 1 3  # chose
 
 | File in `weimar/` | What it is | Used by |
 |---|---|---|
-| `weimar_solos.json` | the 450 solos as lead sheets (about 14 MB) | **Import > Studio export** in the Lead Sheet Player or Lead Sheet Sightreading; `pnpm run licks` |
-| `licks_weimar.json` | 704 licks and 120 common patterns mined from the solos ([licks](LICKS.md)) | **Import > Studio export**, to try them |
+| `weimar_solos.json` | the 450 solos as lead sheets (about 14 MB) | **Import > PPC .json export** in the Lead Sheet Player or Lead Sheet Sightreading; `pnpm run licks` |
+| `licks_weimar.json` | 704 licks and 120 common patterns mined from the solos ([licks](LICKS.md)) | **Import > PPC .json export**, to try them |
 
 The database holds 456 transcribed solos (saxophones, trumpets, trombone,
 clarinet, vibraphone, piano, guitar) with every note's bar, beat and position

@@ -10,7 +10,7 @@ import type { Tune } from '../src/music/songs'
 import { getStyle } from '../src/styles'
 import { DEFAULT_DISPLAY } from '../src/ui/display'
 import {
-  alteredNotes, answerChart, cutExcerpt, excerptAt, fromSource, hiddenRun, judge, MAX_ALL_NOTES, MAX_BARS, melodyAloneMidi, pickExcerpt,
+  alteredNotes, answerChart, cutExcerpt, excerptAt, canDictate, hiddenRun, judge, MAX_ALL_NOTES, MAX_BARS, melodyAloneMidi, pickExcerpt,
   transposeGuesses, type Excerpt,
 } from '../src/exercises/melodicDictation'
 import { makeLickChart, parseChords, parseNotes } from '../src/exercises/builder/lickCharts'
@@ -195,7 +195,7 @@ describe('excerpts of the shipped songs and licks', () => {
 
   it('are short, on the lick grid, and hide notes between the first and the last', () => {
     for (const [tunes, source] of [[licks, 'licks'], [songs, 'songs']] as const) {
-      const pool = tunes.filter(fromSource(source))
+      const pool = tunes.filter(canDictate)
       expect(pool.length, source).toBeGreaterThan(50)
       const random = seeded(7)
       for (const guesses of [1, 3, 8, 'all'] as const) {
@@ -217,17 +217,17 @@ describe('excerpts of the shipped songs and licks', () => {
   it('can have no alterations, or alterations among the notes to guess', () => {
     const random = seeded(11)
     for (let i = 0; i < 40; i++) {
-      const plain = pickExcerpt(licks.filter(fromSource('licks')), 3, random, '', 'none')!
+      const plain = pickExcerpt(licks.filter(canDictate), 3, random, '', 'none')!
       expect(alteredNotes(plain.chart)).toEqual([])
-      const altered = pickExcerpt(songs.filter(fromSource('songs')), 3, random, '', 'with')!
+      const altered = pickExcerpt(songs.filter(canDictate), 3, random, '', 'with')!
       expect(altered.hidden.some((index) => alteredNotes(altered.chart).includes(index))).toBe(true)
       expect(altered.hidden).toHaveLength(3)
       expect(altered.hidden).not.toContain(altered.chart.melody!.notes.length - 1)
     }
   })
 
-  it('leave the drills of the lick database out', () => {
-    expect(licks.filter(fromSource('licks')).every((tune) => tune.chart.lick?.kind !== 'exercise')).toBe(true)
-    expect(songs.filter(fromSource('licks'))).toHaveLength(0)
+  it('come from the songs and the licks, without the drills of the lick database', () => {
+    expect(licks.filter(canDictate).every((tune) => tune.chart.lick?.kind !== 'exercise')).toBe(true)
+    expect(songs.filter(canDictate).length).toBeGreaterThan(50) // the songs all stay
   })
 })

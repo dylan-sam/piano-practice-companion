@@ -69,7 +69,7 @@ The back button and a screen's title go up one level (`parentRoute` in
 `src/router.ts`): a screen to its area's menu, an area's menu to the main menu.
 Import works the same on every screen that offers it (`src/library/importTunes.ts`,
 `src/ui/ImportDialog.tsx`): an import is read first (iReal Pro links, a MusicXML
-lead sheet, Studio links pasted from Share, or a Studio export), then saved into
+lead sheet, Piano Practice Companion links or a list of them, or a PPC .json export), then saved into
 the playlists chosen for its lists (`src/ui/PlaylistTarget.tsx`,
 `src/library/playlistChoice.ts`). Charts are saved in the one library of saved
 tunes, so a chart imported in a sightreader is in the matching player too.
@@ -87,9 +87,16 @@ main menu) brings them back, with the example exercises deleted (hidden as `exer
 shows one playlist (the chooser only when there is more than one; the playlist
 shown is shared by every screen: `useShownPlaylist`), the Playlists panel
 (`src/ui/PlaylistPanel.tsx`: make, show and delete playlists; a song's playlists are ticked in Edit Song's Manage playlists, `src/ui/ManagePlaylists.tsx`) and, for the licks and exercises, their categories.
-Export (`src/ui/ExportPlaylists.tsx`) writes the playlists ticked, each under the
-name typed, with `serializeStudioPlaylists`; a new song is saved into a playlist
-chosen in `src/ui/SaveToPlaylist.tsx`.
+Export (`src/ui/ExportMenu.tsx`, files made in `src/library/songExport.ts`) has
+**Export song as...** (a Piano Practice Companion link or an iReal Pro link, copied;
+a PPC .json file; a MusicXML score) and **Export playlist as...** (a playlist, the
+App Playlist included: a .txt list of PPC links or of iReal Pro links, a PPC .json
+file written with `serializeStudioPlaylists`, a .zip of MusicXML scores). MusicXML is
+written by `src/formats/musicxmlWrite.ts` (melody, chord symbols, key, meters, repeats,
+endings, marks, tempo; the shipped lead sheets read back unchanged, `tests/musicxmlWrite.test.ts`),
+zip archives by `src/formats/zip.ts` (stored, no compression; it also reads .mxl files).
+Several one-song iReal Pro links imported together go into one playlist, "iReal Pro links".
+A new song is saved into a playlist chosen in `src/ui/SaveToPlaylist.tsx`.
 
 Routes live in `src/router.ts` and `src/Root.tsx`. The exercises are described
 in [docs/EXERCISES.md](../docs/EXERCISES.md).
@@ -153,7 +160,7 @@ tunes:
 | tunes | the catalog, the shipped lead sheets and every saved tune | the 1,479 shipped lead sheets and saved tunes with a melody (no catalog search, no New; the licks and exercises are in Exercises Sightreading) |
 | a lead sheet | drawn as a chord chart, played without its melody | drawn on a staff, played with its melody |
 | Mixer | bass, piano, drums | bass, piano, melody, drums |
-| Import | iReal Pro and Studio exports | MusicXML and Studio exports |
+| Import | iReal Pro, PPC links and PPC .json exports | MusicXML, PPC links and PPC .json exports |
 | last tune opened | remembered | remembered separately |
 | no tune to play | (the catalog is always there) | a page explaining how to import lead sheets |
 
@@ -192,12 +199,12 @@ How it is drawn and played:
 | sound | channel 3, panned slightly right, with the style's swing (eighth-note "ands" move later; a beat written in sixteenths stays straight, so its sixteenths stay even); its own strip in the Mixer. The band's grooves follow the same rule (a Pattern Creator groove with sixteenths) | `src/engine/melody.ts` (`straightBeats`), `src/engine/events.ts` (`swingPlacer`), `src/engine/arrange.ts` |
 
 Charts with a melody are imported as MusicXML (**Import > MusicXML**,
-`src/formats/musicxml.ts`) or as a Studio export. From a MusicXML file:
+`src/formats/musicxml.ts`) or as a PPC .json export. From a MusicXML file:
 
 | MusicXML | Chart |
 |---|---|
 | first part, first voice (the top note of a chord); ties joined, grace notes left out | the melody |
-| `<harmony>` (root, kind, alterations, bass), or a short text above the staff that reads as a chord | chord symbols: `dominant` + flat 9 is `C7b9`, `half-diminished` is `Bh7` |
+| `<harmony>` (root, kind, alterations, bass), or a short text above the staff that reads as a chord | chord symbols: `dominant` + flat 9 is `C7b9`, `half-diminished` is `Bh7`; a kind's `text` that spells the whole suffix (`m7b5`, `maj7#11`, as Export writes it) comes first when there are no alterations |
 | `<key>`, `<time>`, `<sound tempo>` | key and mode, meter and its changes, tempo |
 | repeats, endings, double and final bar lines, segno, coda, `<rehearsal>`, D.C./D.S. texts | the chart's marks |
 | a first bar shorter than its meter (a pickup) | a whole bar with its notes at the end |
@@ -208,7 +215,7 @@ Nottingham tunes only. A bar shorter than its meter (a pickup) is a `partial`
 bar: `time` is its length and the meter goes on unchanged (`barMeters` in
 `src/music/chart.ts`). The shipped lead sheets and how they were checked:
 [docs/DATA.md](../docs/DATA.md#lead-sheets-shipped-with-the-app). To test with real solos, `weimar_playlist.py` turns the Weimar Jazz
-Database into a Studio export in `weimar/` (not shipped, not in git) to import ([the data](../docs/DATA.md#testing-lead-sheets-with-the-weimar-jazz-database)).
+Database into a PPC .json export in `weimar/` (not shipped, not in git) to import ([the data](../docs/DATA.md#testing-lead-sheets-with-the-weimar-jazz-database)).
 
 ## The Display menu
 
@@ -243,12 +250,11 @@ playlist, then the other saved playlists, then the catalog's results.
 | Edit Song → Manage playlists, Save, Save new song, Delete song | the editor | the song's playlists (no edits yet); the edits saved in place (one's own song) or as a new song into a playlist chosen, then edited on; the song deleted for good (an app song only hidden) |
 | Restore all default songs | main menu, beside Delete all my data | the App Playlist's songs deleted (hidden), the App Playlist itself, and the example exercises deleted, come back |
 | Import → iReal Pro (MusicXML on the lead sheet screens) | Studio's tune list | reads iReal Pro links or playlist files, then saves them into the playlists chosen |
-| Import → Studio shared link | Studio's tune list | reads one or more links copied with Share, then saves them into a playlist |
-| Import → Studio export | Studio's tune list | reads a file made by Export; its playlist names are suggested for new playlists |
+| Import → PPC link export | Studio's tune list | reads one or more Piano Practice Companion links (pasted, or a .txt list from Export), then saves them into a playlist |
+| Import → PPC .json export | Studio's tune list | reads a .json file made by Export; its playlist names are suggested for new playlists |
 | Export → MIDI file, WAV audio, MP3 audio | Studio's top bar | the band's track as it plays now (see below) |
-| Export → Playlists to export | Studio's top bar | downloads the playlists ticked, each under the name typed, as a JSON file of editable charts (not the App Playlist) |
-| Share → Copy Studio link | Studio's top bar | a link that opens the chart in this app; nothing is uploaded |
-| Share → Copy iReal Pro link | Studio's top bar | an `irealb://` link that opens in iReal Pro |
+| Export → Export song as... | Studio's top bar | the song shown as a Piano Practice Companion link (copied; opens it in this app, nothing is uploaded), a PPC .json file, an iReal Pro link (copied) or a MusicXML score |
+| Export → Export playlist as... | Studio's top bar | a playlist (the App Playlist too) as a .txt list of PPC links, a PPC .json file, a .txt list of iReal Pro links or a .zip of MusicXML scores |
 
 Export a file before clearing the browser's storage, or the tunes are lost.
 
@@ -260,10 +266,29 @@ shared by the player and the exercises (`src/audio/useMixer.ts`). Its parts:
 | Bass, Piano (or Guitar), Melody, Drums | 0, 1, 3, 9 | channel 2 is the live MIDI keyboard's piano |
 | Click | 4 | the metronome (`src/engine/click.ts`, adapted from OpenStand): a bell (GM note 34) on each downbeat, a click (33) on the other beats, every dotted quarter in 6/8, 9/8 and 12/8; none in the count-in (the drums count) or the ending. Channel 4 is made a percussion part by a Roland GS "use for rhythm part" message (`gsRhythmPart` in `midiWriter.ts`), so the click has its own fader apart from the drums. Always written, muted until turned on; on or off is kept in the browser |
 
-**Sync** (-300 to +300 ms, kept in the browser) is added to the output
+**Sync** (a number box, -300 to +300 ms, kept in the browser; a number out of range is brought back into it) is added to the output
 latency the browser reports (`player.ts` `heardPosition`): with Bluetooth
 headphones the band is heard later than it is played, so the highlight, the
-scale shown and the judging of your notes wait for it.
+scale shown and the judging of your notes wait for it. **Delay check**, under
+Sync, measures it: the band's output plays ten clicks (`Player.playClicks`, which
+gives the moment the device reports each is heard), you play a key on each (a
+MIDI key of any connected keyboard, even on a screen that has not connected it, the Tap button or Space), and the middle lateness of the keys after
+the first two clicks becomes the Sync (`src/audio/delayCheck.ts`, `src/ui/DelayCheck.tsx`).
+
+**The room**: each track's reverb send (`src/engine/arrange.ts`): the piano 80,
+the melody 75, the bass 30, the drums 12, so the piano and the melody ring while
+the count-in and the ride stay crisp. The swing ride is accented on 2 and 4
+(velocity 94, with the hi-hat), its skip notes soft (44). In other simple meters the swing ride plays
+groups of 2, 3 or 4 beats, each accented on its second beat (`DrumPart.fit`,
+`SWING_FIT` in `src/styles/index.ts`): 3/4 is 1 2 3 with the accent on 2, 5/4 is 3 + 2,
+6/4 is 3 + 3, 7/4 is 4 + 3; 6/8, 9/8 and 12/8 keep their own patterns (`src/styles/compound.ts`).
+
+**Practice > Wait for me** (`src/exercises/waitMode.ts`, the sightreading screens): the
+band stops at each note or chord due until it is played on the MIDI keyboard. The player
+holds (`Player.hold`: the sequencer paused, its notes released, still counted as playing so
+the keys are judged) and goes on (`goOn`); the judges say what is due (`MelodyJudge` and
+`ChordJudge` `waitingFor`), checked on every frame and after each key
+([docs/EXERCISES.md](../docs/EXERCISES.md#wait-mode)).
 
 **Practice > Keys** (`src/music/practice.ts` `KEY_STEPS`, `src/engine/keyOrder.ts`):
 a step each chorus (a fourth or a fifth, a half step up or down, a whole step,
@@ -478,8 +503,8 @@ module of the same folder differ only in case (`ui/Effects.tsx` and
 | `src/styles/` | the seven styles (the Jazz Waltz in `jazzWaltz.ts`), compound meters (`compound.ts`) and the Pattern Creator (`lab.ts`) |
 | `src/audio/` | the synthesizer (SpessaSynth, `player.ts`), playback (`usePlayer.ts`), mixer, MIDI input (`useMidiKeyboard`, `nativeMidi.ts`) |
 | `src/music/` | chords (`chords.ts`), charts and tuplets (`chart.ts`), melodies (`melody.ts`) and their ABC notation (`abc.ts`), places on the staff (`staff.ts`), the `lick` record of licks and exercises and their rhythm rule (`licks.ts`), Roman numerals (`roman.ts`), practice settings (`practice.ts`), chart editing (`edit.ts`) |
-| `src/formats/` | iReal Pro import (`ireal.ts`) and export (`irealWrite.ts`), share links (`share.ts`) |
-| `src/library/` | the catalog (`catalog.ts`), saved tunes (`db.ts`), playlists (`playlists.ts`, `playlistChoice.ts`, export files in `playlistExport.ts`), imports (`importTunes.ts`), saved styles, browser storage (`storage.ts`, and a screen's settings kept there: `useStoredSettings.ts`) |
+| `src/formats/` | iReal Pro import (`ireal.ts`) and export (`irealWrite.ts`), MusicXML import (`musicxml.ts`) and export (`musicxmlWrite.ts`), zip archives (`zip.ts`), share links (`share.ts`) |
+| `src/library/` | the catalog (`catalog.ts`), saved tunes (`db.ts`), playlists (`playlists.ts`, `playlistChoice.ts`, export files in `playlistExport.ts` and `songExport.ts`), imports (`importTunes.ts`), saved styles, browser storage (`storage.ts`, and a screen's settings kept there: `useStoredSettings.ts`) |
 | `src/ui/` | screens and controls: chart, lead sheet (`LeadSheet.tsx`, measured by `engraving.ts`, notes written on it by `useStaffInput.ts`), transport, mixer, menus, editor, Pattern Creator, loop picking (`useLoopPicking.ts`), keyboard shortcuts (`useWindowKeys.ts`), check-box filters (`CheckFilter.tsx`: Progressions, Playlists, Licks) |
 | `src/exercises/` | Name the progression, Melodic Dictation (`MelodicDictation.tsx`, `melodicDictation.ts`), Chord Sightreading, Lead Sheet and Exercises Sightreading (`MelodySightreading.tsx`, `melodyReading.ts`: `arrangeMelody`), Lick Sightreading (`LickSightreading.tsx`, `lickReading.ts`), Free Improvisation (`FreeImprovisation.tsx`, `improvisation.ts`, `toneColors.ts`). Shared by the exercises: the key menu, Tonic and Cadence, status messages, MIDI notes held, source buttons and random song picker (`ExerciseControls.tsx`); by the sightreaders: where the music comes from, with the song list, Import and the catalog (`useSongSource.ts`, laid out by `SongWorkspace.tsx`), the band's settings (`useBand.ts`), the hand-over of endless lines (`useEndlessLine.ts`); by the melody screens: judging (`useMelodyJudging.ts`) and the Scoring button, sheet and score line (`ReadingControls.tsx`) |
 | `src/lessons/` | The Lessons tab: its 46-week program, each step's page (what to do, why, the theory with staves and progressions, references), the links that open a screen set up for a step, the targets that tick a step, progress kept on the device, the lesson songs' scale maps |

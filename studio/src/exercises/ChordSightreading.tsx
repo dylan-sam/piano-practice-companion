@@ -32,6 +32,7 @@ import { MidiButton } from './ReadingControls'
 import { useLessonLink } from '../lessons/lessonLink'
 import { useLessonGoal } from '../lessons/useLessonGoal'
 import { LessonDone } from '../lessons/LessonDone'
+import { keepWaiting } from './waitMode'
 import { ChordJudge, INFINITE_GROUPS, infiniteLine, isMistakes, mistakeKey, VOICINGS, type InfiniteLine, type Mistakes, type Voicing } from './sightReading'
 import { useEndlessLine } from './useEndlessLine'
 import { useProgressionSources, useSongSource, type SourceMode } from './useSongSource'
@@ -81,6 +82,7 @@ export function ChordSightreading() {
   // Where the band was paused: Play goes on from there, the chords before it judged already
   const { pausedAt, hold: holdPause, forget: forgetPause } = usePausedAt(playerRef)
   const judgeRef = useRef<ChordJudge | null>(null)
+  const [waiting, setWaiting] = useState(false) // wait mode: the band waits for the chord due
   const scoringRef = useRef(false)
   const infiniteRef = useRef<InfiniteLine | null>(null)
   const endless = useEndlessLine<PreparedChunk>(playerRef)
@@ -147,8 +149,9 @@ export function ChordSightreading() {
     })
   }, [])
 
-  /** Mark every expired slot, so a miss turns red only after its allowed beats. */
+  /** Mark every expired slot, so a miss turns red only after its allowed beats (in wait mode, the band first waits for the chord due). */
   const finalizeThrough = useCallback((targetBeat: number) => {
+    setWaiting(keepWaiting(playerRef.current, !!judgeRef.current?.waitingFor(targetBeat), scoringRef.current))
     for (const slot of judgeRef.current?.expire(targetBeat) ?? []) {
       if (!scoringRef.current) continue
       setFeedback((current) => ({ ...current, [feedbackKey(slot)]: 'missed' }))
@@ -167,6 +170,7 @@ export function ChordSightreading() {
     if (!slot) return
     setFeedback((current) => ({ ...current, [feedbackKey(slot)]: 'correct' }))
     if (scoringRef.current) judged('sightreading', judgementOf(currentBeat - slot.start))
+    if (player.isWaiting) setWaiting(keepWaiting(player, !!judgeRef.current?.waitingFor(currentBeat), scoringRef.current))
   }, [])
   /** Release the local piano voice when a physical key lifts. */
   const onNoteOff = useCallback((note: number) => { playerRef.current?.liveNoteOff(note) }, [])
@@ -495,6 +499,7 @@ export function ChordSightreading() {
             chordFeedback={feedback} selectedBar={loopPicking.firstBar}
             onBarClick={loopPicking.picking ? loopPicking.chooseBar : undefined} autoScroll={playing} />}
           {reachedGoal && <LessonDone />}
+          {waiting && <p className="melody-score" role="status"><span className="score-waiting">Waiting for you: play the chord due</span></p>}
           {chart && <p className="sight-hint">Play each chord on your keyboard before the next chord begins{voicing === 'any' ? '' : `, voiced as asked: ${VOICINGS.find((option) => option.id === voicing)?.text}`}. Green means correct; red means its time expired.</p>}
           {!chart && mode === 'pick' && <p className="sight-hint">Search ChoCo or a saved playlist, then select a song.</p>}
           <HeldNotes held={keyboard.held} keyPc={heldKey} />
@@ -516,9 +521,9 @@ export function ChordSightreading() {
         bpm={bpm} bpmRange={BPM_RANGE} onBpm={setBpm}
         choruses={mode === 'infinite' ? 1 : choruses} maxChoruses={mode === 'infinite' ? 1 : 24}
         onChoruses={(count) => changeArrangement(styleId, patternId, transpose, count)}>
-        {mode !== 'infinite' && <Practice chart={chart} settings={practice}
+        <Practice chart={chart} settings={practice} waits={mode === 'infinite' ? 'only' : 'with'}
           onChange={changePractice}
-          onPickLoop={loopPicking.start} />}
+          onPickLoop={loopPicking.start} />
         {mode !== 'infinite' && <Substitutions practice={practice} onChange={changePractice} />}
         <Mixer {...mixerProps} parts={[...MIDI_PARTS]} />
       </Transport>}

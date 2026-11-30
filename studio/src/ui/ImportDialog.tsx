@@ -19,30 +19,33 @@ interface ImportDialogProps {
 const SOURCES: Record<ImportSource, { label: string; help: ReactNode; placeholder: string; input: string; accept: string }> = {
   ireal: {
     label: 'iReal Pro',
-    help: <>Paste an iReal Pro link (<code>irealb://...</code>) or a whole playlist, or choose an iReal Pro HTML export file.</>,
+    help: <>Paste an iReal Pro link (<code>irealb://...</code>) or a whole playlist, or choose an iReal Pro HTML export file
+      or a list of iReal Pro links (.txt) made with Export &gt; Export playlist as.... Several one-song links go into one playlist.</>,
     placeholder: 'irealb://\u2026',
     input: 'iReal Pro link',
     accept: '.html,.htm,.txt',
   },
   musicxml: {
     label: 'MusicXML lead sheets',
-    help: <>Choose a MuseScore MusicXML export file or paste its contents below.</>,
+    help: <>Choose a MusicXML score (from MuseScore, or made with Export &gt; MusicXML), or paste its contents below.</>,
     placeholder: '<?xml version="1.0"?> <score-partwise ...>',
     input: 'MusicXML',
     accept: '.musicxml,.xml,.mxl',
   },
   link: {
-    label: 'Studio shared link',
-    help: <>Paste one or more links copied with Share &gt; Copy Studio link, one per line.</>,
+    label: 'PPC link export',
+    help: <>Paste one or more Piano Practice Companion links (Export &gt; Export song as... &gt; Piano Practice Companion link),
+      one per line, or choose a list of links (.txt) made with Export &gt; Export playlist as.... They go into &ldquo;Shared with me&rdquo;.</>,
     placeholder: 'https://\u2026#tune=\u2026',
-    input: 'Studio links',
+    input: 'PPC links',
     accept: '.txt',
   },
   studio: {
-    label: 'Studio export',
-    help: <>Choose a file made with Export, or paste its contents below. The playlist names in the file are suggested.</>,
+    label: 'PPC .json export',
+    help: <>Choose a Piano Practice Companion .json file made with Export (a song or a playlist), or paste its contents below.
+      The playlist names in the file are suggested.</>,
     placeholder: '{ "format": "ear-training-studio-playlists", ... }',
-    input: 'Studio export JSON',
+    input: 'PPC .json export',
     accept: '.json',
   },
 }
@@ -53,7 +56,7 @@ async function fileText(file: File): Promise<string> {
 }
 
 /**
- * Import iReal Pro links, MusicXML lead sheets, Studio links or Studio export files, in two steps:
+ * Import iReal Pro links, MusicXML lead sheets, Piano Practice Companion links or .json files, in two steps:
  * read the import, then choose the playlist each of its lists goes into.
  */
 export function ImportDialog({ open, onClose, sources, onImported }: ImportDialogProps) {

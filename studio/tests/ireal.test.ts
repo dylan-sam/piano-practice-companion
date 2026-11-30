@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { cellBeats, parseIrealLinks, parseMusic, unscramble } from '../src/formats/ireal'
+import { cellBeats, IREAL_LINKS_PLAYLIST, parseIrealLinks, parseMusic, unscramble } from '../src/formats/ireal'
 
 // An original progression written in iReal Pro's text notation:
 // A section with first and second endings, a B section, and a final bar.
@@ -74,9 +74,13 @@ describe('iReal Pro links', () => {
     expect(list.charts[0].bars.filter((b) => !b.spacer)).toHaveLength(10)
   })
 
-  test('finds several links in pasted HTML', () => {
+  test('finds several links in pasted HTML: one-song links make one list', () => {
     const html = `<a href="${IREALBOOK}">one</a> and <a href="${IREALBOOK}">two</a>`
-    expect(parseIrealLinks(html)).toHaveLength(2)
+    const lists = parseIrealLinks(html)
+    expect(lists).toHaveLength(1)
+    expect(lists[0].name).toBe(IREAL_LINKS_PLAYLIST)
+    expect(lists[0].charts).toHaveLength(2)
+    expect(parseIrealLinks(IREALBOOK)[0].name).toBe(lists[0].charts[0].title) // one link alone keeps its song's name
   })
 })
 

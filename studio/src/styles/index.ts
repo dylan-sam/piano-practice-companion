@@ -50,13 +50,23 @@ function makeStyle(
   }
 }
 
+// The swing ride in other meters: groups of 2, 3 or 4 beats, each accented on its second beat
+// (3/4: 1 2 3, accent on 2; 5/4: 3 + 2; 6/4: 3 + 3; 7/4: 4 + 3), so the downbeat is never
+// softer than the beats after it. A group of 3 plays beats 1, 2 and 3 of the 4/4 bar.
+const SWING_FIT: Partial<Record<number, number[]>> = { 3: [0, 1, 2], 5: [0, 1, 2, 2, 3], 6: [0, 1, 2, 0, 1, 2], 7: [0, 1, 2, 3, 0, 1, 2] }
+
+/** A style whose drums fit other meters in their own order (DrumPart.fit). */
+const withDrumFit = (style: StyleDefinition, fit: Partial<Record<number, number[]>>): StyleDefinition =>
+  ({ ...style, drums: { ...style.drums, fit } })
+
 export const STYLES: StyleDefinition[] = [
-  makeStyle('swing', 'Swing', 'jazz', 0.66, 140, walking,
+  // Swing: the ride accented on 2 and 4 with the hi-hat, its skip notes soft
+  withDrumFit(makeStyle('swing', 'Swing', 'jazz', 0.66, 140, walking,
     [[[0, 1.4], [1.5, 0.5]], [[1.5, 0.5], [3, 0.8]], [[0, 0.7], [2.5, 0.9]]],
-    [hit(0, 'kick', 35), hit(0, 'ride', 64), hit(1, 'ride', 70), hit(1.5, 'ride', 50),
-      hit(1, 'hhPedal', 65), hit(2, 'kick', 35), hit(2, 'ride', 64),
-      hit(3, 'ride', 70), hit(3.5, 'ride', 50), hit(3, 'hhPedal', 65),
-      [1.5, 'snare', 45, 0.15]]),
+    [hit(0, 'kick', 35), hit(0, 'ride', 62), hit(1, 'ride', 94), hit(1.5, 'ride', 44),
+      hit(1, 'hhPedal', 72), hit(2, 'kick', 35), hit(2, 'ride', 62),
+      hit(3, 'ride', 94), hit(3.5, 'ride', 44), hit(3, 'hhPedal', 72),
+      [1.5, 'snare', 45, 0.15]]), SWING_FIT),
   JAZZ_WALTZ,
   makeStyle('blues', 'Blues', 'pop', 0.66, 120, rootFifth,
     [[[0, 0.8], [2, 0.8]], [[1, 0.8], [3, 0.8]]],

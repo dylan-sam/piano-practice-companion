@@ -219,7 +219,6 @@ kept under the result.
 | Option | What it does |
 |---|---|
 | **Options → Nb of notes to guess** | 1 to 12 notes in a row, or every note but the first and last (excerpts then have at most 16 notes). An excerpt is the shortest run of at least two bars with enough notes. |
-| **Options → Excerpts from** | songs and licks, songs only, or licks only |
 | **Options → Alterations** | with or without alterations; *No alterations*: every note of the excerpt is in the key signature (in minor, that of the relative major, so a raised seventh counts as an alteration); *With alterations*: at least one note to guess is outside the key signature |
 | **Options → Show the chords** (Off) | writes the chord symbols over the staff while you write; they are always shown once you check |
 | **Options → Play with the band** (On) | bass, piano and drums play the chords under the melody; off, the melody plays alone after a count-in. Turning it on or off, or changing the style, pattern or choruses, lets a playing excerpt go on from where it is |
@@ -238,7 +237,7 @@ while bass and drums play along.
 
 | Mode | What it plays |
 |---|---|
-| **Pick a song** | any chart: search the catalog (with versions) or your saved playlists, with the progression filter for both; **Import** iReal Pro charts or a Studio export, saved for the Chord Player and Lick Sightreading too |
+| **Pick a song** | any chart: search the catalog (with versions) or your saved playlists, with the progression filter for both; **Import** iReal Pro charts or a PPC .json export, saved for the Chord Player and Lick Sightreading too |
 | **Random song** | a random song of the catalog, if you like one containing a chosen progression |
 | **Infinite progressions** | an endless line of short catalog progressions (see below) |
 
@@ -354,6 +353,18 @@ infinite lines of Lick Sightreading and Free Improvisation.
   prepared, and it starts on the synthesizer's clock 60 ms before the current
   one ends.
 
+### Wait mode
+
+**Practice > Wait for me**, on the four sightreading screens (on an endless line, where
+the Practice menu has nothing else, it is the menu's only setting): the band stops at
+each note or chord when it is due, and goes on once it is played on the MIDI keyboard,
+as in PianoBooster. While it waits, the score line says "Waiting for you"; a wrong key
+leaves it waiting, and nothing is missed. A melody note must be played right; a chord
+must be played in the voicing asked (Chord Sightreading), or, broken, its notes must all
+be there (its rhythm is then judged as the band goes on). Without a MIDI keyboard the
+band never waits. The setting is the same for every screen and kept on the device
+(`src/exercises/waitMode.ts`; the judges' `waitingFor`, the player's `hold` and `goOn`).
+
 ### MIDI keyboards
 
 | Where | MIDI support |
@@ -379,7 +390,7 @@ auto-scroller On/Off).
 | Control | Choices |
 |---|---|
 | Mode | **Pick a song** or **Random song** (Lead Sheet Sightreading), **Pick an exercise** or **Random exercise** (Exercises Sightreading) |
-| Songs | Lead Sheet Sightreading: the 1,479 shipped lead sheets (OpenEWLD and Nottingham) and every saved tune with a melody. **Import** MuseScore MusicXML files or a Studio export: they are saved for the Lead Sheet Player too |
+| Songs | Lead Sheet Sightreading: the 1,479 shipped lead sheets (OpenEWLD and Nottingham) and every saved tune with a melody. **Import** MuseScore MusicXML files or a PPC .json export: they are saved for the Lead Sheet Player too |
 | Exercises | Exercises Sightreading: six example exercises (one per category), your own presets, and the 175 licks of the [lick database](LICKS.md). **Build exercise** opens the [exercise builder](#the-exercise-builder) |
 | Style, piano pattern | as in the players |
 | Key | the song's key, a random key, or any key; the sheet is redrawn in that key |
@@ -522,7 +533,7 @@ below it.
 
 | Control | Choices |
 |---|---|
-| Chords | **Pick a song** (chord charts: search the ChoCo catalog, or your own saved chord charts; **Import** iReal Pro charts or a Studio export, saved for the Chord Player and Chord Sightreading too; lead sheets are not offered), **Random song** (a catalog song, if you like one containing a chosen progression), **Infinite progressions** (an endless line of catalog progressions in 7th-chord versions, as in [Chord Sightreading](#infinite-progressions), in chunks of 12 progressions that follow one another without a break (the band never plays an ending between them); the score goes on across chunks. Each new sheet starts at the top with a bar of rest while the band plays, so there is time to look back up before the lick starts again) |
+| Chords | **Pick a song** (chord charts: search the ChoCo catalog, or your own saved chord charts; **Import** iReal Pro charts or a PPC .json export, saved for the Chord Player and Chord Sightreading too; lead sheets are not offered), **Random song** (a catalog song, if you like one containing a chosen progression), **Infinite progressions** (an endless line of catalog progressions in 7th-chord versions, as in [Chord Sightreading](#infinite-progressions), in chunks of 12 progressions that follow one another without a break (the band never plays an ending between them); the score goes on across chunks. Each new sheet starts at the top with a bar of rest while the band plays, so there is time to look back up before the lick starts again) |
 | Licks | check boxes, like the Progressions filter: the playlists of one-chord licks of the [lick database](LICKS.md) (133) to offer, vocabulary and licks from standards over a major, minor, dominant or diminished chord; none checked offers them all. Kept on this device |
 | Lick | one lick of the checked playlists, listed by playlist; **Random lick** picks any of them (licks of two bars over one chord, such as *Blue third*, cross the song's chord changes and follow them) |
 | Rest between licks | Off: the lick starts again on the bar line after it ends. On: a rest as long as the lick comes first |

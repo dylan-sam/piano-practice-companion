@@ -45,7 +45,7 @@ const EPS = 1e-6
 // half, dotted half, whole
 const SIMPLE_LENGTHS = [16, 12, 8, 6, 4, 3, 2, 1]
 // Sharps and flats of the major keys by tonic pitch class, as the key signature writes them
-const SIGNATURE_FIFTHS = [0, -5, 2, -3, 4, -1, -6, 1, -4, 3, -2, 5]
+export const SIGNATURE_FIFTHS = [0, -5, 2, -3, 4, -1, -6, 1, -4, 3, -2, 5]
 const SHARP_ORDER = 'FCGDAEB'
 const LETTERS = 'CDEFGAB'
 const LETTER_PC = [0, 2, 4, 5, 7, 9, 11]

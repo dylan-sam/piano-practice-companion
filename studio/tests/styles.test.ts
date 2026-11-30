@@ -61,10 +61,10 @@ describe('styles', () => {
     const style = getStyle('swing')
     const events = generateDrums(timeline.bars, style.drums, style.swing, timeline.clicks)
     const ride = events.filter((e) => e.note === DRUM_NOTES.ride).map((e) => e.tick / toTicks(1))
-    // The swing ride is remapped into each three-beat bar.
+    // The swing ride is fitted into each three-beat bar: 1, 2 and its skip note, 3 (styles/index.ts SWING_FIT)
     for (const bar of timeline.bars.filter((b) => b.measure > 0 && !b.isLast)) {
       const inBar = ride.filter((beat) => beat >= bar.start - 0.1 && beat < bar.start + bar.beats - 0.1)
-      expect(inBar, `bar at ${bar.start}`).toHaveLength(5)
+      expect(inBar, `bar at ${bar.start}`).toHaveLength(4)
     }
   })
 })

@@ -96,6 +96,7 @@ export function MelodyScoreLine({ reading, bpm }: { reading: ReadingScore; bpm: 
   const chordsJudged = chordScore.correct + chordScore.missed
   return (
     <p className="melody-score" role="status" aria-label="Score">
+      {reading.waiting && <span className="score-waiting">Waiting for you: play the {checksMelody(checking) ? 'note' : 'chord'} due</span>}
       {checksMelody(checking) && <>
         <span><strong className="score-correct">{score.correct}</strong> right</span>
         <span><strong className="score-wrong">{score.wrong}</strong> wrong note</span>

@@ -134,6 +134,16 @@ export class MelodyJudge {
     return { note: nearest, result: 'wrong' }
   }
 
+  /** Wait mode: whether a note due by `beat` is still to be played right. */
+  waitingFor(beat: number): boolean {
+    for (let i = this.finalized; i < this.targets.length; i++) {
+      const target = this.targets[i]
+      if (target.start > beat) return false
+      if (!target.done) return true
+    }
+    return false
+  }
+
   /** Settle every note whose window has ended by `beat`: those not played right are wrong or missed. */
   expire(beat: number): { note: MelodyOccurrence; result: NoteResult }[] {
     const settled: { note: MelodyOccurrence; result: NoteResult }[] = []

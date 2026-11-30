@@ -166,6 +166,7 @@ export const ORDERS: Record<string, string> = { lower: 'lower note first', upper
 
 /** Rhythm figures on a vamp, walking the Mixolydian scale: where each note starts in 16 beats, and how long it lasts. */
 export const FIGURES: Record<string, { label: string; notes: () => [start: number, beats: number][]; level: number }> = {
+  backbeat: { label: 'quarter notes on 2 and 4', notes: () => Array.from({ length: 8 }, (_, i) => [i * 2 + 1, 1]), level: 1 },
   offbeat: { label: 'eighth notes on every off-beat', notes: () => Array.from({ length: 16 }, (_, i) => [i + 0.5, 0.5]), level: 1 },
   anticipations: { label: 'anticipations: the off-beats before 1 and 3', notes: () => Array.from({ length: 8 }, (_, i) => [i * 2 + 1.5, 1]), level: 1 },
   onOff: { label: 'on the beat, then off the beat', notes: () => Array.from({ length: 16 }, (_, i) => [i + (Math.floor(i / 4) % 2 ? 0.5 : 0), 0.5]), level: 1 },

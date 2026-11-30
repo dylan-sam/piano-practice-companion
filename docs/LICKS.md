@@ -51,7 +51,7 @@ miner; `data/licks.log` says how many were kept.
 The Weimar licks are built only on a computer that has the Weimar solos
 ([Testing lead sheets](DATA.md#testing-lead-sheets-with-the-weimar-jazz-database)),
 in the `weimar/` folder, which git ignores; the app does not load them. They
-can be tried with **Import > Studio export**.
+can be tried with **Import > PPC .json export**.
 
 The contexts, for every mined collection:
 

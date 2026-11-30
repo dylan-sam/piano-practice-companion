@@ -60,6 +60,7 @@ export class Player {
   // Loads go one at a time, so a warm-up load can't replace the song the user asked for
   private loading: Promise<void> = Promise.resolve()
   private playRequested = false
+  private waiting = false // wait mode: the band stands still until the keys due are played
   onEnded: () => void = () => {}
 
   constructor() {
@@ -129,6 +130,40 @@ export class Player {
     return { peak: db(peak), rms: db(Math.sqrt(sum / buffer.length)) }
   }
 
+  /**
+   * The delay check (Mixer > Sync): play `count` clicks `interval` seconds apart through the
+   * band's output, and return when each one leaves the speakers, in performance.now() time, as the
+   * device reports it (an output that reports less than its real delay, such as Bluetooth, is
+   * what the check measures).
+   */
+  async playClicks(count: number, interval: number): Promise<number[]> {
+    await this.ctx.resume()
+    const output = this.master()
+    const start = this.ctx.currentTime + 0.3
+    const heard: number[] = []
+    const stamp = this.ctx.getOutputTimestamp?.()
+    for (let k = 0; k < count; k++) {
+      const at = start + k * interval
+      const tone = new OscillatorNode(this.ctx, { type: 'triangle', frequency: k % 4 === 0 ? 1760 : 1320 })
+      const envelope = new GainNode(this.ctx, { gain: 0 })
+      envelope.gain.setValueAtTime(0, at)
+      envelope.gain.linearRampToValueAtTime(0.5, at + 0.002)
+      envelope.gain.exponentialRampToValueAtTime(0.001, at + 0.06)
+      tone.connect(envelope).connect(output)
+      tone.start(at)
+      tone.stop(at + 0.08)
+      heard.push(this.outputTime(at, stamp))
+    }
+    return heard
+  }
+
+  /** When a moment of audio time leaves the speakers, in performance.now() time, as the device reports it. */
+  private outputTime(at: number, stamp?: AudioTimestamp): number {
+    if (stamp?.contextTime !== undefined && stamp.performanceTime) return stamp.performanceTime + (at - stamp.contextTime) * 1000
+    const latency = (this.ctx.outputLatency || 0) + (this.ctx.baseLatency || 0)
+    return performance.now() + (at - this.ctx.currentTime + latency) * 1000
+  }
+
   async init(onProgress: (ratio: number) => void): Promise<void> {
     const [soundfont] = await Promise.all([
       fetchWithProgress(SOUNDFONT_URL, onProgress),
@@ -182,6 +217,7 @@ export class Player {
     // going on from where the band is) never sends the note-offs of the notes still sounding
     this.releaseBand()
     this.silenceSpare()
+    this.waiting = false
     const resumed = this.ctx.resume()
     await this.load(midi, 'arrangement.mid')
     await resumed
@@ -222,7 +258,7 @@ export class Player {
       const position = playing.currentTime
       spare.seq.currentTime = position
       ;(spare.seq as unknown as { pausedTime?: number }).pausedTime = position
-      spare.seq.play()
+      if (!this.waiting) spare.seq.play() // a band waiting for the player goes on waiting
       playing.pause() // its notes are released with their own fade, not cut
       this.startedAt = performance.now()
       this.spare = { synth, seq: playing }
@@ -267,6 +303,7 @@ export class Player {
   startQueued(midi: Uint8Array): boolean {
     const spare = this.spare
     if (!spare || !this.synth || !this.seq || this.queued !== midi || !this.queuedReady) return false
+    this.waiting = false
     this.playRequested = true
     spare.seq.play()
     this.startedAt = performance.now()
@@ -319,6 +356,7 @@ export class Player {
 
   stop(): void {
     if (!this.seq || !this.synth) return
+    this.waiting = false
     this.seq.pause()
     this.seq.currentTime = 0
     this.synth.stopAll(true)
@@ -331,8 +369,33 @@ export class Player {
     await this.ctx.close()
   }
 
+  /** Whether the band is playing (or, in wait mode, standing still until the keys due are played). */
   get isPlaying(): boolean {
-    return !!this.seq && !this.seq.paused && !this.seq.isFinished
+    return !!this.seq && (this.waiting || (!this.seq.paused && !this.seq.isFinished))
+  }
+
+  /** Whether the band stands still, waiting for the keys due (wait mode). */
+  get isWaiting(): boolean {
+    return this.waiting
+  }
+
+  /**
+   * Wait mode: the band stops where it is, its notes released, and counts as still playing (the
+   * keys played are judged, the screen stays as it is) until `goOn`.
+   */
+  hold(): void {
+    if (!this.seq || this.waiting || !this.isPlaying) return
+    this.waiting = true
+    this.seq.pause()
+    this.synth?.stopAll(false)
+  }
+
+  /** Wait mode: the keys due were played, the band goes on from where it stopped. */
+  goOn(): void {
+    if (!this.seq || !this.waiting) return
+    this.waiting = false
+    this.startedAt = performance.now()
+    this.seq.play()
   }
 
   // Position inside the playing MIDI (seconds at the base tempo)

@@ -87,6 +87,8 @@ export function useMixer(playerRef: RefObject<Player | null>, readiness: Readine
     onMasterMute: () => setMasterMuted((m) => !m),
     sync,
     onSync: setSync,
+    // The delay check's clicks, through the band's output (none before the sounds are loaded)
+    playClicks: (count: number, interval: number) => playerRef.current?.playClicks(count, interval) ?? Promise.resolve([]),
     level,
   })
 }

@@ -27,8 +27,6 @@ export type Guesses = number | 'all'
 export const GUESS_CHOICES: Guesses[] = [1, 2, 3, 4, 5, 6, 8, 10, 12, 'all']
 /** With "all", an excerpt has at most this many notes, so a run of sixteenths stays playable by ear. */
 export const MAX_ALL_NOTES = 16
-/** Where excerpts come from: songs (lead sheets), licks, or both. */
-export type DictationSource = 'both' | 'songs' | 'licks'
 /**
  * Alterations (notes outside the key signature): any excerpt, excerpts without any, or excerpts
  * where at least one note to guess is altered.
@@ -200,12 +198,9 @@ export function hiddenRun(noteCount: number, guesses: Guesses, random: () => num
   return Array.from({ length: count }, (_, i) => start + i)
 }
 
-/** Whether a tune can give excerpts from a source: a lead sheet (song), or a lick or pattern (not a drill). */
-export const fromSource = (source: DictationSource) => (tune: Tune): boolean => {
-  if (!tune.chart.melody?.notes.length) return false
-  const lick = tune.chart.lick
-  if (lick) return source !== 'songs' && lick.kind !== 'exercise'
-  return source !== 'licks'
+/** Whether a tune can give excerpts: a lead sheet (song), or a lick or pattern (not a drill), with a melody. */
+export function canDictate(tune: Tune): boolean {
+  return !!tune.chart.melody?.notes.length && tune.chart.lick?.kind !== 'exercise'
 }
 
 /** The name of where an excerpt comes from: the composer, or who played the lick (else its collection), and its bars. */

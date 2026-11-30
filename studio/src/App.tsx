@@ -9,9 +9,8 @@ import { Substitutions } from './ui/Substitutions'
 import { useChordHelper } from './ui/useChordHelper'
 import { substituteChart } from './music/substitutions'
 import { useSubstitutedChart } from './ui/useSubstitutedChart'
-import { irealLink } from './formats/irealWrite'
 import { reportError } from './errorReports'
-import { chartFromHash, labFromHash, shareUrl, styleShareUrl } from './formats/share'
+import { chartFromHash, labFromHash, styleShareUrl } from './formats/share'
 import { addTunes, loadTunes, saveTune } from './library/db'
 import { CHORD_SOURCES, importByName, LEAD_SOURCES, type ImportTarget } from './library/importTunes'
 import { addToPlaylist, addToPlaylistNamed, createPlaylist, deleteSongs, SHARED_PLAYLIST, showPlaylist } from './library/playlists'
@@ -27,7 +26,8 @@ import { labFromStyle, styleFromLab, styleSource, STEPS_PER_BEAT, type LabStyle 
 import { Chart } from './ui/Chart'
 import { Editor, EditorHeader } from './ui/Editor'
 import { ImportDialog } from './ui/ImportDialog'
-import { ExportPlaylists } from './ui/ExportPlaylists'
+import { ExportMenu } from './ui/ExportMenu'
+import { useCopy } from './ui/useCopy'
 import { SaveToPlaylist } from './ui/SaveToPlaylist'
 import { ManagePlaylists } from './ui/ManagePlaylists'
 import { Library } from './ui/Library'
@@ -97,7 +97,7 @@ const PLAYER_NAMES: Record<PlayerMode, { title: string; tag: string }> = {
   lead: { title: 'Lead Sheet Player', tag: 'Read and hear the melody with the band' },
 }
 // Import formats of each player: iReal Pro charts have no melody, MusicXML lead sheets do
-const NO_LEAD_SHEETS = 'No lead sheets yet. Import a MusicXML lead sheet or a Studio export with melodies (Import).'
+const NO_LEAD_SHEETS = 'No lead sheets yet. Import a MusicXML lead sheet or a PPC .json export with melodies (Import).'
 
 // The style being made in the Pattern Creator is kept in the browser between visits
 const LAB_KEY = 'eartraining:style-lab'
@@ -146,8 +146,8 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
   const [lab, setLabState] = useState<LabStyle | null>(null)
   const labRef = useRef<LabStyle | null>(null)
   const [labUndo, setLabUndo] = useState<LabStyle | null>(null)
-  const [labCopy, setLabCopy] = useState<'idle' | 'copied' | 'failed'>('idle')
-  const [labShare, setLabShare] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const [labCopy, copyLab] = useCopy()
+  const [labShare, shareLab] = useCopy()
   const [labSaved, setLabSaved] = useState<'idle' | 'saved'>('idle')
   const [myStyles, setMyStylesState] = useState<LabStyle[]>(loadMyStyles)
   const myStylesRef = useRef(myStyles)
@@ -163,7 +163,6 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
   const [transpose, setTranspose] = useState(0)
   const [bpm, setBpm] = useState(STARTER.chart.bpm)
   const [importOpen, setImportOpen] = useState(false)
-  const [shareState, setShareState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [choruses, setChoruses] = useState(3)
   const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState<Position | null>(null)
@@ -188,7 +187,6 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
   const [picking, setPicking] = useState<null | 'first' | { from: number }>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [editBar, setEditBar] = useState(0)
-  const [irealState, setIrealState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [saving, setSaving] = useState(false) // the Save dialog: which playlist a new song goes into
   const [managing, setManaging] = useState(false) // Edit Song's Manage playlists dialog
 
@@ -448,17 +446,6 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
     return () => window.removeEventListener('paste', onPaste)
   }, [showAddedTunes])
 
-  // Copy a text to the clipboard and show whether it worked
-  const copy = async (text: () => Promise<string> | string, set: (s: 'idle' | 'copied' | 'failed') => void) => {
-    try {
-      await navigator.clipboard.writeText(await text())
-      set('copied')
-    } catch {
-      set('failed')
-    }
-    setTimeout(() => set('idle'), 2200)
-  }
-
   // ---- Pattern Creator ----
 
   const labTimer = useRef(0)
@@ -660,29 +647,12 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
             <button className="topbar-button" onClick={() => startEditing(tune)} title="Edit this chart">
               Edit Song
             </button>
-            <Popover id="share" className="share" label="Share">
-              {() => (
-                <div className="share-panel">
-                  <button className="share-option" onClick={() => void copy(() => shareUrl(chart), setShareState)}>
-                    <span className="share-name">
-                      {shareState === 'copied' ? 'Link copied' : shareState === 'failed' ? 'Copy failed' : 'Copy Studio link'}
-                    </span>
-                    <span className="share-desc">Opens this chart in Studio. Nothing is uploaded.</span>
-                  </button>
-                  <button className="share-option" onClick={() => void copy(() => irealLink([chart]), setIrealState)}>
-                    <span className="share-name">
-                      {irealState === 'copied' ? 'Link copied' : irealState === 'failed' ? 'Copy failed' : 'Copy iReal Pro link'}
-                    </span>
-                    <span className="share-desc">An irealb:// link that opens in iReal Pro.</span>
-                  </button>
-                </div>
-              )}
-            </Popover>
             <Popover id="export-playlists" className="share" label="Export">
               {(close) => (
                 <div className="share-panel">
-                  <ExportPlaylists tunes={tunes} onDone={close} />
-                  <TrackDownloads download={trackDownload} source={trackSource} />
+                  <ExportMenu chart={chart} tunes={tunes} onDone={close}>
+                    <TrackDownloads download={trackDownload} source={trackSource} />
+                  </ExportMenu>
                 </div>
               )}
             </Popover>
@@ -721,7 +691,7 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
               <h1 className="sheet-title">Lead Sheet Player</h1>
               <p>
                 Lead sheets are charts with a melody: the band plays the chords and the melody is played and drawn on a
-                staff. The song catalog has chords only, so import lead sheets: a MusicXML file (from MuseScore, or a scan read by Audiveris) or a Studio export.
+                staff. The song catalog has chords only, so import lead sheets: a MusicXML file (from MuseScore, or a scan read by Audiveris) or a PPC .json export.
               </p>
               <button className="button button-primary" onClick={() => setImportOpen(true)}>Import lead sheets</button>
             </article>
@@ -789,7 +759,7 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
             setTimeout(() => setLabSaved('idle'), 2200)
           }}
           saveState={labSaved}
-          onShare={() => void copy(() => styleShareUrl(lab, chart), setLabShare)}
+          onShare={() => void shareLab(() => styleShareUrl(lab, chart))}
           shareState={labShare}
           onDelete={() => {
             const id = myStyleId(lab)
@@ -802,7 +772,7 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
             setLabUndo(null)
           }}
           step={playing ? labStep : null}
-          onCopy={() => void copy(() => styleSource(styleFromLab(lab), getStyle(lab.base).name), setLabCopy)}
+          onCopy={() => void copyLab(() => styleSource(styleFromLab(lab), getStyle(lab.base).name))}
           copyState={labCopy}
           onClose={closeLab}
         />

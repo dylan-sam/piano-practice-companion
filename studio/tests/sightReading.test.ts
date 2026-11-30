@@ -268,6 +268,22 @@ describe('chords checked in any rhythm', () => {
     expect(coversChord([48, 52, 55], slash)).toBe(false)
   })
 
+  it('wait mode: a chord is waited for from its start, broken until its notes are played (its rhythm aside)', () => {
+    const chart = chartFromMeasures({ title: 'Wait', style: 'swing', key: 0, bpm: 120 }, [['C', 'G']])
+    const timeline = buildTimeline(chart, 0, 1, { countIn: false, ending: false })
+    const whole = new ChordJudge(timeline)
+    expect(whole.waitingFor(0)).toBe(true)
+    whole.accept(0, new Set([60, 64, 67]))
+    expect(whole.waitingFor(1)).toBe(false)
+    expect(whole.waitingFor(2)).toBe(true)
+    const beats = new ChordJudge(timeline, { broken: true, stage: 'beats' })
+    beats.accept(0, new Set(), 48)
+    expect(beats.waitingFor(0)).toBe(true)
+    beats.accept(0, new Set(), 52)
+    beats.accept(0, new Set(), 55)
+    expect(beats.waitingFor(0)).toBe(false) // beat 1 is judged as the band goes on
+  })
+
   it('gathers a broken chord over its slot and forgets it when the slot ends', () => {
     const chart = chartFromMeasures({ title: 'Broken', style: 'swing', key: 0, bpm: 120 }, [['C', 'G']])
     const judge = new ChordJudge(buildTimeline(chart, 0, 1, { countIn: false, ending: false }), { broken: true })

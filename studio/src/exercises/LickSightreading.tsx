@@ -487,9 +487,9 @@ export function LickSightreading() {
         choruses={mode === 'infinite' ? 1 : choruses} maxChoruses={mode === 'infinite' ? 1 : 24}
         onChoruses={(count) => changeArrangement(styleId, patternId, transpose, count)}>
         <ReadingPopover settings={settings} onChange={changeSettings} />
-        {mode !== 'infinite' && <Practice chart={chart} settings={practice}
+        <Practice chart={chart} settings={practice} waits={mode === 'infinite' ? 'only' : 'with'}
           onChange={changePractice}
-          onPickLoop={loopPicking.start} />}
+          onPickLoop={loopPicking.start} />
         {mode !== 'infinite' && <Substitutions practice={practice} onChange={changePractice} />}
         <Mixer {...mixer(style.comp.program)} parts={MELODY_PARTS} />
       </Transport>}

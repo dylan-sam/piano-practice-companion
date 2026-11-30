@@ -14,6 +14,7 @@ export interface ReadingScore {
   total: number
   chordScore: ChordScore
   chordTotal: number
+  waiting?: boolean // wait mode: the band waits for the note or chord due
 }
 
 /**

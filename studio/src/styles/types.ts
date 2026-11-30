@@ -60,6 +60,10 @@ export interface DrumPart {
     last?: Groove[] // last bar of the form (fill)
   }
   ending: DrumHit[]
+  // For a bar of another number of beats, the beats of a 4-beat groove it plays, when this style's
+  // accents need their own order (engine/meter.ts beatMap otherwise): the swing ride keeps one
+  // accent per group of beats, on the group's second beat
+  fit?: Partial<Record<number, number[]>>
 }
 
 export interface StyleDefinition {

@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Part } from '../engine/arrange'
 import { BAND_PARTS, SYNC_RANGE } from '../audio/useMixer'
 import { Popover } from './Popover'
+import { DelayCheck } from './DelayCheck'
 
 interface MixerProps {
   parts?: Part[] // omit an instrument that is not part of this exercise
@@ -16,13 +17,14 @@ interface MixerProps {
   onMasterMute: () => void
   sync: number // the output's extra delay in milliseconds (Bluetooth speakers or headphones)
   onSync: (ms: number) => void
+  playClicks?: (count: number, interval: number) => Promise<number[]> // the delay check's clicks
   level: () => { peak: number; rms: number } // output level in dBFS
 }
 
 
 /** Mix the instrument parts offered by the current screen, the metronome (Click, muted until turned on) and the Sync. */
 export function Mixer({ parts = BAND_PARTS, labels, volumes, muted, onVolume, onMute, master, masterMuted, onMaster, onMasterMute,
-  sync, onSync, level }: MixerProps) {
+  sync, onSync, playClicks, level }: MixerProps) {
   const strips: Part[] = [...parts, 'click']
   return (
     <Popover
@@ -81,17 +83,49 @@ export function Mixer({ parts = BAND_PARTS, labels, volumes, muted, onVolume, on
           </div>
           {/* Speakers or headphones that are late (Bluetooth): the highlight and the judging wait for them */}
           <div className="mixer-sync">
-            <label className="label" htmlFor="mixer-sync">Sync</label>
-            <input id="mixer-sync" className="sync-slider" type="range" min={-SYNC_RANGE} max={SYNC_RANGE} step={10}
-              value={sync} onChange={(e) => onSync(Number(e.target.value))} />
-            <output className="strip-value" htmlFor="mixer-sync">{sync > 0 ? `+${sync}` : sync} ms</output>
-            <button className="mute" disabled={sync === 0} onClick={() => onSync(0)}>Reset</button>
-            <p className="mixer-sync-help">If the band sounds late through Bluetooth speakers or headphones, move it right until
-              the highlight and your notes line up with what you hear.</p>
+            <div className="mixer-sync-row">
+              <label className="label" htmlFor="mixer-sync">Sync</label>
+              <SyncField sync={sync} onSync={onSync} />
+              <button className="mute" disabled={sync === 0} onClick={() => onSync(0)}>Reset</button>
+            </div>
+            <p className="mixer-sync-help">If the band sounds late through Bluetooth speakers or headphones, write how late
+              ({-SYNC_RANGE} to +{SYNC_RANGE} ms){playClicks ? ', or let Delay check measure it' : ''}: the highlight and the
+              judging of your notes then wait for what you hear.</p>
+            {playClicks && <DelayCheck playClicks={playClicks} onSync={onSync} />}
           </div>
         </div>
       )}
     </Popover>
+  )
+}
+
+/**
+ * The Sync in milliseconds, written in a box: what is typed is kept while it is being written
+ * ("-", "-1"), set as soon as it is a number within the range, and put right when the box is left.
+ */
+function SyncField({ sync, onSync }: { sync: number; onSync: (ms: number) => void }) {
+  const [draft, setDraft] = useState(String(sync))
+  const [editing, setEditing] = useState(false)
+  const shown = editing ? draft : String(sync)
+  /** Keep what is typed, and set the Sync when it is a whole number within the range. */
+  const change = (text: string) => {
+    setDraft(text)
+    const value = Number(text)
+    if (text.trim() !== '' && Number.isInteger(value) && Math.abs(value) <= SYNC_RANGE) onSync(value)
+  }
+  /** Leaving the box: a number out of range is brought into it, anything else goes back to the Sync. */
+  const leave = () => {
+    setEditing(false)
+    const value = Math.round(Number(draft))
+    if (draft.trim() !== '' && Number.isFinite(value)) onSync(Math.max(-SYNC_RANGE, Math.min(SYNC_RANGE, value)))
+  }
+  return (
+    <span className="sync-field">
+      <input id="mixer-sync" type="number" inputMode="numeric" min={-SYNC_RANGE} max={SYNC_RANGE} step={10} value={shown}
+        onFocus={() => { setDraft(String(sync)); setEditing(true) }} onChange={(e) => change(e.target.value)} onBlur={leave}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+      <span className="sync-unit">ms</span>
+    </span>
   )
 }
 

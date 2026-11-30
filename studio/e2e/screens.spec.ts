@@ -123,3 +123,17 @@ test('the home screen: today\'s lesson, the statistics, the tiles, and the theme
   expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--accent'))).toBe('#123456')
   expect(errors).toEqual([])
 })
+
+// On a phone the other panels span the screen above the transport; Appearance opens under its
+// own button, above the home screen's cards
+test('the Appearance panel opens under its button on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 900 })
+  await page.goto('/')
+  const button = page.getByRole('button', { name: /Appearance/ })
+  await button.click()
+  const panel = page.locator('#appearance-panel')
+  await expect(panel).toBeInViewport()
+  expect((await panel.boundingBox())!.y).toBeGreaterThan((await button.boundingBox())!.y)
+  await page.getByRole('radio', { name: /Light mode/ }).click()
+  expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('light')
+})

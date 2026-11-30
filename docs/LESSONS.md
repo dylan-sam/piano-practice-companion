@@ -9,6 +9,8 @@ from.
 
 - [The program](#the-program)
 - [How a song is learnt](#how-a-song-is-learnt)
+- [Time and the order of ideas](#time-and-the-order-of-ideas)
+- [Scales](#scales)
 - [Substitution weeks](#substitution-weeks)
 - [Minor, altered and minor blues](#minor-altered-and-minor-blues)
 - [Intros and endings](#intros-and-endings)
@@ -91,21 +93,33 @@ fourth chords; and Edward R. Winn, *How to Play Ragtime* (1913, public domain)
 for the bass note and chord alternation, here with single bass notes instead of
 octaves.
 
+## Time and the order of ideas
+
+The course follows the order most jazz piano methods agree on: rhythm and
+swing feel first, then triads and 7th chords, the harmonized major scale and the ii-V-I, shells
+before rootless voicings, the blues, then the minor key, song forms, ballad and bossa, and modal
+playing; everything is played in songs and in several keys, with feedback from the MIDI keyboard.
+Swing is taught from week 1: notes on 2 and 4 with the band's hi-hat (Exercises Sightreading's
+rhythm figure **quarter notes on 2 and 4**), then on the off-beats, then in groups of three
+eighth notes that start anywhere in the bar (week 4). Each song's first step names a classic
+recording to listen to (`listen` in `program.ts`), and the first song step has a card of the
+words of jazz (lead sheet, changes, form, chorus, head, comping, swing).
+
 ## Scales
 
 Each unit brings one new scale idea and keeps the earlier ones:
 
 | Unit | New idea |
 |---|---|
-| 1 | the major pentatonic of the key over the whole song; the chord's own notes on beat 1 |
-| 2 | the key's minor pentatonic and blues scale over a whole blues; then each dominant 7th's Mixolydian |
-| 3 | a ii-V-I as one scale: Dorian, Mixolydian and major share the notes of the I's major scale; guide tones |
-| 4 | the minor ii-V-i as the minor key's harmonic minor: Locrian ♮2 over the ø7, Mixolydian ♭9 ♭13 over the V7; the ♭9 falling to the 5th of the i |
+| 1 | the major scale; the chord's own notes on beat 1, the major pentatonic of the key over the whole song |
+| 2 | Mixolydian, the dominant 7th arpeggio filled in, for every chord of a blues; the key's minor pentatonic, then the blues scale (the pentatonic and its blue note) over the whole blues |
+| 3 | the major scale harmonized (its seven 7th chords, I to viiø), so a ii-V-I is three chords of one key: Dorian, Mixolydian and major share the notes of the I's major scale; guide tones |
+| 4 | the natural minor (Aeolian) with its 7th raised, the harmonic minor; the minor ii-V-i from it: Locrian ♮2 over the ø7, Mixolydian ♭9 ♭13 over the V7; the ♭9 falling to the 5th of the i |
 | 5 | a V7 going to a minor chord takes Mixolydian ♭9 ♭13; the bebop dominant scale over a V7 going to major |
 | 6 | the altered dominant: half-whole over a 7♭9 going to major, the altered scale, the ♭9 and ♭13 resolved by a half step |
 | 7 | the minor blues: the key's minor pentatonic and blues scale over every chord; Dorian over i−7 and iv−7 |
 | 8 | a pentatonic on each chord's root (minor over a minor chord), long notes and space |
-| 9 | Dorian over long minor chords; the minor pentatonic a 5th up |
+| 9 | Aeolian and Dorian compared: one note apart, the 6th, the characteristic note of a mode; Dorian over long minor chords; the minor pentatonic a 5th up |
 
 Each lesson song has a **scale map** (`studio/src/lessons/scaleMaps.ts`): its
 parts (bars), and for each part the scales to try, over which chords, and why,
@@ -371,6 +385,7 @@ Hal Crook's *How to Improvise*, one thing at a time, and Jamey Aebersold's
   tritone substitution) and *The Jazz Theory Book* (1995, reharmonisation);
   [Open Music Theory](https://viva.pressbooks.pub/openmusictheory/chapter/substitutions/),
   "Substitutions"; ideas only.
+- The order of ideas: inspired by Jazzify and imusic-school, ideas only.
 - Rhythm Changes (Unit 5) and Units 8 and 9 are added for the course; Kelly
   and Rasmussen's Module 3 works on ii-V-I through "Solar", and their Module 4
   on What Is This Thing Called Love?

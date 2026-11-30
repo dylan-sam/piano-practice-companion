@@ -10,6 +10,7 @@ import type { Chart, TimeSignature } from '../music/chart'
 import { isChartSymbol, toChartSymbol } from '../music/notation'
 import type { MelodyNote } from '../music/melody'
 import { inferredMeter, leadSheetChart, type ReadMeasure } from './leadSheet'
+import { readZip } from './zip'
 
 const STEP_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
 // MusicXML chord kinds as chart suffixes
@@ -65,6 +66,10 @@ export function harmonySymbol(harmony: Element): string | null | undefined {
     return type === 'add' && !accidental ? `add${value}` : `${accidental}${value}`
   }).join('')
   const slash = bassName ? `/${bassName}` : ''
+  // The kind's text, when it says the whole suffix (as this app writes it: m7b5, maj7#11), comes first
+  const written = kind?.getAttribute('text')?.trim()
+  const asWritten = written && !degrees ? toChartSymbol(rootName + written + slash) : null
+  if (asWritten) return asWritten
   for (const candidate of [rootName + suffix + degrees + slash, rootName + suffix + slash, rootName + suffix]) {
     if (isChartSymbol(candidate)) return candidate
   }
@@ -233,38 +238,17 @@ export function chartFromMusicXml(doc: Document): Chart {
 
 /** The XML text of a compressed MusicXML file (.mxl): the score its container points to. */
 export async function unzipMxl(data: ArrayBuffer): Promise<string> {
-  const bytes = new Uint8Array(data)
-  const view = new DataView(data)
-  // The central directory lists the entries; it ends with a record signed 0x06054b50
-  let eocd = -1
-  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
-    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break }
+  let archive: ReturnType<typeof readZip>
+  try {
+    archive = readZip(data)
+  } catch {
+    throw new Error('Not a compressed MusicXML (.mxl) file')
   }
-  if (eocd < 0) throw new Error('Not a compressed MusicXML (.mxl) file')
-  const count = view.getUint16(eocd + 10, true)
-  let offset = view.getUint32(eocd + 16, true)
-  const entries = new Map<string, { method: number; size: number; local: number }>()
-  for (let i = 0; i < count; i++) {
-    const nameLength = view.getUint16(offset + 28, true)
-    const name = new TextDecoder().decode(bytes.subarray(offset + 46, offset + 46 + nameLength))
-    entries.set(name, { method: view.getUint16(offset + 10, true), size: view.getUint32(offset + 20, true), local: view.getUint32(offset + 42, true) })
-    offset += 46 + nameLength + view.getUint16(offset + 30, true) + view.getUint16(offset + 32, true)
-  }
-  /** The uncompressed text of an entry. */
-  const read = async (name: string): Promise<string> => {
-    const entry = entries.get(name)
-    if (!entry) throw new Error(`Missing ${name} in the .mxl file`)
-    const start = entry.local + 30 + view.getUint16(entry.local + 26, true) + view.getUint16(entry.local + 28, true)
-    const raw = bytes.subarray(start, start + entry.size)
-    if (entry.method === 0) return new TextDecoder().decode(raw)
-    const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
-    return new Response(stream).text()
-  }
-  const container = entries.has('META-INF/container.xml') ? await read('META-INF/container.xml') : ''
+  const container = archive.names.includes('META-INF/container.xml') ? await archive.text('META-INF/container.xml') : ''
   const root = /full-path="([^"]+)"/.exec(container)?.[1] ??
-    [...entries.keys()].find((name) => !name.startsWith('META-INF') && /\.(musicxml|xml)$/i.test(name))
+    archive.names.find((name) => !name.startsWith('META-INF') && /\.(musicxml|xml)$/i.test(name))
   if (!root) throw new Error('No score found in the .mxl file')
-  return read(root)
+  return archive.text(root)
 }
 
 /** Read MusicXML text into a chart; `parse` turns text into a document (DOMParser in browsers). */

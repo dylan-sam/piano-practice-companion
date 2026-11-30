@@ -58,15 +58,17 @@ so you can play along.
   Blues, Pop/Rock), 29 piano patterns, any key, tempo and number of choruses,
   or your own groove made in the **Pattern Creator**.
 - **Practice**: loop bars, go round the keys, speed up each chorus; a metronome
-  and a mixer; pause and go on from the same place.
+  and a mixer, whose **Delay check** sets the Sync for Bluetooth speakers or
+  headphones; pause and go on from the same place.
 - **Substitutions**: the band plays chord substitutions (the ii added, the
   tritone substitution, a passing diminished chord...), drawn in blue on the
   sheet with their Roman numerals.
 - **Chord helper**: tap a chord to see it on a keyboard with the scales to
   improvise with, and hear them.
 - **Your songs and playlists**: write or edit charts, import iReal Pro
-  playlists, share a chart as a link, make playlists, export them, and
-  download the band as MIDI, WAV or MP3.
+  playlists and MusicXML lead sheets, make playlists, export a song or a
+  playlist as links, a .json file, iReal Pro links or MusicXML, and download
+  the band as MIDI, WAV or MP3.
 
 <img src="docs/images/playlists.png" alt="The song list and its playlists" width="640">
 
@@ -109,7 +111,8 @@ turns it into a drill of shells, two-hand, rootless or quartal voicings.
 ![Exercises Sightreading with the exercise builder](docs/images/exercise-builder.png)
 
 Read a melody and play it with the band: every note turns green, orange or red,
-with your timing. **Scoring** checks the melody, the chords or both hands, the
+with your timing. In **wait mode** (Practice menu, on every sightreading screen)
+the band stops at each note or chord until you play it. **Scoring** checks the melody, the chords or both hands, the
 left hand going from the bass alone to the song's piano pattern.
 
 Exercises Sightreading plays exercises and licks of a few bars. **Build
@@ -428,7 +431,7 @@ studio/                  the app (React, TypeScript, Vite) and its Android and i
   src/lessons/           the Lessons tab: the program, the step pages and their theory
   scripts/               builds the shipped lead sheets, the licks (docs/LICKS.md) and the app icons
   src/ui/                screens and controls
-  src/formats/           iReal Pro import and export, share links
+  src/formats/           iReal Pro and MusicXML import and export, share links
   tests/                 app tests
 ```
 

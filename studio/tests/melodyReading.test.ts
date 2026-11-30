@@ -17,6 +17,17 @@ describe('melody judge', () => {
     expect(judge.score).toMatchObject({ correct: 2, wrong: 0, missed: 0 })
   })
 
+  test('wait mode: a note is waited for from its start until it is played right', () => {
+    const judge = new MelodyJudge([note(4, 60), note(5, 62)], 0.25, false)
+    expect(judge.waitingFor(3.9)).toBe(false)
+    expect(judge.waitingFor(4)).toBe(true)
+    judge.press(4, 61) // wrong: still waited for
+    expect(judge.waitingFor(4)).toBe(true)
+    judge.press(4, 60)
+    expect(judge.waitingFor(4.5)).toBe(false)
+    expect(judge.waitingFor(5)).toBe(true)
+  })
+
   test('a wrong pitch marks the note, which can still be put right in its window', () => {
     const judge = new MelodyJudge([note(4, 60)], 0.25, false)
     expect(judge.press(3.9, 61)).toMatchObject({ result: 'wrong' })

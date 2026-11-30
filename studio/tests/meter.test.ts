@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, it, test, vi } from 'vitest'
 import { arrange } from '../src/engine/arrange'
 import { generateBass } from '../src/engine/bass'
 import { generateComp, pedalChanges } from '../src/engine/comp'
@@ -9,8 +9,8 @@ import { buildTimeline, type Timeline } from '../src/engine/timeline'
 import { chartFromMeasures, evenSplit, isCompound, type TimeSignature } from '../src/music/chart'
 import { getStyle, STYLES } from '../src/styles'
 import { compoundStyle } from '../src/styles/compound'
-import { EXAMPLES } from './fixtures/songs'
 import { DRUM_NOTES } from '../src/styles/drums'
+import { EXAMPLES } from './fixtures/songs'
 
 const tune = (time: TimeSignature, style = 'straight pop/rock') =>
   chartFromMeasures({ title: 'T', style, key: 0, bpm: 120, time }, [
@@ -265,5 +265,31 @@ describe('comping in 3/4', () => {
         }
       }
     }
+  })
+})
+
+// The swing ride in other meters (styles/index.ts SWING_FIT): one accent per group of beats, on
+// its second beat, so no downbeat is softer than the beats after it
+describe('the swing ride in other meters', () => {
+  /** The ride's velocities on the beats of the second of two bars of `beats` beats (random kept fixed). */
+  const rideBeats = (beats: number): number[] => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    const style = getStyle('swing')
+    const bars = [0, 1].map((i) => ({ start: i * beats, beats, measure: i, chorus: 0, isFirst: false, isLast: false }))
+    const events = generateDrums(bars, style.drums, style.swing, [])
+    random.mockRestore()
+    return events.filter((e) => e.note === DRUM_NOTES.ride && e.tick >= beats * PPQ && (e.tick / PPQ) % 1 === 0)
+      .sort((a, b) => a.tick - b.tick).map((e) => e.velocity)
+  }
+  const [soft, accent] = [62, 94]
+  it.each([
+    [2, [soft, accent]],
+    [3, [soft, accent, soft]],
+    [4, [soft, accent, soft, accent]],
+    [5, [soft, accent, soft, soft, accent]],
+    [6, [soft, accent, soft, soft, accent, soft]],
+    [7, [soft, accent, soft, accent, soft, accent, soft]],
+  ])('%i beats', (beats, expected) => {
+    expect(rideBeats(beats)).toEqual(expected)
   })
 })

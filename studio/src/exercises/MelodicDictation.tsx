@@ -23,8 +23,8 @@ import { Mixer } from '../ui/Mixer'
 import { Popover } from '../ui/Popover'
 import { Transport } from '../ui/Transport'
 import {
-  answerChart, fromSource, GUESS_CHOICES, judge, melodyAloneMidi, pickExcerpt, spellingOf, transposeGuesses,
-  type Alterations, type DictationSource, type Excerpt, type Guess, type Guesses, type NoteResult,
+  answerChart, canDictate, GUESS_CHOICES, judge, melodyAloneMidi, pickExcerpt, spellingOf, transposeGuesses,
+  type Alterations, type Excerpt, type Guess, type Guesses, type NoteResult,
 } from './melodicDictation'
 import { keyReferenceMidi, measureAt, referenceForKey, transposeFor, type KeyChoice, type KeyReference } from './nameProgression'
 import { ExerciseStatus, KeyChoiceControl, KeyReferenceButtons } from './ExerciseControls'
@@ -48,24 +48,22 @@ const SHEET_ZOOM = 1.6 // excerpts are short: the staff is drawn larger, to plac
 /** The settings of the exercise, kept in the browser. */
 interface DictationSettings {
   guesses: Guesses // how many notes to write
-  source: DictationSource
   chords: boolean // chord symbols written over the staff
   band: boolean // the band plays along (else the melody alone, after a count-in)
   alterations: Alterations // with or without notes outside the key signature
   sound: boolean // a note sounds as it is placed (off: hearing it would give the answer away)
 }
-const DEFAULT_SETTINGS: DictationSettings = { guesses: 3, source: 'both', chords: false, band: true, alterations: 'any', sound: false }
+const DEFAULT_SETTINGS: DictationSettings = { guesses: 3, chords: false, band: true, alterations: 'any', sound: false }
 
 /** Whether stored settings are usable (they may be old or edited by hand). */
 function isSettings(value: unknown): value is DictationSettings {
   const v = value as Partial<DictationSettings> | null
-  return !!v && GUESS_CHOICES.includes(v.guesses as Guesses) && ['both', 'songs', 'licks'].includes(v.source as string) &&
+  return !!v && GUESS_CHOICES.includes(v.guesses as Guesses) &&
     typeof v.chords === 'boolean' && typeof v.band === 'boolean' && typeof v.sound === 'boolean' &&
     ['any', 'none', 'with'].includes(v.alterations as string)
 }
 
-// The words of each source in the settings
-const SOURCE_NAMES: Record<DictationSource, string> = { both: 'Songs and licks', songs: 'Songs', licks: 'Licks' }
+// The words of each alterations choice in the settings
 const ALTERATION_NAMES: Record<Alterations, string> = { any: 'With or without alterations', none: 'No alterations', with: 'With alterations' }
 // Button text and keyboard shortcut of each key reference
 const REFERENCE_KEYS = ['T', 'Y'] // keyboard shortcuts of the tonic and the cadence
@@ -140,11 +138,11 @@ export function MelodicDictation() {
   // Set when a new excerpt is asked: it plays by itself once drawn and the sounds are ready
   const autoPlay = useRef(false)
 
-  /** Ask a new excerpt from the chosen source, with the chosen number of notes to write. */
+  /** Ask a new excerpt from the songs and licks, with the chosen number of notes to write. */
   const nextExcerpt = useCallback((from: Tune[] | null = tunes, choice: DictationSettings = settings, key: KeyChoice = keyChoice) => {
     if (!from) return
     stop()
-    const pool = from.filter(fromSource(choice.source))
+    const pool = from.filter(canDictate)
     const next = pickExcerpt(pool, choice.guesses, Math.random, excerpt?.id, choice.alterations)
     setExcerpt(next)
     setGuesses({})
@@ -440,7 +438,7 @@ export function MelodicDictation() {
         <MidiButton keyboard={keyboard} />
         <Popover id="dictation-options" className="share exercise-display" label="Options"
           title="Choose how many notes to guess, where excerpts come from and what is shown"
-          active={settings.chords || !settings.band || settings.sound || settings.source !== 'both' || settings.alterations !== 'any'}>
+          active={settings.chords || !settings.band || settings.sound || settings.alterations !== 'any'}>
           {() => (
             <div className="share-panel">
               <label className="control">
@@ -453,15 +451,6 @@ export function MelodicDictation() {
                     <option key={choice} value={String(choice)}>
                       {choice === 'all' ? 'All but the first and last' : `${choice} note${choice === 1 ? '' : 's'}`}
                     </option>
-                  ))}
-                </select>
-              </label>
-              <label className="control">
-                <span className="label">Excerpts from</span>
-                <select className="select" value={settings.source} onChange={(e) =>
-                  nextExcerpt(tunes, setSettings({ source: e.target.value as DictationSource }))}>
-                  {(Object.keys(SOURCE_NAMES) as DictationSource[]).map((source) => (
-                    <option key={source} value={source}>{SOURCE_NAMES[source]}</option>
                   ))}
                 </select>
               </label>

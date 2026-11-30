@@ -66,56 +66,57 @@ interface CourseSong {
   pattern: string // piano pattern id (data/left_hand_patterns.json)
   patternText: string // the pattern in words, a full sentence or two
   about?: string // the song and its form, told the first time the song comes in the program
+  listen?: string // a classic recording to hear it in, told with `about`
 }
 
 const SONGS = {
   avalon: { title: 'Avalon', pattern: 'open_fifths',
     patternText: 'The left hand plays the root of each chord with the 5th above it (an "open 5th"), both notes together, on beats 1 and 3. It is the simplest jazz accompaniment, and Jeremy Siskind starts his students with it.',
-    about: 'Avalon (Vincent Rose and Al Jolson, 1920) is a 32-bar song in F made of four phrases of 8 bars. The first two phrases wait on C7 for several bars and then land on F. The third phrase moves to D7 and then to G minor, and the last phrase comes home to F through C7. Count the phrases as you play: knowing where each one starts is how you keep your place in a song.' },
+    about: 'Avalon (Vincent Rose and Al Jolson, 1920) is a 32-bar song in F made of four phrases of 8 bars. The first two phrases wait on C7 for several bars and then land on F. The third phrase moves to D7 and then to G minor, and the last phrase comes home to F through C7. Count the phrases as you play: knowing where each one starts is how you keep your place in a song.', listen: 'the Benny Goodman Quartet (1937), with Teddy Wilson at the piano: hear how lightly the swing eighths are played.' },
   studyBlues: { title: 'Study Blues', pattern: 'charleston',
     patternText: 'The left hand plays the Charleston rhythm: the chord on beat 1 and again on the "and" of beat 2, then nothing on beats 3 and 4. This short-long figure is one of the most common comping rhythms in jazz.',
-    about: 'Study Blues is a 12-bar jazz blues in F written for this course. A blues has three lines of four bars. The first line stays on F7, with a B♭7 in bar 2. The second line goes to B♭7 for two bars and comes back to F7. The third line is a ii-V (G−7 C7) that leads back to F, followed by a short turnaround that takes you back to the top. One time through the 12 bars is called a chorus.' },
+    about: 'Study Blues is a 12-bar jazz blues in F written for this course. A blues has three lines of four bars. The oldest blues uses only three chords, the I7, the IV7 and the V7 (in F: F7, B♭7 and C7); the jazz blues keeps that plan and adds a ii-V and a turnaround. The first line stays on F7, with a B♭7 in bar 2. The second line goes to B♭7 for two bars and comes back to F7. The third line is a ii-V (G−7 C7) that leads back to F, followed by a short turnaround that takes you back to the top. One time through the 12 bars is called a chorus.', listen: 'Charlie Parker, Now\'s the Time (1945), a blues in F: count the 12 bars of each chorus while you listen.' },
   tinRoof: { title: 'Tin Roof Blues', pattern: 'walking_bass',
     patternText: 'The left hand plays a walking bass: one note on every beat, mostly notes of the chord, with the last note of each bar a half step above or below the next root, so that the line leads into the next chord.',
     about: 'Tin Roof Blues (the New Orleans Rhythm Kings, 1923) is a 12-bar blues in E♭. The lead sheet writes it out three times, so you read 36 bars, but every chorus follows the same plan as Study Blues: E♭ in the first line, A♭ at the start of the second line, and B♭7 leading back to E♭ in the third line.' },
   ladyBeGood: { title: 'Oh Lady Be Good', pattern: 'type_a_shells',
     patternText: 'The left hand plays Type A shell voicings: the root at the bottom with the 3rd and the 7th above it (the 3rd under the 7th), held on beat 1 and played short on beat 3. A shell keeps only the notes that say what the chord is (Siskind).',
-    about: 'Oh, Lady Be Good! (George and Ira Gershwin, 1924) is a 32-bar song in G in AABA form: an 8-bar phrase (A), the same phrase again, a contrasting 8-bar phrase called the bridge (B), and the first phrase one last time. The A phrase stays close to G, with a C7 and a passing G♯°. The bridge starts on C and travels through E minor and A7 before D7 brings it back to G.' },
+    about: 'Oh, Lady Be Good! (George and Ira Gershwin, 1924) is a 32-bar song in G in AABA form: an 8-bar phrase (A), the same phrase again, a contrasting 8-bar phrase called the bridge (B), and the first phrase one last time. The A phrase stays close to G, with a C7 and a passing G♯°. The bridge starts on C and travels through E minor and A7 before D7 brings it back to G.', listen: 'Count Basie\'s small group with Lester Young (1936), and Ella Fitzgerald\'s scat version (1947).' },
   honeysuckle: { title: 'Honeysuckle Rose', pattern: 'ragtime_bass',
     patternText: 'The left hand plays a ragtime (stride) bass: a low bass note on beats 1 and 3 (the root, then the 5th) and the chord in the middle of the keyboard on beats 2 and 4, so the hand jumps back and forth (Winn).',
-    about: 'Honeysuckle Rose (Fats Waller, 1929) is a 32-bar AABA song in F. Its A section is built almost entirely on the ii-V G−7 C7, repeated several times, before it finally lands on F. The bridge climbs through a chain of dominants: F7 to B♭, then G7 to C7, which leads back to the last A.' },
+    about: 'Honeysuckle Rose (Fats Waller, 1929) is a 32-bar AABA song in F. Its A section is built almost entirely on the ii-V G−7 C7, repeated several times, before it finally lands on F. The bridge climbs through a chain of dominants: F7 to B♭, then G7 to C7, which leads back to the last A.', listen: 'Fats Waller\'s own recordings: his left hand is the stride bass you will learn here.' },
   justYou: { title: 'Just You, Just Me', pattern: 'type_a_charleston',
     patternText: 'The left hand plays Type A shells in the Charleston rhythm: the whole shell (root, 3rd and 7th) on beat 1, then only the 3rd and the 7th on the "and" of beat 2 (Siskind).',
-    about: 'Just You, Just Me (Jesse Greer, 1929) is a 32-bar song in C in AABA form, written in cut time (two beats in a bar). Its A sections are full of turnarounds and secondary dominants: A7 leads to D minor, and D7 G7 lead back to C. The bridge passes through F and F minor before more dominants bring it home.' },
+    about: 'Just You, Just Me (Jesse Greer, 1929) is a 32-bar song in C in AABA form, written in cut time (two beats in a bar). Its A sections are full of turnarounds and secondary dominants: A7 leads to D minor, and D7 G7 lead back to C. The bridge passes through F and F minor before more dominants bring it home.', listen: 'Thelonious Monk\'s Evidence, a new melody he wrote over these chords: jazz musicians often do this.' },
   gotRhythm: { title: 'I Got Rhythm', pattern: 'walking_bass',
     patternText: 'The left hand plays a walking bass through Rhythm Changes. Start with roots and 5ths, one note per beat, and add passing notes when that is comfortable.',
-    about: 'I Got Rhythm (George and Ira Gershwin, 1930) opens on this lead sheet with its verse, in G minor. Then comes the chorus in B♭, the part jazz musicians play: 32 bars in AABA form. Its chords are so common that they have their own name, Rhythm Changes. The A sections are quick turnarounds (I vi ii V) and the bridge is a chain of dominant chords that leads back to B♭.' },
+    about: 'I Got Rhythm (George and Ira Gershwin, 1930) opens on this lead sheet with its verse, in G minor. Then comes the chorus in B♭, the part jazz musicians play: 32 bars in AABA form. Its chords are so common that they have their own name, Rhythm Changes. The A sections are quick turnarounds (I vi ii V) and the bridge is a chain of dominant chords that leads back to B♭.', listen: 'Sonny Rollins, Oleo (1954), and Charlie Parker, Anthropology: two tunes written over Rhythm Changes.' },
   thisThing: { title: 'What Is This Thing Called Love', pattern: 'rootless_charleston',
     patternText: 'The left hand plays rootless voicings in the Charleston rhythm: four notes without the root (the band\'s bass plays it), with the 3rd or the 7th at the bottom, whichever moves least from the chord before (Levine).',
-    about: 'What Is This Thing Called Love? (Cole Porter, 1929) is a 32-bar AABA song. Each A section is made of two minor ii-V\'s: Gø7 C7♭9 going to F minor, then Dø7 G7 going to C major. The bridge is a major ii-V to B♭ (C−7 F7 B♭maj7), followed by A♭7 and Dø7 G7, which lead back to the last A.' },
+    about: 'What Is This Thing Called Love? (Cole Porter, 1929) is a 32-bar AABA song. Each A section is made of two minor ii-V\'s: Gø7 C7♭9 going to F minor, then Dø7 G7 going to C major. The bridge is a major ii-V to B♭ (C−7 F7 B♭maj7), followed by A♭7 and Dø7 G7, which lead back to the last A.', listen: 'the Bill Evans Trio, Portrait in Jazz (1959): the sound of rootless voicings.' },
   embraceable: { title: 'Embraceable You', style: 'ballad', pattern: 'rootless_held',
     patternText: 'The left hand plays rootless voicings held for two beats each, while the band\'s bass plays the roots (Levine). In a ballad, let each voicing ring until the next one.',
-    about: 'Embraceable You (George and Ira Gershwin, 1928) is a 32-bar ballad in G in ABAC form: four phrases of 8 bars, the third like the first. A ballad is slow, so every note is exposed: play evenly, and let the chords ring.' },
+    about: 'Embraceable You (George and Ira Gershwin, 1928) is a 32-bar ballad in G in ABAC form: four phrases of 8 bars, the third like the first. A ballad is slow, so every note is exposed: play evenly, and let the chords ring.', listen: 'Charlie Parker (1947), who plays the melody only in his first notes and then improvises a new one over the chords.' },
   wonderful: { title: "'S Wonderful", style: 'bossa-nova', pattern: 'bossa_bass',
     patternText: 'The left hand plays a bossa nova bass: the root on beat 1 and the 5th just before beat 3, with the chord above it, in the rhythm the band\'s bass plays.',
-    about: "'S Wonderful (George and Ira Gershwin, 1927) is a 32-bar AABA song in E♭, played here as a bossa nova, the Brazilian style of the late 1950s. The A sections sit on E♭ with a passing E°; the bridge moves to G and comes back through F9 and B♭13." },
+    about: "'S Wonderful (George and Ira Gershwin, 1927) is a 32-bar AABA song in E♭, played here as a bossa nova, the Brazilian style of the late 1950s. The A sections sit on E♭ with a passing E°; the bridge moves to G and comes back through F9 and B♭13.", listen: 'João Gilberto, Amoroso (1977): the same Gershwin song as a bossa nova, sung softly over the guitar.' },
   teaForTwo: { title: 'Tea for two', style: 'bossa-nova', pattern: 'bossa_bass',
     patternText: 'The left hand plays the bossa bass you learnt with \'S Wonderful: the root on beat 1 and the 5th just before beat 3.',
-    about: 'Tea for Two (Vincent Youmans, 1925) is a 32-bar song in F in ABAC form. Its first phrase is a ii-V (G−7 C7) going to F; the second phrase takes the same idea up to the key of A.' },
+    about: 'Tea for Two (Vincent Youmans, 1925) is a 32-bar song in F in ABAC form. Its first phrase is a ii-V (G−7 C7) going to F; the second phrase takes the same idea up to the key of A.', listen: 'Art Tatum\'s solo piano recordings, for what a pianist alone can do with a song.' },
   modalStudy: { title: 'Modal Study', pattern: 'fourths_from_ninth',
     patternText: 'The left hand plays fourth chords: three notes stacked in 4ths, starting on the 9th of the chord, held for the whole bar (Levine). Over D−7 these are E, A and D.',
-    about: 'Modal Study, written for this course, is a 32-bar AABA tune built like Miles Davis\'s So What: 16 bars of D−7, 8 bars of E♭−7 for the bridge (a half step higher), then 8 more bars of D−7. With so few chords, the shape of the music is up to you.' },
+    about: 'Modal Study, written for this course, is a 32-bar AABA tune built like Miles Davis\'s So What: 16 bars of D−7, 8 bars of E♭−7 for the bridge (a half step higher), then 8 more bars of D−7. With so few chords, the shape of the music is up to you.', listen: 'Miles Davis, So What, on Kind of Blue (1959), with Bill Evans playing fourth chords.' },
   loveMe: { title: 'Love Me Or Leave Me', pattern: 'type_a_shells',
     patternText: 'The left hand plays Type A shells: the root with the 3rd under the 7th. Over the half-diminished chords, play the root, the 3rd and the ♭5 instead, because the ♭5 is what makes the chord half-diminished (Siskind).',
-    about: 'Love Me or Leave Me (Walter Donaldson, 1928) is a 32-bar AABA song in A minor. Its A sections are minor ii-V-i\'s (Bø7 E7 A−7) that turn towards C major; the bridge goes from A7 to D minor, then from G7 to C.' },
+    about: 'Love Me or Leave Me (Walter Donaldson, 1928) is a 32-bar AABA song in A minor. Its A sections are minor ii-V-i\'s (Bø7 E7 A−7) that turn towards C major; the bridge goes from A7 to D minor, then from G7 to C.', listen: 'Nina Simone, Little Girl Blue (1958): she sings it and plays a piano solo in the style of Bach.' },
   loveMeAltered: { title: 'Love Me Or Leave Me', pattern: 'rootless_charleston',
     patternText: 'The left hand plays rootless voicings in the Charleston rhythm. Over the dominant chords, include the ♭9 and the ♭13 that the band plays (Levine).' },
   minorBlues: { title: 'Minor Study Blues', pattern: 'rootless_charleston',
     patternText: 'The left hand plays rootless voicings in the Charleston rhythm. Over G7♭9♭13, include its ♭9 (A♭) and its ♭13 (E♭), as the band does (Levine).',
-    about: 'Minor Study Blues, written for this course, is a 12-bar minor blues in C minor. The first line stays on C−7 (with F−7 in bar 2), the second line goes to F−7 for two bars and back to C−7, and the third line plays A♭7 and G7♭9♭13 before landing on C−7, with a minor ii-V (Dø7 G7) to turn around.' },
+    about: 'Minor Study Blues, written for this course, is a 12-bar minor blues in C minor. The first line stays on C−7 (with F−7 in bar 2), the second line goes to F−7 for two bars and back to C−7, and the third line plays A♭7 and G7♭9♭13 before landing on C−7, with a minor ii-V (Dø7 G7) to turn around.', listen: 'John Coltrane, Mr. P.C., on Giant Steps (1960), a minor blues in C minor like this one.' },
   blackTan: { title: 'Black And Tan Fantasy', pattern: 'walking_bass',
     patternText: 'The left hand plays a walking bass: one note per beat on chord tones, reaching the next root by a half step.',
-    about: 'Black and Tan Fantasy (Duke Ellington and Bubber Miley, 1927) begins with a 12-bar minor blues in B♭ minor. A second strain follows in B♭ major, with faster-moving chords. It is one of the first famous jazz pieces in a minor key.' },
+    about: 'Black and Tan Fantasy (Duke Ellington and Bubber Miley, 1927) begins with a 12-bar minor blues in B♭ minor. A second strain follows in B♭ major, with faster-moving chords. It is one of the first famous jazz pieces in a minor key.', listen: 'Duke Ellington\'s own recording (1927), with Bubber Miley\'s growling trumpet.' },
 } satisfies Record<string, CourseSong>
 type SongId = keyof typeof SONGS
 
@@ -216,7 +217,7 @@ function aboutOnce(id: SongId): string {
   const item: CourseSong = SONGS[id]
   if (introduced.has(item.title) || !item.about) return ''
   introduced.add(item.title)
-  return `\nAbout the song: ${item.about}`
+  return `\nAbout the song: ${item.about}${item.listen ? `\nListen to: ${item.listen}` : ''}`
 }
 
 /** The song at one stage of the routine (stage 3 starts with hearing the pattern); `what` adds to its text. */
@@ -363,7 +364,7 @@ const UNITS: WrittenUnit[] = [
     weekList: [
       { week: 1, steps: [
         hands(1, 1, 'scale;scale=Ionian (major)', 'Play the major scale up and down with both hands together, one octave apart. Use the usual fingering (in C: 1 2 3, thumb under, 1 2 3 4 5 in the right hand) and keep the two hands exactly together. The major scale is the starting point of all the scales in this course: the others are described by how they differ from it.', { times: 4, keyStep: FOURTH }),
-        hands(1, 2, 'rhythm', 'Count "1 and 2 and 3 and 4 and" out loud, and play only on the "and"s, the off-beats. This feels strange at first, because we are used to playing on the beat. Jazz lives on the off-beat: once you can place a note there calmly, your lines start to swing.', { check: 'melody', times: 4 }),
+        hands(1, 3, 'rhythm;figure=backbeat', 'Count "1 2 3 4" out loud and play a note on beats 2 and 4 only, letting 1 and 3 go by. In swing the weight of the bar falls on 2 and 4: the drummer closes the hi-hat there and listeners snap their fingers there, while marches and most classical music lean on 1 and 3. Listen for the band\'s hi-hat and land exactly with it. This is the first secret of swing: you will feel 2 and 4 under everything you play in this course.', { check: 'melody', times: 4 }),
         ...song(1, 'avalon', 1, { bpm: 70, done: 'the melody 90% right at 70 BPM, with the roots' }),
         improvise(1, 'avalon', 'Improvise using only three notes: the root, the 3rd and the 5th of the chord that is playing (C, E and G over C7; F, A and C over F). Play them in any order and any rhythm, while your left hand plays the roots. With so few notes you cannot play a wrong one, so listen to how each note sounds against the chord.', { bpm: 70 }),
         ear(1, 'progression', 'Today\'s progressions use the chords I, IV and V. Follow the bass: from I it goes up a fourth to IV, or up a fifth to V, and from V it falls back home to I.'),
@@ -383,8 +384,8 @@ const UNITS: WrittenUnit[] = [
         ear(3, 'progression', 'Today\'s progressions use I, IV and V again, now in other songs and other keys.'),
       ] },
       { week: 4, steps: [
-        hands(4, 1, 'interval', 'Play major 3rds (two notes four half steps apart) moving up by half steps, both hands together. The 3rd is the note that tells you whether a chord is major or minor, so finding it quickly on the keyboard is worth the practice.'),
-        hands(4, 2, 'rhythm;figure=groups3', 'Play groups of three eighth notes followed by an eighth rest. Because each group lasts two beats, the groups start on a different part of the beat each time, and your phrases learn to begin anywhere, not only on beat 1. When this is easy, try groups of 4 and of 5 eighth notes.', { check: 'melody', times: 4 }),
+        hands(1, 2, 'rhythm', 'Now play between the beats. Count "1 and 2 and 3 and 4 and" out loud, and play only on the "and"s, the off-beats, while you still feel 2 and 4 from week 1. Swing the eighths: the "and" comes a little late, the last third of the beat rather than its middle. Jazz lives on the off-beat: a note placed there calmly pushes the music forward, and your lines start to swing.', { check: 'melody', times: 4 }),
+        hands(4, 2, 'rhythm;figure=groups3', 'Then play groups of three eighth notes followed by an eighth rest. Because each group lasts two beats, the groups start on a different part of the beat each time, and your phrases learn to begin anywhere, not only on beat 1. When this is easy, try groups of 4 and of 5 eighth notes.', { check: 'melody', times: 4 }),
         ...song(4, 'avalon', 2, { key: C, bpm: 90, done: 'in C at 90 BPM' }),
         ...song(4, 'avalon', 3, { key: C, bpm: 90, done: 'two keys (F and C) at 90 BPM' }),
         improvise(4, 'avalon', 'Improvise one chorus over the open 5ths and build it with space: play for two bars, then rest for two bars. Make each phrase answer the one before it, as in a conversation; musicians call this call and response.', { key: C, bpm: 90 }),
@@ -407,7 +408,7 @@ const UNITS: WrittenUnit[] = [
     source: 'Kelly and Rasmussen, Book 1, Module 2 (the blues steps, in order)',
     weekList: [
       { week: 5, steps: [
-        hands(5, 1, 'arpeggio;chord=dom7;notes=1-3-5-7', 'Play the dominant 7th arpeggios again, both hands together. Every chord of a blues is a dominant 7th, so these are the chords of this whole unit.', { bpm: 80 }),
+        hands(5, 2, 'scale;scale=Mixolydian', 'Play the Mixolydian scale up and down, both hands together: the major scale with a flat 7th (on C: C D E F G A B♭). It is the dominant 7th arpeggio of week 3 (C E G B♭) with the steps between its notes filled in: the 2nd, the 4th and the 6th. Every chord of a blues is a dominant 7th, so Mixolydian is the scale of this whole unit, taken one chord at a time.', { times: 4, keyStep: FOURTH }),
         ...song(5, 'studyBlues', 1, { bpm: 80 }),
         ...song(5, 'studyBlues', 2, { bpm: 80, done: '2 choruses at 80 BPM' }),
         improvise(5, 'studyBlues', 'Improvise with the triad of each chord only: the root, the 3rd and the 5th of F7, then of B♭7, and so on. Changing notes exactly when the chord changes teaches you to hear the form of the blues.'),
@@ -420,8 +421,8 @@ const UNITS: WrittenUnit[] = [
         ear(6, 'dictation', 'Write 6 notes. Most notes of a melody move by step, to the next note of the scale; listen for the one leap and ask yourself how far it goes.', { guesses: 6 }),
       ] },
       { week: 7, steps: [
-        hands(7, 1, 'scale;scale=Blues', 'Play the blues scale up and down, both hands together. It has six notes: on C, C E♭ F G♭ G B♭. The G♭, called the blue note, is what gives the scale its sound.', { times: 4, keyStep: FOURTH }),
-        hands(7, 2, 'scale;scale=Minor pentatonic', 'Play the minor pentatonic scale up and down, both hands together: on C, C E♭ F G B♭. It is the blues scale without its blue note, and it has no half steps, so none of its notes clash.', { times: 4, keyStep: FOURTH }),
+        hands(7, 2, 'scale;scale=Minor pentatonic', 'Play the minor pentatonic scale up and down, both hands together: five notes, on C: C E♭ F G B♭ (the 1st, ♭3rd, 4th, 5th and ♭7th). It has no half steps, so none of its notes clash, and over a whole blues in C it fits every chord: blues and rock players start here.', { times: 4, keyStep: FOURTH }),
+        hands(7, 1, 'scale;scale=Blues', 'Now add one note to the pentatonic: the flat 5th (G♭ on C), called the blue note. That makes the blues scale, six notes: C E♭ F G♭ G B♭. The blue note is a passing note: play it on the way from F to G or back, rarely hold it.', { times: 4, keyStep: FOURTH }),
         ...song(7, 'studyBlues', 2, { key: Bb, bpm: 90, done: 'in B♭ at 90 BPM' }),
         improvise(7, 'studyBlues', 'Improvise with the blues scale of the key and work on the blue third: slide from the minor 3rd to the major 3rd (in B♭, from D♭ to D), as blues singers and guitarists bend their notes. On the piano you cannot bend a note, so play the two notes quickly one after the other, or both together.', { key: Bb, done: '2 choruses improvised' }),
         licks(7, 'Licks: Blues', 'Blue third', 'This lick is the sound of this week\'s improvising. It starts on the minor 3rd (E♭ over C7) and slides straight up to the major 3rd (E), then climbs through the chord to the 7th (B♭) and comes back down to the root. Play the first two notes quickly, as if you were bending one note on a guitar. Every blues player uses this slide: once you know it, you will hear it in almost every blues solo.'),
@@ -464,7 +465,8 @@ const UNITS: WrittenUnit[] = [
     source: 'Kelly and Rasmussen, Book 1, Module 3; Open Music Theory, ii-V-I',
     weekList: [
       { week: 11, steps: [
-        hands(11, 1, 'line;move=fourthUp;keys=12;line=guide3', 'Play shells with your left hand and guide tones with your right hand, one note per chord, starting from the 3rd of the ii. Begin with the keys of C, F and B♭. Notice how each guide tone either stays or moves down a half step: this smooth movement is the sound of the ii-V-I.', { check: 'both', bpm: 70 }),
+        hands(11, 2, 'arpeggio;move=diatonic;chord=maj7;notes=1-3-5-7', 'Play the seven chords of the C major scale as arpeggios, both hands together: on each note of the scale, stack 3rds using only the notes of the scale. You get Cmaj7, D−7, E−7, Fmaj7, G7, A−7 and Bø7, the major scale "harmonized". Say each chord\'s Roman numeral as you play it: I, ii, iii, IV, V, vi and viiø. Every major key has these seven chords in the same order, and the ii-V-I of this unit is three of them: D−7 G7 Cmaj7 in C.'),
+        hands(11, 1, 'line;move=fourthUp;keys=12;line=guide3', 'Play shells with your left hand and guide tones with your right hand, one note per chord, starting from the 3rd of the ii. The exercise goes round all twelve keys; the first time, stop after C, F and B♭. Notice how each guide tone either stays or moves down a half step: this smooth movement is the sound of the ii-V-I.', { check: 'both', bpm: 70 }),
         ...song(11, 'ladyBeGood', 1, { bpm: 80 }),
         ...song(11, 'ladyBeGood', 2, { bpm: 80 }),
         improvise(11, 'ladyBeGood', 'Improvise freely, but land on a guide tone (the 3rd or the 7th of the chord) on beat 1 of every bar. Notes on the downbeat are the ones the ear remembers, so a guide tone there makes your line sound the chords.'),
@@ -472,14 +474,14 @@ const UNITS: WrittenUnit[] = [
       ] },
       { week: 12, steps: [
         hands(12, 1, 'line;move=fourthUp;keys=12;line=guide7', 'Play the same guide-tone exercise, this time starting from the 7th of the ii, in six keys. Starting from the 7th gives a second line that moves the same way: you now know both guide-tone paths through a ii-V-I.', { check: 'both', bpm: 80 }),
-        voicings(12, 2, 'shell', 'Shells through endless progressions', 'Play shell voicings with your left hand: the root at the bottom, with the 3rd or the 7th above it, and nothing else. Shells are what jazz pianists play when they want a clear, light sound that leaves room for the melody.'),
+        voicings(12, 2, 'shell', 'Shells through endless progressions', 'Play shell voicings with your left hand: the root at the bottom, with the 3rd or the 7th above it, and nothing else. Through a ii-V-I, alternate them so that your hand hardly moves: D−7 as root and 7th (D C), G7 as root and 3rd (G B), Cmaj7 as root and 7th (C B). The 7th of each chord falls a half step to the 3rd of the next, or stays: that is voice leading, the reason a voicing is chosen. Shells are what jazz pianists play when they want a clear, light sound that leaves room for the melody.'),
         ...song(12, 'ladyBeGood', 3, { bpm: 90, done: 'the head at 90 BPM with shells' }),
         improvise(12, 'ladyBeGood', 'Improvise with the guide tones, filling the space between them with notes of the scale. Then try a motif: a two-bar idea that you play once, repeat, and then move so that it fits the next ii-V-I. Developing one idea is far more musical than playing new notes all the time.', { bpm: 90 }),
         ear(12, 'dictation', 'Write 6 notes. Many of them are notes of the chord playing under them: listen with the chord in mind, as you do when you play guide tones.', { guesses: 6 }),
       ] },
       { week: 13, steps: [
-        voicings(13, 1, 'twoHand', 'Two-hand voicings', 'Play a shell with your left hand and add the 9th and the 5th above it with your right hand. Two hands give a fuller, richer chord, the way a pianist sounds when there is no other instrument playing chords.'),
-        improvise(13, 'ladyBeGood', 'Improvise with short cells over each ii-V-I: the pattern 1-2-3-5 of each chord, and the arpeggio licks you have learnt. Cells are small building blocks that you can join into longer lines.', { bpm: 90, done: 'one chorus improvised' }),
+        voicings(13, 1, 'twoHand', 'Two-hand voicings', 'Play a shell with your left hand (the root with the 3rd or the 7th) and, with your right hand, the guide tone the left hand left out, with a colour note on top: the 5th, the 9th or the 13th. Over G7 that is G and F in the left hand, B and E (the 3rd and the 13th) in the right. Two hands give a fuller, richer chord, the way a pianist sounds when there is no other instrument playing chords.'),
+        improvise(13, 'ladyBeGood', 'Improvise with short cells over each ii-V-I: the pattern 1-2-3-5 of each chord (D E F A over D−7), and the same notes played as an arpeggio, 1-3-5-7. Cells are small building blocks: play one per chord, then join two into a longer line.', { bpm: 90, done: 'one chorus improvised' }),
         phrase(13, 'Standards: ii-V-I major 8', 'This phrase comes from the melody of a standard, over D−7 G7 C. Look at its long notes: F over D−7, B over G7 and E over C. These are the 3rds of the three chords, the guide-tone line you played in week 13, and the shorter notes simply walk from one to the next. Many melodies are built like this: a guide-tone line, decorated.', { bpm: 80 }),
         ear(13, 'progression', 'Today\'s progressions are ii-V-I\'s and I-vi-ii-V turnarounds.'),
       ] },
@@ -519,7 +521,7 @@ const UNITS: WrittenUnit[] = [
     weekList: [
       { week: 'minor1', steps: [
         hands('minor1', 1, 'arpeggio;chord=half;notes=1-3-5-7', 'Play half-diminished chords as arpeggios, both hands together, round the circle of fourths. A half-diminished chord (ø7) is a minor 7th chord with a flat 5th: on C, C E♭ G♭ B♭. It is the ii chord of a minor key.'),
-        hands('minor1', 2, 'scale;scale=Harmonic minor', 'Play the harmonic minor scale up and down, both hands together. It is the minor scale with its 7th raised a half step (on C: C D E♭ F G A♭ B). The raised 7th gives the V chord of a minor key its major 3rd, the leading tone that pulls towards the tonic.', { times: 4, keyStep: FOURTH }),
+        hands('minor1', 2, 'scale;scale=Harmonic minor', 'Play the harmonic minor scale up and down, both hands together. Start from the natural minor scale, the Aeolian mode (on C: C D E♭ F G A♭ B♭, the notes of E♭ major from its 6th note), and raise its 7th a half step: C D E♭ F G A♭ B. The raised 7th gives the V chord of a minor key its major 3rd, the leading tone that pulls towards the tonic.', { times: 4, keyStep: FOURTH }),
         ...song('minor1', 'loveMe', 1, { bpm: 100 }),
         ...song('minor1', 'loveMe', 2, { bpm: 100 }),
         improvise('minor1', 'loveMe', 'Improvise with the A minor pentatonic over the A minor bars, and the C major pentatonic over the C major bars. Leave space: two bars of music, then two bars of rest.', { bpm: 100 }),
@@ -721,9 +723,9 @@ const UNITS: WrittenUnit[] = [
         ear(27, 'dictation', 'Write 8 notes. Find the tonic first, then hear every note as a step above or below it, as you do when you improvise over a long chord.', { guesses: 8 }),
       ] },
       { week: 28, steps: [
-        hands(28, 1, 'scale;scale=Mixolydian', 'Play the Mixolydian scale up and down, both hands together, then the minor pentatonic. Mixolydian is the major scale with a flat 7th (on C: C D E F G A B♭), the scale of the dominant 7th chord.', { bpm: 100, times: 4, keyStep: FOURTH }),
+        hands(28, 2, 'scale;scale=Aeolian (natural minor)', 'Play the Aeolian scale, the natural minor (on C: C D E♭ F G A♭ B♭), up and down, both hands together; then play Dorian again. The two scales differ by one note, the 6th: A♭ in Aeolian, A in Dorian. Over a long minor chord that one note sets the colour, dark and sad with Aeolian, brighter and more jazz with Dorian; it is called the characteristic note of the mode. Modal Study is Dorian: make its 6th heard.', { bpm: 100, times: 4, keyStep: FOURTH }),
         ...song(28, 'modalStudy', 3, { bpm: 100, done: 'one whole chorus with the band' }),
-        improvise(28, 'modalStudy', 'Improvise with the Dorian scale and the minor pentatonic. Try moving between them: the pentatonic sounds open, Dorian adds colour with its 6th.', { bpm: 100 }),
+        improvise(28, 'modalStudy', 'Improvise with the Dorian scale and the minor pentatonic. Try moving between them: the pentatonic sounds open, Dorian adds colour with its 6th (B over D−7, C over E♭−7), the characteristic note of this week\'s scale exercise.', { bpm: 100 }),
         licks(28, 'Licks: Scale lines', 'The Lick', 'This is the most famous phrase in jazz, simply called "The Lick". It runs up the Dorian scale from the root (C D E♭ F over C−7), drops back to D, and turns down through B♭ to land on the root. Jazz musicians quote it so often that it has become a joke among them, which is a good reason to know it. It shows how a scale line becomes a phrase: a run, a leap back, and a turn onto a strong note.', 100),
         ear(28, 'progression', 'Today is a review of all the progressions so far.'),
       ] },

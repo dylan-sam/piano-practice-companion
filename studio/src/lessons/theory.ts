@@ -158,6 +158,12 @@ export const THEORY: TheoryCard[] = [
     abc: staff('"Cmaj7"C D E F | G A B c |]'), source: LEVINE_THEORY,
   },
   {
+    id: 'aeolian', title: 'Aeolian and Dorian: one note apart', match: titled('Aeolian'),
+    text: ['Aeolian is the natural minor scale: on C, C D E♭ F G A♭ B♭, the notes of E♭ major started from its 6th note. Dorian is the same scale with a natural 6th: C D E♭ F G A B♭. Every other note is shared.',
+      'That 6th is the characteristic note: over a long minor chord it alone decides whether the music sounds dark (A♭, Aeolian) or bright and modern (A, Dorian). Modal jazz such as So What is Dorian, so a modal solo keeps returning to the natural 6th.'],
+    abc: staff('"C-7"C D _E F | G _A _B c | "C-7"C D _E F | G =A _B c |]\nw: * * * * * ♭6 * * * * * * * ♮6'), source: LEVINE_THEORY,
+  },
+  {
     id: 'dorian', title: 'Dorian: the scale of the minor 7th chord', match: mentions('Dorian'),
     text: ['Dorian is a minor scale with a natural 6th: on C, it is C D E♭ F G A B♭. It has exactly the notes of the B♭ major scale, started from its 2nd note. This is why it fits the ii chord of a key so well: over D−7 in the key of C, Dorian uses only the notes of C major.',
       'Its 6th (A over C−7) is the note that gives the minor 7th chord its jazz colour. Dorian is the scale of the ii in a ii-V-I, and of the long minor chords in modal tunes such as So What.'],
@@ -234,6 +240,12 @@ export const THEORY: TheoryCard[] = [
     'X:1\nL:1/1\nK:C\n"D-7"[EAd] | "Eb-7"[F_B_e] |]'),
   // ---------- Chords and voicings ----------
   {
+    id: 'diatonic', title: 'The chords of the major scale', match: titled('Diatonic seventh chords'),
+    text: ['Build a 7th chord on each note of the major scale, using only the notes of the scale, and you get seven chords: in C, Cmaj7, D−7, E−7, Fmaj7, G7, A−7 and Bø7. They are numbered with Roman numerals by the note they start on: I, ii, iii, IV, V, vi and viiø (lower case for the minor chords).',
+      'Every major key has the same seven qualities in the same order: major 7th on I and IV, minor 7th on ii, iii and vi, the one dominant 7th on V, half-diminished on vii. A progression named in numerals, such as ii-V-I, is therefore the same in every key: D−7 G7 Cmaj7 in C, G−7 C7 Fmaj7 in F.'],
+    progression: { chords: ['Cmaj7', 'D−7', 'E−7', 'Fmaj7', 'G7', 'A−7', 'Bø7'], numerals: ['I', 'ii', 'iii', 'IV', 'V7', 'vi', 'viiø'] }, source: LEVINE_THEORY,
+  },
+  {
     id: 'triads', title: 'Triads', match: mentions('triads', 'root, the 3rd and the 5th'),
     text: ['A triad is three notes stacked in 3rds. A major triad has a major 3rd at the bottom and a minor 3rd on top (C E G); a minor triad has a minor 3rd at the bottom and a major 3rd on top (C E♭ G). Only the middle note, the 3rd, is different.',
       'Moving a triad by half steps or by 4ths through all twelve keys trains your hands to find every chord without having to think about it.'],
@@ -281,11 +293,6 @@ export const THEORY: TheoryCard[] = [
       'At the top of an arpeggio, turn round on the nearest note of the next chord rather than going back to its root: the line then flows from chord to chord.'],
     abc: staff('"D-7"D F A c "G7"B G F D | "Cmaj7"E G B d c4 |]', '1/8'), source: `${LEVINE_THEORY}; PianoFitness (github.com/PianoFitness/app)`,
   },
-  {
-    id: 'intervals', title: 'Intervals', match: titled('Major 3rds'),
-    text: ['An interval is the distance between two notes. A major 3rd is four half steps (C to E), a minor 3rd three half steps (C to E♭). Practising major 3rds by half steps through the twelve keys trains your ear and your hand to find the 3rd of any chord at once.'],
-    abc: staff('[CE] [_DF] [D^F] [_EG] | [E^G] [FA] [^F^A] [GB] |]'), source: OMT,
-  },
   // ---------- Styles ----------
   {
     id: 'bossa', title: 'The bossa nova rhythm', match: (step) => step.link?.style === 'bossa-nova',
@@ -312,9 +319,21 @@ export const THEORY: TheoryCard[] = [
     abc: staff('"D-7"D E F G A B c d | "G7"B A G F E D C B, |]', '1/8'), source: AEBERSOLD,
   },
   {
-    id: 'offbeat', title: 'Swing and the off-beat', match: titled('Rhythm on'),
+    id: 'backbeat', title: 'Swing: the weight on 2 and 4', match: titled('quarter notes on 2 and 4'),
+    text: ['In a march or a classical piece the strong beats are 1 and 3. In swing the accent moves to 2 and 4: the drummer closes the hi-hat on them, the ride cymbal leans on them, and listeners snap their fingers on them. Feeling 2 and 4 is what makes the music lean forward instead of marching.',
+      'Practise it away from the piano too: put on a swing record, snap on 2 and 4, and count 1 and 3 silently. When the snaps fall with the hi-hat without effort, the feel is there.'],
+    abc: staff('"C7"z c z c | z c z c |]\nw: 2 4 2 4'), source: AEBERSOLD,
+  },
+  {
+    id: 'offbeat', title: 'Swing and the off-beat', match: titled('every off-beat', 'groups of'),
     text: ['Jazz eighth notes swing: long-short, like a triplet whose first two notes are tied together. The note on the "and" of the beat, the off-beat, is played a little late and is often accented: that is where jazz pushes forward.'],
     abc: staff('"C7"z c z c z c z c |]', '1/8'), source: AEBERSOLD,
+  },
+  {
+    id: 'vocabulary', title: 'The words of jazz', match: (step) => step.id === 'w1-avalon1',
+    text: ['A lead sheet is the melody on a staff with the chord symbols above it: the left hand is never written, you make it from the symbols. The changes are the chords of a song, and its form is how its bars are grouped: 12 bars for a blues, 32 bars in four phrases of 8 (AABA or ABAC) for most songs.',
+      'One time through the form is a chorus. A performance plays the head (the melody) once, then choruses of improvisation over the same changes, then the head again. Comping is accompanying, with chords in a rhythm; swing is the long-short feel of the eighth notes and the weight on 2 and 4.'],
+    source: SISKIND,
   },
   {
     id: 'stages', title: 'A song in three stages', match: (step) => step.kind === 'song' && /stage \d/.test(step.title),

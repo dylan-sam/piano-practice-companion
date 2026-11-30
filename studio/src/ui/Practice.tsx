@@ -2,6 +2,7 @@ import type { Chart } from '../music/chart'
 import { newRandomKeySeed } from '../engine/keyOrder'
 import { changesKeys, KEY_STEPS, RANDOM_KEYS, sections, type PracticeSettings } from '../music/practice'
 import { Popover } from './Popover'
+import { useWaitMode } from '../exercises/waitMode'
 
 // Label of a loop's bar range
 const barRange = ([a, b]: [number, number]) => (a === b ? `Bar ${a + 1}` : `Bars ${a + 1}–${b + 1}`)
@@ -11,11 +12,14 @@ interface PracticeProps {
   settings: PracticeSettings
   onChange: (next: PracticeSettings) => void
   onPickLoop: () => void
+  waits?: 'with' | 'only' // the screen judges a MIDI keyboard: wait mode is offered (alone, on an endless line)
 }
 
-// The Practice panel: loop, going round the keys and tempo ramp
-export function Practice({ chart, settings, onChange, onPickLoop }: PracticeProps) {
-  const active = settings.loop !== null || changesKeys(settings) || settings.ramp !== 0
+// The Practice panel: loop, going round the keys, tempo ramp, and wait mode on the screens that judge
+export function Practice({ chart, settings, onChange, onPickLoop, waits }: PracticeProps) {
+  const [wait, setWait] = useWaitMode()
+  const offersWait = !!waits && wait
+  const active = (waits !== 'only' && (settings.loop !== null || changesKeys(settings) || settings.ramp !== 0)) || offersWait
   const marks = sections(chart)
 
   return (
@@ -35,6 +39,14 @@ export function Practice({ chart, settings, onChange, onPickLoop }: PracticeProp
     >
       {(close) => (
         <div className="practice-panel">
+          {waits && <label className="practice-row practice-wait">
+            <span className="label">Wait for me</span>
+            <span className="check">
+              <input type="checkbox" checked={wait} onChange={(e) => setWait(e.target.checked)} />
+              The band stops at each note or chord until you play it on your keyboard
+            </span>
+          </label>}
+          {waits !== 'only' && <>
           <div className="practice-row">
             <span className="label">Loop</span>
             <div className="practice-loop">
@@ -111,6 +123,7 @@ export function Practice({ chart, settings, onChange, onPickLoop }: PracticeProp
               <span className="practice-unit">bpm each chorus</span>
             </div>
           </div>
+          </>}
         </div>
       )}
     </Popover>

@@ -24,7 +24,7 @@ export interface Playlist {
 
 export const DEFAULT_PLAYLIST_ID = 'default'
 export const DEFAULT_PLAYLIST_NAME = 'App Playlist'
-export const SHARED_PLAYLIST = 'Shared with me' // songs opened from a Studio link
+export const SHARED_PLAYLIST = 'Shared with me' // songs opened from a Piano Practice Companion link
 export const WITHOUT_PLAYLIST = 'Without playlist' // saved songs left in no other playlist
 const LICKS_FILE = 'bundled:licks.json:' // the id start of a shipped lick or exercise
 

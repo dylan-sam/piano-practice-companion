@@ -1,0 +1,69 @@
+// Wait mode (Practice menu): the band stops at each note due until it is played on the MIDI
+// keyboard (a fake one here), then goes on to the next.
+
+import { expect, test, type Page } from '@playwright/test'
+
+/** Press and release a key on the fake MIDI keyboard. */
+async function key(page: Page, note: number) {
+  type Keys = { testKeys: { onmidimessage: (event: { data: Uint8Array }) => void } }
+  await page.evaluate((n) => (window as unknown as Keys).testKeys.onmidimessage({ data: new Uint8Array([0x90, n, 90]) }), note)
+  await page.waitForTimeout(100)
+  await page.evaluate((n) => (window as unknown as Keys).testKeys.onmidimessage({ data: new Uint8Array([0x80, n, 0]) }), note)
+}
+
+test('wait mode: the band waits for each note of the melody', async ({ page }) => {
+  await page.addInitScript(() => {
+    const input = { name: 'Test keys', state: 'connected', onmidimessage: null as null | ((event: { data: Uint8Array }) => void) }
+    Object.assign(window, { testKeys: input })
+    Object.assign(navigator, { requestMIDIAccess: async () => ({ inputs: new Map([['1', input]]), onstatechange: null }) })
+  })
+  await page.goto('/sightreading/exercises?song=Mixolydian scale over C7&bpm=120')
+  await page.getByRole('button', { name: /Connect/ }).first().click()
+  // Turned on in the Practice menu, for every screen
+  await page.getByRole('button', { name: 'Practice' }).click()
+  await page.getByRole('checkbox', { name: /The band stops at each note/ }).check()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  const score = page.getByRole('status', { name: 'Score' })
+  await expect(score).toContainText('Waiting for you', { timeout: 60_000 })
+  // Nothing goes on while the note is not played: nothing is missed
+  await page.waitForTimeout(2000)
+  await expect(score).toContainText('0 missed')
+  // Mixolydian over C7 from C: C, then D
+  await key(page, 60)
+  await expect(score).toContainText('1 right')
+  await expect(score).toContainText('Waiting for you')
+  await key(page, 61) // a wrong key: the band goes on waiting
+  await page.waitForTimeout(500)
+  await expect(score).toContainText('Waiting for you')
+  await key(page, 62)
+  await expect(score).toContainText('2 right')
+  await expect(score).toContainText('0 missed')
+})
+
+test('wait mode on an endless chord line: the band waits for the chord, and goes on when it is turned off', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.addInitScript(() => {
+    const input = { name: 'Test keys', state: 'connected', onmidimessage: null as null | ((event: { data: Uint8Array }) => void) }
+    Object.assign(navigator, { requestMIDIAccess: async () => ({ inputs: new Map([['1', input]]), onstatechange: null }) })
+    localStorage.setItem('eartraining:wait-mode', 'true')
+  })
+  await page.goto('/sightreading/chords')
+  await page.getByRole('button', { name: /Connect/ }).first().click()
+  await page.getByRole('button', { name: 'Infinite progressions' }).click()
+  const start = page.getByRole('button', { name: 'New infinite line' })
+  await expect(start).toBeEnabled({ timeout: 60_000 })
+  await start.click()
+  const waiting = page.getByText('Waiting for you: play the chord due')
+  await expect(waiting).toBeVisible({ timeout: 60_000 })
+  const readout = () => page.locator('.readout').innerText()
+  const before = await readout()
+  await page.waitForTimeout(2000)
+  expect(await readout()).toBe(before)
+  // On an endless line the Practice menu offers wait mode alone
+  await page.getByRole('button', { name: 'Practice' }).click()
+  await expect(page.getByText('Speed up')).toHaveCount(0)
+  await page.getByRole('checkbox', { name: /The band stops at each note/ }).uncheck()
+  await expect(waiting).toHaveCount(0)
+  await expect.poll(readout, { timeout: 10_000 }).not.toBe(before)
+})

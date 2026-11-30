@@ -59,7 +59,7 @@ function qualityOf(suffix: string): Quality {
   if (/^(o|dim)/.test(s)) return 'dim'
   if (/^(-|m(?!aj)|min)/.test(s)) {
     const rest = s.replace(/^(min|-|m)/, '')
-    if (/^(\^|maj|M7)/.test(rest)) return 'minMaj7'
+    if (/^(\^|[Mm]aj|M7)/.test(rest)) return 'minMaj7' // C-^7, CmMaj7, Cmmaj7
     if (/^6/.test(rest)) return 'min6'
     if (/^(7|9|11|13)/.test(rest)) return 'min7'
     return 'min'

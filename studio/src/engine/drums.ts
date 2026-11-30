@@ -94,7 +94,8 @@ export function generateDrums(bars: Bar[], part: DrumPart, swing: number, clicks
         events.push(...render(hits, bar.start + at, feel, start, start + Math.min(unit, bar.beats - at)))
       }
     } else {
-      beatMap(unit, bar.beats).forEach((source, beat) => {
+      const fitted = unit === 4 ? drums.fit?.[Math.ceil(bar.beats - 1e-9)] : undefined
+      ;(fitted ?? beatMap(unit, bar.beats)).forEach((source, beat) => {
         const length = Math.min(1, bar.beats - beat)
         events.push(...render(current.hits, bar.start + beat, feel, from + source, from + source + length))
       })

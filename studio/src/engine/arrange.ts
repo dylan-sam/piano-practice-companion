@@ -83,13 +83,15 @@ export function arrange(
   const selectedBass = parts.bassPatternId
     ? generateBassPattern(timeline, style, parts.bassPatternId) : null
   const bass = selectedBass?.events ?? bassEventsForStyle(timeline, style, compound, selectedPattern, patternEvents)
+  // The room (each track's reverb send): the piano and the melody ring in it, the bass a little,
+  // the drums hardly at all, so the count-in and the ride stay crisp
   const tracks: TrackSpec[] = [
     {
       name: 'Bass',
       channel: CHANNELS.bass,
       program: selectedBass?.program ?? style.bass.program,
       pan: 60,
-      reverb: 20,
+      reverb: 30,
       events: bass,
     },
     {
@@ -97,7 +99,7 @@ export function arrange(
       channel: CHANNELS.comp,
       program: style.comp.program,
       pan: 74,
-      reverb: 40,
+      reverb: 80,
       events: comp,
       pedal: style.comp.pedal ? pedalChanges(comp, timeline.slots) : undefined,
     },
@@ -106,7 +108,7 @@ export function arrange(
       channel: CHANNELS.drums,
       program: style.drums.kit,
       pan: 64,
-      reverb: 35,
+      reverb: 12,
       events: generateDrums(timeline.bars, style.drums, swing, timeline.clicks, compound.drums),
     },
     ...(chart.melody?.notes.length ? [{
@@ -114,7 +116,7 @@ export function arrange(
       channel: CHANNELS.melody,
       program: melodyProgram(chart.melody),
       pan: 54,
-      reverb: 45,
+      reverb: 75,
       events: melodyEvents(chart, timeline, CHANNELS.melody, swing, transpose, practice),
     }] : []),
     clickTrack(timeline),

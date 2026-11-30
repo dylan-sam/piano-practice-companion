@@ -347,10 +347,16 @@ function defaultTempo(style: string): number {
   return getStyle(style).tempo.default
 }
 
-// Accepts a bare link, text containing links, or an iReal HTML playlist export
+// The playlist of several one-song links pasted or exported together (Export > List of iReal Pro links)
+export const IREAL_LINKS_PLAYLIST = 'iReal Pro links'
+
+/**
+ * Accepts a bare link, text containing links, or an iReal HTML playlist export. A link of one
+ * song is a list named after it; several one-song links together make one list.
+ */
 export function parseIrealLinks(input: string): IrealPlaylist[] {
   const links = input.match(/irealb(?:ook)?:\/\/[^\s"'<>]+/g) ?? []
-  return links.map((link) => {
+  const lists = links.map((link) => {
     let body = link.replace(/^irealb(?:ook)?:\/\//, '')
     try {
       body = decodeURIComponent(body)
@@ -360,8 +366,13 @@ export function parseIrealLinks(input: string): IrealPlaylist[] {
     const parts = body.split('===')
     const name = parts.length > 1 ? (parts.pop() ?? '').trim() : ''
     const charts = parts.map(parseSong).filter((c): c is Chart => c !== null)
-    return { name: name || (charts.length === 1 ? charts[0].title : 'Imported tunes'), charts }
+    return { name, charts }
   })
+  const single = lists.filter((list) => !list.name && list.charts.length === 1)
+  const named = lists.filter((list) => !single.includes(list))
+    .map((list) => ({ name: list.name || (list.charts.length === 1 ? list.charts[0].title : 'Imported tunes'), charts: list.charts }))
+  if (single.length === 1) return [{ name: single[0].charts[0].title, charts: single[0].charts }, ...named]
+  return single.length ? [{ name: IREAL_LINKS_PLAYLIST, charts: single.flatMap((list) => list.charts) }, ...named] : named
 }
 
 // Chords our parser can't read yet, for reporting

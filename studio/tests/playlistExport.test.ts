@@ -36,16 +36,16 @@ describe('Studio export files', () => {
   })
 
   it('rejects malformed files before saving any tune', () => {
-    expect(() => parseStudioPlaylists('not JSON')).toThrow('Invalid Studio export JSON')
+    expect(() => parseStudioPlaylists('not JSON')).toThrow('Invalid PPC .json export')
     expect(() => parseStudioPlaylists(JSON.stringify({ format: 'other', version: 1, playlists: [] })))
-      .toThrow('Unsupported Studio playlist export')
+      .toThrow('Unsupported PPC .json export')
     const invalid = JSON.parse(serializeStudioPlaylists([{ name: 'Jazz', charts: charts(['Zebra']) }]))
     invalid.playlists[0].charts[0].bars[0].chords[0].beats = -1
     expect(() => parseStudioPlaylists(JSON.stringify(invalid)))
-      .toThrow('Studio export contains an invalid playlist or chart')
+      .toThrow('The PPC .json export contains an invalid playlist or chart')
     invalid.playlists[0].charts[0].bars[0].chords[0].beats = 4
     invalid.playlists[0].charts[0].bars[0].repeatTimes = 'twice'
     expect(() => parseStudioPlaylists(JSON.stringify(invalid)))
-      .toThrow('Studio export contains an invalid playlist or chart')
+      .toThrow('The PPC .json export contains an invalid playlist or chart')
   })
 })

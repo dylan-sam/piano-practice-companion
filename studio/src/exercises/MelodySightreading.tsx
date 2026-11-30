@@ -328,7 +328,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
         choruses={choruses} maxChoruses={24}
         onChoruses={(count) => changeArrangement(styleId, patternId, transpose, count)}>
         <ReadingPopover settings={settings} onChange={changeSettings} />
-        <Practice chart={chart} settings={practice}
+        <Practice chart={chart} settings={practice} waits="with"
           onChange={changePractice}
           onPickLoop={loopPicking.start} />
         <Substitutions practice={practice} onChange={changePractice} />

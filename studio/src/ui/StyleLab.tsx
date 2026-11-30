@@ -14,6 +14,7 @@ import {
   type LabStyle,
 } from '../styles/lab'
 import type { BassTone } from '../styles/types'
+import type { CopyState } from './useCopy'
 
 const DRUM_LABELS: Record<DrumName, string> = {
   kick: 'Kick',
@@ -126,8 +127,6 @@ interface StyleLabProps {
   shareState: CopyState
   onDelete: () => void
 }
-
-type CopyState = 'idle' | 'copied' | 'failed'
 
 // Edit a style's drums, bass and comping on a step grid
 export function StyleLab(props: StyleLabProps) {

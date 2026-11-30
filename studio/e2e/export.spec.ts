@@ -1,17 +1,11 @@
-// The Export menu of the players: the person's playlists, each under a name chosen for the file;
-// the band's track.
+// The Export menu of the players: Export song as... (links copied, a .json file, MusicXML),
+// Export playlist as... (a playlist, the App Playlist too, in four formats), the band's track.
 
 import { expect, test } from '@playwright/test'
 import { collectErrors, setTempo } from './helpers'
 
 test('a new song is saved into a playlist, exported under a name and imported into a new playlist', async ({ page }) => {
   await page.goto('/play-along/chords')
-  // No playlist yet: nothing to export
-  await page.getByRole('button', { name: 'Export' }).click()
-  const menu = page.locator('#export-playlists')
-  await expect(menu.getByText(/Make a playlist first/)).toBeVisible()
-  await page.keyboard.press('Escape')
-
   // A new song asks for its playlist: a new one, "My songs" suggested
   await page.getByRole('button', { name: 'New', exact: true }).click()
   await page.getByRole('button', { name: 'Save new song' }).click()
@@ -26,23 +20,24 @@ test('a new song is saved into a playlist, exported under a name and imported in
   await page.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByRole('combobox', { name: 'Playlist' }).locator('option:checked')).toHaveText('My songs (1)')
 
-  // Export it under another name
+  // Export the playlist as a PPC .json file, then import it back into a new playlist
   await page.getByRole('button', { name: 'Export' }).click()
-  await menu.getByRole('checkbox').first().check()
-  await menu.getByRole('textbox', { name: 'Name of My songs in the file' }).fill('Set list')
+  const menu = page.locator('#export-playlists')
+  await menu.getByRole('button', { name: /Export playlist as/ }).click()
+  await menu.getByRole('combobox', { name: 'Playlist' }).selectOption({ label: 'My songs (1)' })
   const download = page.waitForEvent('download')
-  await menu.getByRole('button', { name: /Download 1 song/ }).click()
+  await menu.getByRole('button', { name: /Piano Practice Companion \.json file/ }).click()
   const file = await download
-  expect(file.suggestedFilename()).toBe('set-list.json')
+  expect(file.suggestedFilename()).toBe('my-songs.json')
   const text = (await import('node:fs')).readFileSync((await file.path())!, 'utf8')
 
-  // Import it: the file's name is suggested for a new playlist
   await page.getByRole('button', { name: 'Import', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Import songs' })
-  await dialog.getByRole('button', { name: 'Studio export' }).click()
-  await dialog.getByRole('textbox', { name: 'Studio export JSON' }).fill(text)
+  await dialog.getByRole('button', { name: 'PPC .json export' }).click()
+  await dialog.getByRole('textbox', { name: 'PPC .json export' }).fill(text)
   await dialog.getByRole('button', { name: 'Next' }).click()
-  await expect(dialog.getByRole('textbox', { name: 'Name of the new playlist for Set list' })).toHaveValue('Set list')
+  const name = dialog.getByRole('textbox', { name: 'Name of the new playlist for My songs' })
+  await name.fill('Set list')
   await dialog.getByRole('button', { name: 'Add the songs' }).click()
   await expect(dialog.getByRole('status')).toHaveText('Added 1 song to Set list.')
   await dialog.getByRole('button', { name: 'Close' }).click()
@@ -54,6 +49,38 @@ test('a new song is saved into a playlist, exported under a name and imported in
     await page.getByRole('button', { name: 'none of its songs' }).click()
   }
   await expect(page.getByRole('combobox', { name: 'Playlist' }).locator('option')).toHaveText([/App Playlist/, 'Without playlist (1)'])
+})
+
+test('Export song as... copies a link that opens the song, and downloads MusicXML', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/play-along/chords')
+  await page.getByRole('button', { name: 'Export' }).click()
+  const menu = page.locator('#export-playlists')
+  await expect(menu.getByRole('button', { name: /Share/ })).toHaveCount(0)
+  await menu.getByRole('button', { name: /Export song as/ }).click()
+  await menu.getByRole('button', { name: /Piano Practice Companion link/ }).click()
+  await expect(menu.getByText('Link copied')).toBeVisible()
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+  expect(link).toContain('#tune=')
+  const download = page.waitForEvent('download')
+  await menu.getByRole('button', { name: /^MusicXML/ }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/\.musicxml$/)
+  expect((await import('node:fs')).readFileSync((await file.path())!, 'utf8')).toContain('<score-partwise')
+})
+
+test('Export playlist as... downloads the App Playlist as a .zip of MusicXML files', async ({ page }) => {
+  await page.goto('/play-along/chords')
+  await page.getByRole('button', { name: 'Export' }).click()
+  const menu = page.locator('#export-playlists')
+  await menu.getByRole('button', { name: /Export playlist as/ }).click()
+  await expect(menu.getByRole('combobox', { name: 'Playlist' }).locator('option:checked')).toHaveText(/App Playlist/)
+  const download = page.waitForEvent('download', { timeout: 60_000 })
+  await menu.getByRole('button', { name: /Archive of MusicXML files/ }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('app-playlist-musicxml.zip')
+  const bytes = (await import('node:fs')).readFileSync((await file.path())!)
+  expect(bytes.readUInt32LE(0)).toBe(0x04034b50) // a zip archive
 })
 
 test('Export downloads the band as MIDI and as MP3', async ({ page }) => {

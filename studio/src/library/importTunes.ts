@@ -1,5 +1,5 @@
 // Importing charts, shared by the players and the sightreaders, in two steps: read an import
-// (iReal Pro links, a MusicXML lead sheet, Studio links pasted from Share, or a Studio export) into
+// (iReal Pro links, a MusicXML lead sheet, Piano Practice Companion links, or a PPC .json export) into
 // named lists of charts, then save them into the playlists the person chose (an existing one or a
 // new one). Every import is saved in the one library (library/db.ts), so a chart imported on one
 // screen is on the others too.

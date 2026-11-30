@@ -1156,34 +1156,52 @@ input[type='range']::-moz-range-thumb {
   gap: 4px;
 }
 
-/* Sync, under the faders: a slider for the output's delay, its value and Reset */
+/* Sync, under the faders: the output's delay written in a box, Reset, what it is for, and the
+   delay check */
 .mixer-sync {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 54px 64px;
-  align-items: center;
-  gap: 4px 8px;
+  gap: 8px;
   flex-basis: 100%;
   margin-top: 8px;
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
 
-.mixer-sync .sync-slider {
-  width: 100%;
-  min-height: 28px;
+.mixer-sync-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.mixer-sync .strip-value {
+.sync-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sync-field input {
+  width: 7ch;
+  min-height: 32px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel, transparent);
+  color: inherit;
+  font: inherit;
   text-align: right;
 }
 
-.mixer-sync-help {
-  grid-column: 1 / -1;
-  max-width: 34ch;
-  margin: 0;
+.sync-unit {
   color: var(--muted);
   font-size: 12px;
-  line-height: 1.35;
+}
+
+.mixer-sync-help {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 /* ---------- Practice ---------- */
@@ -4258,7 +4276,12 @@ input.fader::-moz-range-thumb {
 
 /* Appearance: themes and the effects */
 .appearance .band-toggle { display: inline-flex; align-items: center; gap: 6px; }
-.appearance .popover-panel { right: 0; left: auto; top: calc(100% + 8px); bottom: auto; width: min(380px, 92vw); }
+/* The panel opens under its button, also on phones (where the other panels span the screen
+   above the transport): the button keeps its own positioning, and the bar stacks above the
+   home screen's cards */
+.popover.appearance { position: relative; }
+.home-top { position: relative; z-index: 20; }
+.appearance .popover-panel { right: 0; left: auto; top: calc(100% + 8px); bottom: auto; width: min(380px, calc(100vw - 32px)); max-height: 75vh; overflow-y: auto; }
 .appearance-panel { display: grid; gap: 10px; }
 .appearance-themes { display: grid; gap: 6px; }
 .appearance-theme { display: grid; grid-template-columns: 34px minmax(0, 1fr); grid-template-areas: 'swatch name' 'swatch hint'; column-gap: 10px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--control); color: var(--ink); font: inherit; cursor: pointer; }
@@ -4438,11 +4461,13 @@ input.fader::-moz-range-thumb {
 .import-target-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .import-target-row .select, .import-target-row .library-search { flex: 1 1 160px; min-width: 0; margin: 0; }
 
-.export-playlists { border: 0; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
-.export-playlist { display: flex; align-items: center; gap: 8px; }
-.export-playlist label { display: flex; align-items: center; gap: 6px; flex: none; }
-.export-playlist .library-search { flex: 1 1 auto; min-width: 0; margin: 0; }
-.export-empty { display: block; margin: 0 0 8px; }
+/* Export (ui/ExportMenu.tsx): the two buttons, then a format list with a Back button over it */
+.export-menu { display: grid; }
+.export-head { display: flex; align-items: center; gap: 8px; padding: 2px 4px 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.export-head .share-group { padding: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.export-back { flex: none; }
+.export-choice { display: grid; gap: 4px; padding: 4px 10px 8px; }
+.export-choice .select { width: 100%; }
 
 /* The theory's key and chord names (or Roman numerals); each picture's Listen button */
 .lesson-theory-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
@@ -4473,3 +4498,39 @@ input.fader::-moz-range-thumb {
 .builder-save .library-search { margin: 0; }
 .builder-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .builder-through { margin: 0; font-size: 0.85em; opacity: 0.8; }
+
+/* Wait mode: the band waits for the note or chord due (score line) */
+.score-waiting { padding: 1px 8px; border-radius: 999px; background: var(--accent); color: var(--paper); font-weight: 600; }
+
+/* The delay check, under the Mixer's Sync: its button and result on one line; while it runs,
+   what to do, a dot per click and a large Tap button */
+.delay-check { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mixer-sync .mute { width: auto; height: 32px; padding: 0 14px; }
+.delay-check-running { flex-direction: column; align-items: stretch; }
+.delay-dots { display: flex; gap: 6px; justify-content: center; }
+.delay-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line); }
+.delay-dot-on { background: var(--accent); border-color: var(--accent); }
+.delay-tap {
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.delay-tap:active { background: var(--accent); color: var(--paper); }
+
+/* The full bottom bar: the Mixer's strips side by side (its panel had shrunk to two strips a row
+   and grew taller than the screen), and a panel that still does not fit scrolls */
+@media (min-width: 1760px) and (min-height: 501px) {
+  .popover.band > .popover-panel {
+    width: max-content; /* as wide as the strips, whatever their number */
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - var(--transport-h) - 40px);
+    overflow-y: auto;
+  }
+  .popover.band .mixer-sync { contain: inline-size; } /* Sync and its text follow the strips' width */
+  .popover.band .mixer { justify-content: center; }
+}

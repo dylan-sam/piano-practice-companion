@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { midiNoteChange } from './midiInput'
 import { Midi, usesNativeMidi } from './nativeMidi'
 import { markActivity } from '../library/practiceLog'
+import { MIDI_KEY_EVENT } from './delayCheck'
 
 interface MidiKeyboardState {
   supported: boolean
@@ -39,7 +40,10 @@ export function useMidiKeyboard(
     else next.delete(change.note)
     heldRef.current = next
     setHeld(next)
-    if (change.pressed) callbackRef.current.onNoteOn(change.note, next, change.velocity)
+    if (change.pressed) {
+      window.dispatchEvent(new CustomEvent(MIDI_KEY_EVENT, { detail: performance.now() })) // the delay check listens
+      callbackRef.current.onNoteOn(change.note, next, change.velocity)
+    }
     else callbackRef.current.onNoteOff(change.note)
   }, [])
 
