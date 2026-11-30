@@ -32,6 +32,7 @@ studio/public/licks/licks_weimar*
 /clean-build.bat
 /commit.bat
 /release.bat
+/push.bat
 /.claude-transfer/
 /app-debug.apk
 
