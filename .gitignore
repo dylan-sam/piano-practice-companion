@@ -33,6 +33,7 @@ studio/public/licks/licks_weimar*
 /commit.bat
 /release.bat
 /push.bat
+/single-branch.bat
 /.claude-transfer/
 /app-debug.apk
 
