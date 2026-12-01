@@ -1,12 +1,52 @@
 import { Popover } from './Popover'
 import { SHEET_SCALES, setDisplay, stepSheetScale, useDisplay, useDisplayChanged } from './display'
+import { updateGame, useGame } from '../game/gameState'
+
+/**
+ * The falling-notes options of a melody sightreader: the reader (sheet or falling notes, offered
+ * when every note to play is known: `unavailable` says why not otherwise), and the hit effects.
+ */
+export interface FallingChoice {
+  unavailable?: string
+}
+
+/**
+ * The game readers' switches: the falling notes (`falling`, the melody sightreaders) or the
+ * Runner (`runner`, Chord Sightreading), and the hit effects (the game's setting, also in Appearance).
+ */
+function GameOptions({ falling, runner }: { falling?: FallingChoice; runner?: boolean }) {
+  const display = useDisplay()
+  const game = useGame()
+  const on = !!falling && display.fallingNotes && !falling.unavailable
+  return (
+    <>
+      {falling && <button className="share-option" aria-pressed={on} disabled={!!falling.unavailable}
+        onClick={() => setDisplay({ fallingNotes: !display.fallingNotes })}>
+        <span className="share-name">Falling notes {on ? 'On' : 'Off'}</span>
+        <span className="share-desc">{falling.unavailable ??
+          'Notes fall onto a keyboard instead of the sheet: play each one as it lands. On a phone, hold it sideways.'}</span>
+      </button>}
+      {runner && <button className="share-option" aria-pressed={display.runner} onClick={() => setDisplay({ runner: !display.runner })}>
+        <span className="share-name">Runner {display.runner ? 'On' : 'Off'}</span>
+        <span className="share-desc">A game instead of the chart: run through the song and play each chord to break its crate before you reach it. On a phone, hold it sideways.</span>
+      </button>}
+      <button className="share-option" aria-pressed={game.settings.effects}
+        onClick={() => updateGame((g) => ({ ...g, settings: { ...g.settings, effects: !g.settings.effects } }))}>
+        <span className="share-name">Hit effects {game.settings.effects ? 'On' : 'Off'}</span>
+        <span className="share-desc">Perfect and Good, and a burst of pixels, on each note you hit in the falling notes and the games.</span>
+      </button>
+    </>
+  )
+}
 
 /**
  * The chart display options: the sheet size, Roman numerals, how minor is written, % for a repeated
  * bar and the sheet auto-scroller. `roman` is false where numerals would give an answer away (Name the
  * progression); `autoScroll` is shown where a whole sheet is read (player and sightreader).
  */
-export function DisplayOptions({ roman = true, autoScroll = false }: { roman?: boolean; autoScroll?: boolean }) {
+export function DisplayOptions({ roman = true, autoScroll = false, falling, runner }: {
+  roman?: boolean; autoScroll?: boolean; falling?: FallingChoice; runner?: boolean
+}) {
   const display = useDisplay()
   return (
     <>
@@ -42,21 +82,26 @@ export function DisplayOptions({ roman = true, autoScroll = false }: { roman?: b
           <span className="share-desc">While playing, scroll a long sheet so the highlighted bar stays near the middle of the screen.</span>
         </button>
       )}
+      {(falling || runner) && <GameOptions falling={falling} runner={runner} />}
     </>
   )
 }
 
 /**
  * The Display button of a sheet-reading screen's top bar (player, sightreader), with the display
- * options; `autoScroll` is false where no sheet is read (the sightreader's infinite line).
+ * options; `autoScroll` is false where no sheet is read (the sightreader's infinite line);
+ * `falling` adds the falling notes and hit effects (the melody sightreaders), `runner` the Runner
+ * and hit effects (Chord Sightreading).
  */
-export function DisplayMenu({ roman = true, autoScroll = true }: { roman?: boolean; autoScroll?: boolean }) {
+export function DisplayMenu({ roman = true, autoScroll = true, falling, runner }: {
+  roman?: boolean; autoScroll?: boolean; falling?: FallingChoice; runner?: boolean
+}) {
   const changed = useDisplayChanged(roman, autoScroll)
   return (
     <Popover id="chart-display" className="share" label="Display" title="Choose how chord charts are drawn" active={changed}>
       {() => (
         <div className="share-panel">
-          <DisplayOptions roman={roman} autoScroll={autoScroll} />
+          <DisplayOptions roman={roman} autoScroll={autoScroll} falling={falling} runner={runner} />
         </div>
       )}
     </Popover>

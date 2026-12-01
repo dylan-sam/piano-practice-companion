@@ -97,10 +97,14 @@ export function countTones(tones: { chord: number; color: number; approach: numb
   count('improvisation', inside, inside + tones.outside)
 }
 
+// Sent after each write of the time and answers (the game checks its missions then)
+export const PRACTICE_LOGGED = 'eartraining:practice-logged'
+
 /** Write the answers counted since the last flush to the log. */
 export function flushAnswers(): void {
   for (const [area, counts] of pending) addPracticeResults(area, counts.right, counts.judged)
   pending.clear()
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(PRACTICE_LOGGED))
 }
 
 /** The area of a screen's path (none for the menus and the Lessons tab, which count no time). */
@@ -109,6 +113,7 @@ export function areaOf(path: string): PracticeArea | null {
   if (path.startsWith(ROUTES.sightreading + '/')) return 'sightreading'
   if (path.startsWith(ROUTES.earTraining + '/')) return 'ear'
   if (path.startsWith(ROUTES.improvisation + '/')) return 'improvisation'
+  if (path.startsWith(ROUTES.games + '/')) return 'sightreading' // Survival: reading chords, scales and intervals at speed
   return null
 }
 

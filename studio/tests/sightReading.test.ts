@@ -364,3 +364,10 @@ describe('voicing drills', () => {
   })
 })
 
+
+describe('rootless voicings of altered dominants', () => {
+  it('take the ♭13 written in the chord, as the band plays them (G7♭9♭13: F A♭ B E♭)', () => {
+    expect(matchesVoicing(new Set([53, 56, 59, 63]), parseChord('G7b9b13')!, 'rootless')).toBe(true)
+    expect(matchesVoicing(new Set([53, 56, 59, 63]), parseChord('G7b9')!, 'rootless')).toBe(false)
+  })
+})

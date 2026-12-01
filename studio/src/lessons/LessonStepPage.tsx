@@ -14,16 +14,32 @@ import { ALL_STEPS, placeOf, type LessonStep } from './program'
 import { ScaleMapCard } from './ScaleMap'
 import { scaleMapFor } from './scaleMaps'
 import { KIND_ICONS, KIND_LABELS } from './stepKinds'
-import { referencesOf, theoryFor } from './theory'
+import { referencesOf, theoryFor, type TheoryCard } from './theory'
+import type { Chart } from '../music/chart'
 import { TheoryCardView } from './TheoryPictures'
 import { stopListening } from './listen'
 import { transposeFor } from './theoryMusic'
 import { rememberStep, useLessonProgress } from './useLessonProgress'
+import { EXCERPT_BARS, excerptCard, PHONE_EXCERPT_BARS, STAGE_OF } from './songExcerpt'
+import { useNarrowScreen } from '../ui/useNarrowScreen'
+import { useStepSong } from './useStepSong'
 
 /** The step named by the page's address (?id=), or undefined. */
 function stepOfUrl(): LessonStep | undefined {
   const id = new URLSearchParams(window.location.search).get('id')
   return ALL_STEPS.find((item) => item.id === id)
+}
+
+// The stage of a song step's left hand, by what its link asks of it
+
+/**
+ * The card of the first bars of a song step's song, at the step's stage, in the key the page
+ * draws in, with chord names or numerals, `bars` long (none until the song is loaded).
+ */
+function excerptCardsOf(step: LessonStep, song: Chart | null, keyPc: number, roman: boolean, bars: number): TheoryCard[] {
+  const stage = step.kind === 'listen' ? 3 : (step.link?.leftHand ? STAGE_OF[step.link.leftHand] : undefined)
+  if (!song || !stage) return []
+  return [{ ...excerptCard(song, stage, step.link?.pattern, step.kind === 'listen', keyPc, roman, bars), match: () => true }]
 }
 
 /** The page. */
@@ -33,6 +49,9 @@ export function LessonStepPage() {
   // The key the theory's pictures are drawn in (the step's key first), with chord names or Roman numerals
   const [keyPc, setKeyPc] = useState<number | null>(null)
   const [roman, setRoman] = useState(false)
+  // The song a song step plays, for the picture of its first bars
+  const song = useStepSong(step)
+  const narrow = useNarrowScreen()
   // The Lessons tab shows this step again when it is opened next
   useEffect(() => {
     if (step) rememberStep(step.id)
@@ -55,10 +74,11 @@ export function LessonStepPage() {
   const place = placeOf(step)
   const done = progress.done.includes(step.id)
   const ticked = progress.ticked[step.id] ?? []
-  const cards = theoryFor(step)
+
   const map = step.kind === 'improvise' && step.link?.song ? scaleMapFor(step.link.song) : undefined
   const references = referencesOf(step)
-  const pictureKey = keyPc ?? step.link?.key ?? 0
+  const pictureKey = keyPc ?? step.link?.key ?? song?.key ?? 0
+  const cards = [...excerptCardsOf(step, song, pictureKey, roman, narrow ? PHONE_EXCERPT_BARS : EXCERPT_BARS), ...theoryFor(step)]
   const view = { keyPc: pictureKey, transpose: transposeFor(pictureKey), roman }
   const where = place ? `${place.unit.number ? `Unit ${place.unit.number}` : place.unit.title} · Week ${place.week}` : ''
 
@@ -107,7 +127,7 @@ export function LessonStepPage() {
               <button className="chip" aria-pressed={roman} onClick={() => setRoman(true)}>Roman numerals</button>
             </div>
           </div>
-          {pictureKey !== 0 && <p className="sight-hint">The text names the notes in C; the pictures are in {prettyNoteName(pictureKey)}.</p>}
+          {pictureKey !== 0 && <p className="sight-hint">The theory below is explained in C; its pictures are drawn in {prettyNoteName(pictureKey)}, the key you play in.</p>}
           {cards.map((card) => <TheoryCardView key={card.id} card={card} view={view} />)}
         </section>}
 

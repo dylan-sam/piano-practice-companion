@@ -263,8 +263,8 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
     setPlaying(false)
   }
 
-  // Changing style, key or choruses while playing continues from the same spot with a new arrangement;
-  // a new loop starts over
+  // Changing style, pattern or choruses while playing continues from the same spot with a new
+  // arrangement; a new key or a new loop starts over (the sheet changes)
   const changeArrangement = (patch: Partial<ArrangeOptions>) => {
     const next = { styleId, patternId, transpose, choruses, practice, ...patch }
     setStyleId(next.styleId)
@@ -273,9 +273,9 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
     setChoruses(next.choruses)
     setPractice(next.practice)
     const player = playerRef.current
-    const loopChanged = String(next.practice.loop) !== String(practice.loop)
-    if (playing && player) void start(next, loopChanged ? 0 : player.position)
-    else if (loopChanged) stop() // a paused band starts the new loop from its beginning
+    const startsOver = String(next.practice.loop) !== String(practice.loop) || next.transpose !== transpose
+    if (playing && player) void start(next, startsOver ? 0 : player.position)
+    else if (startsOver) stop() // a paused band starts the new key or loop from its beginning
   }
 
   // Change the practice settings, adding choruses when going round the keys needs more. A tempo
@@ -634,11 +634,11 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
         <span className="topbar-tag">{PLAYER_NAMES[mode].tag}</span>
         <span className="topbar-spacer" />
         {!editing && !empty && (
-          <TopbarMenu active={!!lab}>
+          <TopbarMenu active={!!lab}>{(closeMenu) => <>
             <button
               className="topbar-button"
               aria-pressed={!!lab}
-              onClick={() => (lab ? closeLab() : openLab())}
+              onClick={() => { closeMenu(); if (lab) closeLab(); else openLab() }}
               title="Make your own style: edit the drums, bass and chords and hear them as you go"
             >
               Pattern Creator
@@ -650,13 +650,13 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
             <Popover id="export-playlists" className="share" label="Export">
               {(close) => (
                 <div className="share-panel">
-                  <ExportMenu chart={chart} tunes={tunes} onDone={close}>
+                  <ExportMenu chart={tune.chart} tunes={tunes} onDone={close}>
                     <TrackDownloads download={trackDownload} source={trackSource} />
                   </ExportMenu>
                 </div>
               )}
             </Popover>
-          </TopbarMenu>
+          </>}</TopbarMenu>
         )}
         <button className="tunes-toggle" aria-expanded={libraryOpen} onClick={() => setLibraryOpen(!libraryOpen)}>
           Songs
@@ -793,7 +793,8 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
           ...myStyles.map((m) => ({ id: myStyleId(m), name: m.name })),
         ]}
         onStyle={(id) => {
-          setBpm(resolveStyle(id).tempo.default)
+          // Before the song starts, a style brings its own tempo; once playing or paused, the tempo stays
+          if (!playing && pausedAt === null) setBpm(resolveStyle(id).tempo.default)
           changeArrangement({ styleId: id, patternId: defaultPatternForStyle(id) })
         }}
         keyPc={keyPc}

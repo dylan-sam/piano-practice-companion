@@ -145,3 +145,8 @@ describe('substitutions in the band and the downloads', () => {
     expect(exportMidi({ ...request, practice })).not.toEqual(exportMidi({ ...request, practice: NO_PRACTICE }))
   })
 })
+
+test('the ii is not added before a V7 already after its half-diminished ii (Autumn Leaves)', () => {
+  const autumn = chart([['Ah7'], ['D7'], ['G-6']], 7)
+  expect(played(substituteChart(autumn, subs(['addII']), 0))).toEqual(['Ah7', 'D7', 'G-6'])
+})

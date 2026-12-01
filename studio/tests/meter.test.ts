@@ -293,3 +293,26 @@ describe('the swing ride in other meters', () => {
     expect(rideBeats(beats)).toEqual(expected)
   })
 })
+
+describe('long chords and compound bars', () => {
+  it('a chord longer than a bar of 4 is played in groups (6/4 as 3+3: the root again on beat 4)', async () => {
+    const { longGroups, patternFor } = await import('../src/engine/meter')
+    expect(longGroups(6)).toEqual([3, 3])
+    expect(longGroups(5)).toEqual([3, 2])
+    expect(longGroups(7)).toEqual([4, 3])
+    expect(longGroups(4)).toBeNull()
+    const ballad = { '4': [[{ at: 0, dur: 2.8, tone: 'R' }, { at: 3, dur: 0.9, tone: '5' }]] }
+    const roots = patternFor(ballad, 6, false, { at: 0, dur: 0.9, tone: 'R' }).filter((n) => n.tone === 'R').map((n) => n.at)
+    expect(roots).toEqual([0, 3])
+  })
+
+  it('the swing walking bass stays on the eighths in compound bars (no swung approach notes)', async () => {
+    const { arrange } = await import('../src/engine/arrange')
+    const { getStyle } = await import('../src/styles')
+    const { chartFromMeasures } = await import('../src/music/chart')
+    const chart = chartFromMeasures({ title: 'jig', style: 'swing', key: 2, bpm: 100, time: [9, 8] }, [['D'], ['E-', 'E7', 'A7'], ['G'], ['D']])
+    const bass = arrange(chart, getStyle('swing'), 0, 1).tracks.find((t) => /bass/i.test(t.name))!
+    const offGrid = bass.events.filter((e: { tick: number }) => Math.abs((e.tick / 480) * 2 - Math.round((e.tick / 480) * 2)) > 0.1)
+    expect(offGrid).toEqual([])
+  })
+})

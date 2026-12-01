@@ -14,7 +14,7 @@ import { inflateRawSync } from 'node:zlib'
 import { DOMParser } from '@xmldom/xmldom'
 import { parseMusicXml, unzipMxl } from '../src/formats/musicxml'
 import { parseAbcBook } from '../src/formats/abcImport'
-import { barMeters, beatsPerBar, isChart, type Chart } from '../src/music/chart'
+import { barMeters, beatsPerBar, isChart, type BarChord, type Chart } from '../src/music/chart'
 import { isChartSymbol } from '../src/music/notation'
 import { melodyToAbc } from '../src/music/abc'
 import { DEFAULT_DISPLAY } from '../src/ui/display'
@@ -55,6 +55,7 @@ interface Candidate {
   chart?: Chart
   error?: string
   warnings: string[]
+  moved?: string[] // chord changes moved onto the beat (chordsOnBeats)
 }
 
 /** The Studio style of an OpenEWLD song, from its Discogs genres and styles. */
@@ -83,6 +84,7 @@ async function readOpenEwld(zip: string): Promise<Candidate[]> {
       chart.style = ewldStyle(genres[name])
       chart.melody!.source = 'OpenEWLD (public domain Wikifonia lead sheet)'
       candidate.chart = chart
+      candidate.moved = chordsOnBeats(chart)
       candidate.title = chart.title
     } catch (error) {
       candidate.error = error instanceof Error ? error.message : String(error)
@@ -152,6 +154,50 @@ const melodyKey = (chart: Chart) => chart.melody!.notes.slice(0, 24).map((n) => 
 // checked against the melody and the final chord. Both songs are in F
 const KEY_FIXES: Record<string, number> = { 'OpenEWLD Avalon': 5, 'OpenEWLD Tea for two': 5 }
 
+// Chords the source gets wrong in a way no rule can see, by source and title, then bar number
+// (from 1): checked against the song. Honeysuckle Rose's second ending is F6 for the whole bar
+const CHORD_FIXES: Record<string, Record<number, BarChord[]>> = {
+  'OpenEWLD Honeysuckle Rose': { 9: [{ symbol: 'F6', beats: 4 }] },
+}
+
+/**
+ * Move every chord change of a MusicXML lead sheet that falls between two beats to the nearest
+ * strong beat: beat 1 or 3 in a bar of 4 (the middle of any even bar), any beat in other bars,
+ * a tie going to the earlier one. Wikifonia sheets often attach a chord symbol to the wrong note
+ * of a beat (after a short pickup or a tied note, or one note early), so a chord seems to change
+ * half a beat late or early: C7 for half a beat then G-7 in Honeysuckle Rose, E7 on the "and" of 2
+ * in Love Me Or Leave Me. A change on the "and" of the last beat is a push: it moves to the next
+ * bar, unless that bar starts with its own chord. Returns a line per bar changed.
+ */
+export function chordsOnBeats(chart: Chart): string[] {
+  const lines: string[] = []
+  const meters = barMeters(chart)
+  const text = (chords: BarChord[]) => chords.map((c) => `${c.symbol}:${c.beats}`).join(' ')
+  for (const [i, bar] of chart.bars.entries()) {
+    const length = meters[i].beats
+    const grid = length >= 4 && length % 2 === 0 ? length / 2 : 1
+    let at = 0
+    let pushed: string | null | undefined // a chord moved onto the next bar's downbeat
+    const starts: { symbol: string | null; at: number }[] = []
+    for (const chord of bar.chords) {
+      const start = Number.isInteger(Math.round(at * 1e6) / 1e6) ? Math.round(at) : Math.round(at / grid - 1e-6) * grid
+      at += chord.beats
+      if (start >= length) { pushed = chord.symbol; continue }
+      // Two changes on the same beat: the later one is the chord the beat really has
+      if (starts.at(-1)?.at === start) starts.pop()
+      if (starts.at(-1)?.symbol !== chord.symbol) starts.push({ symbol: chord.symbol, at: start })
+    }
+    const end = Math.round(at * 1e6) / 1e6 // the bar's length, without the sum's rounding errors
+    const chords: BarChord[] = starts.map((c, k) => ({ symbol: c.symbol, beats: (starts[k + 1]?.at ?? end) - c.at }))
+    const next = chart.bars[i + 1]
+    if (pushed !== undefined && next && !next.chords.length) next.chords = [{ symbol: pushed, beats: meters[i + 1].beats }]
+    if (text(bar.chords) === text(chords)) continue
+    lines.push(`bar ${i + 1} ${text(bar.chords)} -> ${text(chords)}${pushed !== undefined ? ` (${pushed} pushed into bar ${i + 2})` : ''}`)
+    bar.chords = chords
+  }
+  return lines
+}
+
 /** Build the catalog and its log. */
 export async function buildCatalog(options: { openewld: string; nottingham: string; out: string; log: string }): Promise<string> {
   const candidates = [...await readOpenEwld(options.openewld), ...readNottingham(options.nottingham)]
@@ -200,6 +246,12 @@ export async function buildCatalog(options: { openewld: string; nottingham: stri
     if (fixedKey !== undefined && fixedKey !== c.chart.key) {
       lines.push(`KEY FIXED  ${where} "${c.title}": ${c.chart.key} -> ${fixedKey}`)
       c.chart.key = fixedKey
+    }
+    for (const line of c.moved ?? []) lines.push(`CHORD MOVED ${where} "${c.title}": ${line}`)
+    for (const [bar, chords] of Object.entries(CHORD_FIXES[`${c.source} ${c.title}`] ?? {})) {
+      const target = c.chart.bars[Number(bar) - 1]
+      lines.push(`CHORD FIXED ${where} "${c.title}": bar ${bar} -> ${chords.map((ch) => `${ch.symbol}:${ch.beats}`).join(' ')}`)
+      target.chords = chords
     }
     for (const warning of c.warnings) lines.push(`WARNING    ${where} "${c.title}": ${warning}`)
     lines.push(`OK         ${where} "${c.title}"`)

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { barReadout } from './readingText'
 import type { Player } from '../audio/player'
 import { useMidiKeyboard } from '../audio/useMidiKeyboard'
 import { useMixer } from '../audio/useMixer'
@@ -18,7 +19,11 @@ import { getStyle, STYLES } from '../styles'
 import { Wordmark } from '../ui/AppLink'
 import { Chart } from '../ui/Chart'
 import { DisplayMenu } from '../ui/DisplayMenu'
-import { displayText, useDisplay } from '../ui/display'
+import { RunnerView, type RunnerEvents } from '../game/runner/RunnerView'
+import { GameSync } from '../game/GameSync'
+import { chordLabel } from '../music/chords'
+import { symbolText } from '../music/chordText'
+import { displayText, readerFromAddress, useDisplay } from '../ui/display'
 import { ImportDialog } from '../ui/ImportDialog'
 import { Mixer } from '../ui/Mixer'
 import { Practice } from '../ui/Practice'
@@ -38,7 +43,7 @@ import { useEndlessLine } from './useEndlessLine'
 import { useProgressionSources, useSongSource, type SourceMode } from './useSongSource'
 import { useBand } from './useBand'
 import { SongsToggle, SongWorkspace } from './SongWorkspace'
-import { judged, judgementOf, useChorusEffects } from '../ui/effects'
+import { countAnswer } from '../library/practiceLog'
 
 type Feedback = Record<string, 'correct' | 'missed'>
 
@@ -60,12 +65,12 @@ interface PreparedChunk {
   patternId: BassPatternId
 }
 
-/** Arrange a chart for bass and drums only, keeping its full chord timeline. */
+/** Arrange a chart for bass and drums only (a lead sheet's melody left out), keeping its full chord timeline. */
 function arrangeForReading(chart: ChartData, styleId: string, patternId: BassPatternId, transpose: number,
   choruses: number, practice: PracticeSettings, countIn: boolean): Arrangement {
   return arrange(chart, getStyle(styleId), transpose, choruses,
     { ...practiceOptions(practice), ending: false, countIn },
-    null, { comp: false, bassPatternId: patternId })
+    null, { comp: false, bassPatternId: patternId, melody: false })
 }
 
 /** Whether a stored value is a voicing drill. */
@@ -82,6 +87,7 @@ export function ChordSightreading() {
   // Where the band was paused: Play goes on from there, the chords before it judged already
   const { pausedAt, hold: holdPause, forget: forgetPause } = usePausedAt(playerRef)
   const judgeRef = useRef<ChordJudge | null>(null)
+  const runnerRef = useRef<RunnerEvents | null>(null) // told of each chord played or missed (the Runner)
   const [waiting, setWaiting] = useState(false) // wait mode: the band waits for the chord due
   const scoringRef = useRef(false)
   const infiniteRef = useRef<InfiniteLine | null>(null)
@@ -128,13 +134,14 @@ export function ChordSightreading() {
 
   const chart = mode === 'infinite' ? line?.chart ?? null : tune?.chart ?? null
   const display = useDisplay() // chord notation chosen in the Display menu, also for the scrolling cards
+  // Opened from the Games menu: its game reader on
+  useEffect(() => readerFromAddress(window.location.search), [])
   const style = getStyle(styleId)
   const position = timeline ? barAtBeat(timeline, beat) : null
   const currentChorus = playing && timeline ? slotAtBeat(timeline, beat)?.chorus ?? 0 : 0
   const shownTranspose = playing ? chorusKeyOffset(practice, currentChorus, transpose) : transpose
   const liveBpm = rampedBpm(bpm, practice, Math.min(currentChorus, choruses - 1), BPM_RANGE)
   const shownChart = useSubstitutedChart(tune?.chart, practice.subs, playing, currentChorus)
-  useChorusEffects(currentChorus, playing)
   const liveBpmRef = useRef(liveBpm)
   useEffect(() => { liveBpmRef.current = liveBpm }, [liveBpm])
 
@@ -154,9 +161,10 @@ export function ChordSightreading() {
     setWaiting(keepWaiting(playerRef.current, !!judgeRef.current?.waitingFor(targetBeat), scoringRef.current))
     for (const slot of judgeRef.current?.expire(targetBeat) ?? []) {
       if (!scoringRef.current) continue
+      runnerRef.current?.miss(slot)
       setFeedback((current) => ({ ...current, [feedbackKey(slot)]: 'missed' }))
       recordMiss(slot)
-      judged('sightreading', 'miss')
+      countAnswer('sightreading', false)
     }
   }, [recordMiss])
 
@@ -168,8 +176,9 @@ export function ChordSightreading() {
     const currentBeat = player.heardPosition * BASE_BPM / 60
     const slot = judgeRef.current?.accept(currentBeat, held)
     if (!slot) return
+    runnerRef.current?.hit(slot, currentBeat)
     setFeedback((current) => ({ ...current, [feedbackKey(slot)]: 'correct' }))
-    if (scoringRef.current) judged('sightreading', judgementOf(currentBeat - slot.start))
+    if (scoringRef.current) countAnswer('sightreading', true)
     if (player.isWaiting) setWaiting(keepWaiting(player, !!judgeRef.current?.waitingFor(currentBeat), scoringRef.current))
   }, [])
   /** Release the local piano voice when a physical key lifts. */
@@ -437,10 +446,15 @@ export function ChordSightreading() {
     right, judged: results.length, bpm: liveBpm,
     complete: mode === 'infinite' ? results.length >= INFINITE_GOAL_CHORDS : chordCount > 0 && results.length >= chordCount,
   })
+  // The Runner, instead of the chart or the scrolling cards: the chords of the timeline playing
+  const runnerSlots = useMemo(() => timeline?.slots.filter((slot) => slot.chordIndex >= 0) ?? [], [timeline])
+  const runnerLabel = useCallback((slot: Slot) => symbolText(chordLabel(slot.chord, true), display.minor), [display.minor])
+  const runnerBeat = useCallback(() => (playerRef.current?.heardPosition ?? 0) * BASE_BPM / 60, [])
+  const runner = display.runner && !!chart
   const positionLabel = !chart ? 'Choose a song or start an infinite line' :
     beat < (timeline?.countIn ?? 0) && playing ? 'Count-in' :
       mode === 'infinite' ? `Chord ${activeIndex + 1} of this line` :
-        position ? `Bar ${position.measure + 1} of ${chart.bars.length}` : chart.title
+        position ? barReadout(position.measure, chart.bars.length) : chart.title
 
   return (
     <div className="app sightreading">
@@ -448,7 +462,7 @@ export function ChordSightreading() {
         <Wordmark>Chord Sightreading</Wordmark>
         <span className="topbar-spacer" />
         {/* The infinite line scrolls on its own, so the sheet auto-scroller is not offered there */}
-        <DisplayMenu autoScroll={mode !== 'infinite'} />
+        <DisplayMenu autoScroll={mode !== 'infinite'} runner />
         <MidiButton keyboard={keyboard} />
         <SongsToggle source={source} />
       </header>
@@ -479,7 +493,9 @@ export function ChordSightreading() {
             </label>
             <span className="sight-hint">{mistakeCount} missed chords remembered on this device</span>
           </div>}
-          {mode === 'infinite' && line && <section className="sight-scroll" aria-label="Scrolling chord progression">
+          {runner && <RunnerView slots={runnerSlots} label={runnerLabel} beat={runnerBeat} playing={playing} eventsRef={runnerRef} />}
+          {runner && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} />}
+          {!runner && mode === 'infinite' && line && <section className="sight-scroll" aria-label="Scrolling chord progression">
             <div className="sight-lane" style={laneStyle}>
               {line.steps.slice(visibleStart, activeIndex + 10).map((step, offset) => {
                 const index = visibleStart + offset
@@ -493,7 +509,7 @@ export function ChordSightreading() {
               })}
             </div>
           </section>}
-          {mode !== 'infinite' && shownChart && <Chart chart={shownChart} style={style}
+          {!runner && mode !== 'infinite' && shownChart && <Chart chart={shownChart} style={style}
             transpose={shownTranspose} activeMeasure={position?.measure ?? null}
             beatInBar={position ? beat - position.start : 0} barBeats={position?.beats ?? 4}
             chordFeedback={feedback} selectedBar={loopPicking.firstBar}
@@ -510,7 +526,7 @@ export function ChordSightreading() {
           : mode === 'infinite' ? void startInfinite() : void startPlayback(chart)}
         paused={pausedAt !== null} onRestart={() => mode === 'infinite' ? void startInfinite() : void startPlayback(chart)}
         position={positionLabel} styleId={styleId}
-        onStyle={(id) => changeArrangement(id, defaultBassPatternForStyle(id), transpose)}
+        onStyle={(id) => { band.styleTempo(id, playing || pausedAt !== null); changeArrangement(id, defaultBassPatternForStyle(id), transpose) }}
         pianoPatternId={patternId} pianoPatterns={BASS_PATTERNS}
         onPianoPattern={(id) => changeArrangement(styleId,
           BASS_PATTERNS.find((pattern) => pattern.id === id)?.id ?? defaultBassPatternForStyle(styleId), transpose)}

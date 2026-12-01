@@ -154,6 +154,7 @@ they were, unless you change one on the screen:
 | `mute` | every screen with a band | parts muted in the Mixer at first |
 | `playlist`, `infinite` | Lick Sightreading | the lick playlist; an endless line (`song`: the lick it opens on) |
 | `guesses`, `alterations` | Melodic Dictation | how many notes to write in each melody, and whether notes outside the key may come |
+| `level` | Name the progression | the level its questions come from (`exercises/nameProgression.ts` LEVELS), chosen so that the step's words name the progressions it plays; the screen's own level is not changed |
 | `voicing`, `infinite` | Chord Sightreading | the voicing drill; an endless line |
 | `step`, `goal` (with `bpm`, `timing`) | Lead Sheet, Exercises, Lick and Chord Sightreading, Name the progression, Melodic Dictation | the step to tick, and its target |
 
@@ -200,6 +201,17 @@ Start (on a step card or Today's lesson) opens the step's page
   shows the bossa rhythm on a staff; a dictation step sets how many notes to
   write and gives one thing to listen for;
 - **Why**: what it trains;
+- **The song's first bars** (`songExcerpt.ts`), on a song step at a stage
+  and on the step that hears its pattern: the first 4 bars (2 on a phone, a
+  pickup on top) on a grand staff, in the key the page draws in, the melody
+  with its chords over the left hand of the stage, and the count under each
+  left-hand strike ("1", "&" between beats, nothing under a rest). The left
+  hand is made by the rules the app judges it by: stage 1 the bass note of each
+  chord, struck when it starts and held; stage 2 the notes the judge requires
+  (root, 3rd and 7th of a 7th chord) on every beat, each chord in the inversion
+  nearest the one before; stage 3 the song's pattern as the band's piano plays
+  it. Notes are spelled as degrees of their chord (the 7th of A♭7 is G♭). The
+  pattern cards draw the pattern itself over a ii-V-I or a blues the same way;
 - **The theory** (`theory.ts`): up to three short cards, the most specific
   first: the progression or substitution, the scale, the song's left-hand
   pattern (on the song's stage 3 and its listening step), the chord or voicing,
@@ -219,7 +231,6 @@ Start (on a step card or Today's lesson) opens the step's page
 - **References**: the unit's source and the books of its theory cards (Levine,
   Aebersold, Siskind, Ligon, Open Music Theory, PianoFitness...).
 Today's lesson (the first step not done) heads the page as on the home screen.
-Finishing a unit's last step earns a burst of colour (with the effects on).
 
 A step with a target is **ticked by itself** when its screen reaches it
 (`useLessonGoal`), and stays ticked:

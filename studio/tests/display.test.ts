@@ -26,7 +26,7 @@ describe('Roman numerals', () => {
 
   test('a chord keeps its quality and its bass as a degree', () => {
     expect(label('D-7', 0, { romanKey: 0 })).toBe('II-7')
-    expect(label('Db7', 0, { romanKey: 0 })).toBe('bII7')
+    expect(label('Db7', 0, { romanKey: 0 })).toBe('♭II7') // the accidental as a sign, for screen readers
     expect(displayText('G7/B', { ...DEFAULT_DISPLAY, roman: true }, 0)).toBe('V7/VII')
   })
 
@@ -87,4 +87,9 @@ describe('sheet auto-scroller setting', () => {
     expect(renderToStaticMarkup(createElement(DisplayOptions, { autoScroll: true }))).toContain('Sheet auto-scroller On')
     expect(renderToStaticMarkup(createElement(DisplayOptions, { roman: false }))).not.toContain('auto-scroller')
   })
+})
+
+test('a slash chord\'s label names its bass, with signs for accidentals', () => {
+  expect(label('C/E', 0, {})).toBe('C/E')
+  expect(label('Ab7/Eb', 8, {})).toBe('A♭7/E♭')
 })

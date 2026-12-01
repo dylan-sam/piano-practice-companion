@@ -11,6 +11,7 @@ export const ROUTES = {
   leadSheetPlayer: '/play-along/lead-sheets',
   nameProgression: '/ear-training/name-the-progression',
   melodicDictation: '/ear-training/melodic-dictation',
+  invaders: '/ear-training/invaders',
   chordSightreading: '/sightreading/chords',
   leadSheetSightreading: '/sightreading/lead-sheets',
   exerciseSightreading: '/sightreading/exercises',
@@ -19,6 +20,12 @@ export const ROUTES = {
   freeImprovisation: '/improvisation/free',
   lessons: '/lessons',
   lessonStep: '/lessons/step', // a step's explanation page (query id), before its exercise
+  // The Games menu: Survival, and links to the game readers and Invaders
+  games: '/games',
+  survival: '/games/survival',
+  // The game: the studio room (its shop) and the achievements, from the home screen
+  studioRoom: '/studio-room',
+  achievements: '/achievements',
 } as const
 
 /** The menu one level up from a route: a screen's area menu, an area menu's main menu. */
@@ -27,8 +34,13 @@ export function parentRoute(path: string): string {
   return parts.length > 1 ? `/${parts[0]}` : ROUTES.home
 }
 
+/** The query that opens a sightreader with a game reader on (Games menu): reader=runner or reader=falling. */
+export const READER_QUERY = 'reader'
+
 /** The query value that marks a screen opened from the Lessons tab (lessonLink.ts adds it). */
 export const FROM_LESSONS = 'lessons'
+/** The query value that marks a screen opened from the Games menu. */
+export const FROM_GAMES = 'games'
 
 /** The address of a lesson step's explanation page. */
 export function lessonStepPath(id: string): string {
@@ -42,9 +54,12 @@ export function lessonStepPath(id: string): string {
  *
  *   /sightreading/chords?step=w1-hands1&from=lessons -> /lessons/step?id=w1-hands1
  *   /sightreading/chords                             -> /sightreading
+ *   /sightreading/chords?reader=runner               -> /games
  */
 export function backRoute(path: string, search = ''): string {
   const query = new URLSearchParams(search)
+  // A screen opened from the Games menu (a game reader, Invaders) goes back to it
+  if (query.get('from') === FROM_GAMES || query.has(READER_QUERY)) return ROUTES.games
   if (query.get('from') !== FROM_LESSONS || normalizePath(path).startsWith(ROUTES.lessons)) return parentRoute(path)
   const step = query.get('step')
   return step ? lessonStepPath(step) : ROUTES.lessons
@@ -84,6 +99,31 @@ export function currentPath(): string {
 /** The current route path, re-rendering when it changes (the main menu when rendered without a browser). */
 export function usePath(): string {
   return useSyncExternalStore(subscribe, currentPath, () => ROUTES.home)
+}
+
+/** The browser tab's title of each screen (the app's name alone on the main menu). */
+const SCREEN_TITLES: Record<string, string> = {
+  [ROUTES.playAlong]: 'Play along', [ROUTES.earTraining]: 'Ear Training', [ROUTES.sightreading]: 'Sightreading',
+  [ROUTES.chordPlayer]: 'Chord Player', [ROUTES.leadSheetPlayer]: 'Lead Sheet Player',
+  [ROUTES.nameProgression]: 'Name the progression', [ROUTES.melodicDictation]: 'Melodic Dictation',
+  [ROUTES.invaders]: 'Interval & Chord Invaders', [ROUTES.chordSightreading]: 'Chord Sightreading',
+  [ROUTES.leadSheetSightreading]: 'Lead Sheet Sightreading', [ROUTES.exerciseSightreading]: 'Exercises Sightreading',
+  [ROUTES.lickSightreading]: 'Lick Sightreading', [ROUTES.improvisation]: 'Improvisation',
+  [ROUTES.freeImprovisation]: 'Free Improvisation', [ROUTES.lessons]: 'Lessons', [ROUTES.lessonStep]: 'Lesson step',
+  [ROUTES.games]: 'Games', [ROUTES.survival]: 'Survival', [ROUTES.studioRoom]: 'My studio', [ROUTES.achievements]: 'Achievements',
+}
+export const APP_NAME = 'Piano Practice Companion'
+
+/** The tab title of a route: "Chord Sightreading · Piano Practice Companion", the app's name on the main menu. */
+export const screenTitle = (path: string): string => (SCREEN_TITLES[normalizePath(path)] ? `${SCREEN_TITLES[normalizePath(path)]} · ${APP_NAME}` : APP_NAME)
+
+/** Whether a path is one of the app's screens (an unknown address goes to the main menu). */
+export const isKnownRoute = (path: string): boolean => normalizePath(path) === ROUTES.home || normalizePath(path) in SCREEN_TITLES
+
+/** Put another route in place of the current one in the history (an unknown address replaced by the main menu). */
+export function replaceRoute(path: string): void {
+  history.replaceState(null, '', routeUrl(path))
+  window.dispatchEvent(new Event(NAVIGATE))
 }
 
 /** Go to an app route without reloading the page. */

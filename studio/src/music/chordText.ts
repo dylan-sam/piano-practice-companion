@@ -17,3 +17,25 @@ export function prettyChordText(text: string): string {
     .replace(/\bb(?=[IV])/g, '♭')
     .replace(/#(?=[IV\d])/g, '♯')
 }
+
+/**
+ * A chord symbol in chord notation written as plain text the way the sheets draw it (ChordSymbol):
+ * △ for a major 7th (no 7 after it), − for minor (m with `minor` 'm'), ø7, °, + for augmented,
+ * and ♭ / ♯ for accidentals. For text drawn without the chart glyphs (the games' canvases).
+ *
+ *   F^7 -> F△    Bb-7 -> B♭−7    Bh7 -> Bø7    Eo -> E°    C7b9/E -> C7♭9/E    F-^7 -> F−△7
+ */
+export function symbolText(symbol: string, minor: '-' | 'm' = '-'): string {
+  const match = /^([A-G][b#]?)([^/]*)(?:\/([A-G][b#]?))?$/.exec(symbol)
+  if (!match) return symbol
+  const [, root, suffix, bass] = match
+  const signs = (text: string) => text.replace(/b/g, '♭').replace(/#/g, '♯')
+  const minorSign = minor === 'm' ? 'm' : '−'
+  const quality = suffix
+    .replace(/^-\^/, `${minorSign}△`)
+    .replace(/^\^7?/, '△')
+    .replace(/^-/, minorSign)
+    .replace(/^h/, 'ø')
+    .replace(/^o/, '°')
+  return `${signs(root)}${quality.replace(/[b#](?=\d)/g, (sign) => signs(sign))}${bass ? `/${signs(bass)}` : ''}`
+}

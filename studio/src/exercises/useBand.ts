@@ -5,7 +5,7 @@ import { useState } from 'react'
 import type { Chart } from '../music/chart'
 import type { SubstitutionId } from '../music/substitutions'
 import { NO_PRACTICE, type PracticeSettings } from '../music/practice'
-import { STYLES, styleForChart } from '../styles'
+import { getStyle, STYLES, styleForChart } from '../styles'
 import { transposeTo } from '../lessons/lessonLink'
 import { transposeFor, type KeyChoice } from './nameProgression'
 
@@ -73,8 +73,16 @@ export function useBand<P>(defaultPattern: (styleId: string) => P, bpmRange: [nu
     setBpm(Math.max(bpmRange[0], Math.min(bpmRange[1], lesson.bpm ?? chart.bpm)))
   }
 
+  /**
+   * A style chosen before the song starts brings its own tempo; once the song plays or is paused
+   * (`started`), the tempo stays as it is.
+   */
+  const styleTempo = (id: string, started: boolean) => {
+    if (!started) setBpm(Math.max(bpmRange[0], Math.min(bpmRange[1], getStyle(id).tempo.default)))
+  }
+
   return {
     styleId, patternId, keyChoice, setKeyChoice, transpose, setTranspose, bpm, setBpm, choruses, setChoruses,
-    practice, setPractice, set, takeSong,
+    practice, setPractice, set, takeSong, styleTempo,
   }
 }

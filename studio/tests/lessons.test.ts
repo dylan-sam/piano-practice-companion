@@ -10,6 +10,7 @@ import { reachesGoal } from '../src/lessons/useLessonGoal'
 import { parseChord } from '../src/music/chords'
 import { ROUTES } from '../src/router'
 import { exerciseTitle, readSpec } from '../src/exercises/builder/exerciseBuilder'
+import { LEVELS } from '../src/exercises/nameProgression'
 
 const charts = (file: { playlists: { charts: { title: string; style?: string }[] }[] }) =>
   file.playlists.flatMap((list) => list.charts.map((chart) => ({ chart })))
@@ -159,5 +160,14 @@ describe('the lesson tunes', () => {
     const intros = ALL_STEPS.filter((item) => item.id.includes('-intro-'))
     expect(new Set(intros.map((item) => item.link?.song)).size).toBe(8)
     expect(intros.every((item) => item.link?.frame && item.what.includes('bars added before the head'))).toBe(true)
+  })
+})
+
+describe('ear steps', () => {
+  test('every Name the progression step opens a level of the screen, the one its words describe', () => {
+    const naming = ALL_STEPS.filter((step) => step.link?.route === ROUTES.nameProgression)
+    expect(naming.length).toBeGreaterThan(20)
+    for (const step of naming) expect(LEVELS.map((level) => level.id), step.id).toContain(step.link!.level)
+    expect(readLessonLink('?level=1.2&from=lessons')?.level).toBe('1.2')
   })
 })

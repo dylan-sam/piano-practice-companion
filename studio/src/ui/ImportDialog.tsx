@@ -153,7 +153,10 @@ export function ImportDialog({ open, onClose, sources, onImported }: ImportDialo
         </>}
         {found && <div className="import-targets">
           <p className="dialog-text">
-            Found {found.lists.reduce((sum, list) => sum + list.charts.length, 0)} songs. Choose the playlist they go into.
+            {(() => {
+              const count = found.lists.reduce((sum, list) => sum + list.charts.length, 0)
+              return count === 1 ? 'Found 1 song. Choose the playlist it goes into.' : `Found ${count} songs. Choose the playlist they go into.`
+            })()}
           </p>
           {found.lists.map((list, i) => {
             const choice = found.choices[i]

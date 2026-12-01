@@ -62,10 +62,12 @@ export function melodyOccurrences(chart: Chart, timeline: Timeline, swing: numbe
       if (note.at >= meters[bar.measure].beats) continue
       const pitch = note.pitch + semitones
       if (pitch < 0 || pitch > 127) continue
-      // Swung like the band (eighth-note "ands" move later), except in beats written in sixteenths
+      // Swung like the band: the eighth-note "ands" of the bar's own beats move later (counted
+      // from the bar's start, so a pickup of half a beat does not shift the bars after it), except
+      // in beats written in sixteenths and in compound bars (6/8, 9/8, 12/8), played straight
       const swung = (t: number) => {
         const beat = Math.floor(writtenStarts[bar.measure] + t + 1e-6)
-        return straight.has(beat) ? bar.start + t : place(bar.start + t, swing)
+        return straight.has(beat) || bar.compound ? bar.start + t : bar.start + place(t, swing)
       }
       out.push({ measure: bar.measure, at: note.at, chorus: bar.chorus, pitch,
         start: swung(note.at), end: swung(note.at + note.beats) })

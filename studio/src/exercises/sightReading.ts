@@ -102,7 +102,7 @@ export function allowedPitchClasses(chord: Chord): Set<number> {
  *   any       the chord in any inversion (matchesPlayedChord)              C7: C E G Bb, E Bb C...
  *   shell     root at the bottom, 3rd and 7th (or 6th), nothing else          C7: C E Bb, C Bb E
  *   twoHand   a shell under the 9th and 5th: root lowest, 3rd, 5th, 7th, 9th  C7: C Bb E | D G
- *   rootless  3rd, 7th and 9th (5th or 13th allowed), no root                 C7: E A Bb D, Bb D E A
+ *   rootless  3rd, 7th and 9th (5th or 13th allowed, ♭13 when written), no root  C7: E A Bb D, Bb D E A
  *   quartal   three or more notes a perfect 4th apart, all from the chord's scale  Dm7: E A D G
  */
 export type Voicing = 'any' | 'shell' | 'twoHand' | 'rootless' | 'quartal'
@@ -116,6 +116,8 @@ export const VOICINGS: { id: Voicing; text: string }[] = [
 
 /** The 9th a chord takes: flat or sharp when written, else natural. */
 const ninthOf = (chord: Chord) => (chord.root + (/b9/.test(chord.suffix) ? 1 : /#9/.test(chord.suffix) ? 3 : 2)) % 12
+/** The 13th a chord may take: flat when written (7♭13, 7alt), else natural. */
+const thirteenthOf = (chord: Chord) => (chord.root + (/b13|alt/.test(chord.suffix) ? 8 : 9)) % 12
 
 /** Whether held notes voice a chord as a voicing drill asks (see Voicing). */
 export function matchesVoicing(notes: ReadonlySet<number>, chord: Chord, voicing: Voicing, scale: readonly number[] = []): boolean {
@@ -137,7 +139,7 @@ export function matchesVoicing(notes: ReadonlySet<number>, chord: Chord, voicing
         only(chord.bass, third, seventh, ninthOf(chord), fifth)
     case 'rootless':
       return !played.has(chord.root) && has(third, seventh, ninthOf(chord)) &&
-        only(third, seventh, ninthOf(chord), fifth, pc(9))
+        only(third, seventh, ninthOf(chord), fifth, thirteenthOf(chord))
     case 'quartal':
       return sorted.length >= 3 && sorted.every((note, i) => i === 0 || note - sorted[i - 1] === 5) &&
         [...played].every((note) => scale.includes((note - chord.root + 12) % 12))

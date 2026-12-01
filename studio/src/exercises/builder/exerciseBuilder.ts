@@ -364,11 +364,25 @@ export const categoryList = (category: string) => `Exercises: ${category.toLower
 /** What one key of an exercise is made of: its chords, its notes, and its length in beats. */
 interface Unit { chords: ChordSpan[]; notes: TimedNote[]; beats: number }
 
+/**
+ * The k-th key of a moving exercise (0 is its own key). A move that comes back to the first key
+ * before twelve (whole steps after 6, minor 3rds after 4) goes on a half step up, so twelve keys
+ * are all twelve: in minor 3rds, C Eb F# A, then Db E G Bb, then D F Ab B.
+ */
+function keyAt(spec: ExerciseSpec, k: number): number {
+  const step = MOVES[spec.move].step
+  const cycle = step ? 12 / gcd(step, 12) : 1
+  return (spec.key + (k % cycle) * step + Math.floor(k / cycle)) % 12
+}
+
+/** The greatest common divisor of two whole numbers. */
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
+
 /** The roots an exercise goes through: from its key, moving as asked (the diatonic move: C D E F G A B). */
 export function rootsOf(spec: ExerciseSpec): number[] {
   if (spec.move === 'diatonic') return [0, 2, 4, 5, 7, 9, 11].map((step) => (spec.key + step) % 12)
   const keys = spec.move === 'none' ? 1 : spec.keys
-  return Array.from({ length: keys }, (_, k) => (spec.key + k * MOVES[spec.move].step) % 12)
+  return Array.from({ length: keys }, (_, k) => keyAt(spec, k))
 }
 
 /** The steps of a pattern through a set of notes, in the direction asked (`odd`: the second, fourth... time). */
@@ -412,7 +426,7 @@ function arpeggio(spec: ExerciseSpec): { chords: ChordSpan[]; notes: TimedNote[]
     time += beats
   })
   // Close on the next root (the first again after twelve keys, the octave after the diatonic chords)
-  const nextPc = spec.move === 'diatonic' ? spec.key : (spec.key + roots.length * MOVES[spec.move].step) % 12
+  const nextPc = spec.move === 'diatonic' || roots.length === 12 ? spec.key : keyAt(spec, roots.length)
   const close = nearest(nextPc, notes[notes.length - 1].pitch)
   const end = toBar(time + 2)
   notes.push({ start: time, beats: end - time, pitch: close })
@@ -505,7 +519,7 @@ function intervals(spec: ExerciseSpec): { chords: ChordSpan[]; notes: TimedNote[
   })
   const notes = line(0, pairs, length)
   const time = wholeBeats(pairs.length * length)
-  const next = nearest((spec.key + roots.length * MOVES[spec.move].step) % 12, pitches[pitches.length - 1] + (spec.move === 'halfUp' ? 1 : 0))
+  const next = nearest(roots.length === 12 ? spec.key : keyAt(spec, roots.length), pitches[pitches.length - 1] + (spec.move === 'halfUp' ? 1 : 0))
   const end = toBar(time + 2)
   notes.push({ start: time, beats: end - time, pitch: next })
   return { chords: [[null, end]], notes }
@@ -584,7 +598,10 @@ export function buildExercise(spec: ExerciseSpec): Chart {
     kind: 'exercise', category, context: FAMILIES[fitted.family], source: 'Piano Practice Companion', license: 'CC BY 4.0',
     tags: [fitted.family], level: levelOf(fitted), spec: specText(fitted),
   }
-  return makeLickChart({ title: exerciseTitle(fitted), chords, notes, info })
+  // An exercise in one key is written in it (its key signature, G♯ rather than A♭ in E); one going
+  // through keys is written in C, each key's notes spelled by its chords
+  const oneKey = fitted.move === 'none' || fitted.move === 'diatonic'
+  return makeLickChart({ title: exerciseTitle(fitted), chords, notes, info, key: oneKey ? fitted.key : 0 })
 }
 
 // ---------- The example presets ----------

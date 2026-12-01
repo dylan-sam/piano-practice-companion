@@ -27,8 +27,9 @@ test('a lesson step opens Lead Sheet Sightreading with its song and left-hand st
   // The step's page: what to do, the theory with its staff, the references
   await expect(page).toHaveURL(/\/lessons\/step\?id=w1-avalon1/)
   await expect(page.getByRole('heading', { level: 1, name: 'Avalon, stage 1, bass' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'A song in three stages' })).toBeVisible()
-  await expect(page.locator('.theory-staff svg')).toBeVisible({ timeout: 30_000 })
+  // The song's first bars at this stage: the melody over the left hand, with the count
+  await expect(page.getByRole('heading', { name: 'The first bars of Avalon, stage 1' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.theory-staff svg').first()).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('heading', { name: 'References' })).toBeVisible()
   await page.getByRole('button', { name: 'Understood, start' }).click()
   await expect(page).toHaveURL(/\/sightreading\/lead-sheets\?song=Avalon/)

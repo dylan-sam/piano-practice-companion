@@ -13,7 +13,7 @@ import { allowedPitchClasses, ChordJudge, LEFT_HAND_STAGES, type LeftHandStage }
 import {
   CHECK_MODES, checksChords, checksMelody, EMPTY_SCORE, handsTogether, MelodyJudge, noteKey, TIMING_WINDOWS, type CheckMode, type MelodyScore, type NoteResult, type Strictness,
 } from './melodyReading'
-import { judged, judgementOf } from '../ui/effects'
+import { countAnswer } from '../library/practiceLog'
 import { keepWaiting } from './waitMode'
 
 /** How notes are judged, kept on this device. */
@@ -59,6 +59,9 @@ function makeJudges(notes: MelodyOccurrence[], band: JudgedBand, settings: Readi
   }
 }
 
+/** A key judged while playing, for the falling notes' grades: when, which key, and whether it was right. */
+export type JudgedKey = (beat: number, pitch: number, right: boolean) => void
+
 /** The key of a chord on the sheet: its written bar and its place in the bar (as Chart.tsx keys them). */
 const chordKey = (slot: Slot) => `${slot.measure}:${slot.chordIndex}`
 
@@ -80,6 +83,7 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
   const [chordTotal, setChordTotal] = useState(0)
   const [checking, setChecking] = useState<CheckMode>('melody')
   const [waiting, setWaiting] = useState(false)
+  const keyListenerRef = useRef<JudgedKey | null>(null) // told of each key judged (the falling notes)
 
   /** Add chords to the chord score, and show them on the sheet. */
   const markChords = useCallback((slots: Slot[], result: 'correct' | 'missed') => {
@@ -105,13 +109,13 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     const missedChords = chordJudgeRef.current?.expire(targetBeat) ?? []
     if (scoringRef.current) {
       markChords(missedChords, 'missed')
-      for (let i = 0; i < missedChords.length; i++) judged('sightreading', 'miss')
+      for (let i = 0; i < missedChords.length; i++) countAnswer('sightreading', false)
     }
     const judge = judgeRef.current
     if (!judge) return
     const settled = judge.expire(targetBeat)
     if (!settled.length || !scoringRef.current) return
-    for (let i = 0; i < settled.length; i++) judged('sightreading', 'miss') // wrong or missed: the right ones count when played
+    for (let i = 0; i < settled.length; i++) countAnswer('sightreading', false) // wrong or missed: the right ones count when played
     setFeedback((current) => {
       const next = { ...current }
       for (const { note, result } of settled) next[noteKey(note.measure, note.at)] = result
@@ -120,23 +124,31 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     setScore({ ...judge.score })
   }, [markChords, wait])
 
-  /** Judge a key pressed at a beat against the chord and the melody note due. */
+  /** Judge a key pressed at a beat against the chord and the melody note due (the listener is told). */
   const judgeKey = useCallback((beat: number, note: number, held: Set<number>) => {
     const chords = chordJudgeRef.current
+    const chord = chords?.chordAt(beat)
+    const chordTone = !!chord && allowedPitchClasses(chord).has(note % 12)
     if (chords) {
       const slot = chords.accept(beat, held, note)
       if (slot) {
         markChords([slot], 'correct')
-        judged('sightreading', judgementOf(beat - slot.start))
+        countAnswer('sightreading', true)
       }
     }
     const judge = judgeRef.current
-    if (!judge) return
+    if (!judge) {
+      keyListenerRef.current?.(beat, note, chordTone)
+      return
+    }
     // Checking both: a chord note that is not the melody note due is not a wrong melody note
-    const chord = chords?.chordAt(beat)
-    if (chord && !judge.isDue(beat, note) && allowedPitchClasses(chord).has(note % 12)) return
+    if (chordTone && !judge.isDue(beat, note)) {
+      keyListenerRef.current?.(beat, note, true)
+      return
+    }
     const press = judge.press(beat, note)
-    if (press.result === 'correct') judged('sightreading', judgementOf(press.offset ?? 0))
+    keyListenerRef.current?.(beat, note, press.result === 'correct')
+    if (press.result === 'correct') countAnswer('sightreading', true)
     if (press.note && press.result !== 'extra') {
       const key = noteKey(press.note.measure, press.note.at)
       setFeedback((current) => ({ ...current, [key]: press.result as NoteResult }))
@@ -214,5 +226,5 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     setChordTotal(0)
   }, [])
 
-  return { keyboard, feedback, chordFeedback, score, chordScore, total, chordTotal, checking, waiting, settleThrough, begin, resume, clear }
+  return { keyboard, feedback, chordFeedback, score, chordScore, total, chordTotal, checking, waiting, settleThrough, begin, resume, clear, keyListenerRef }
 }

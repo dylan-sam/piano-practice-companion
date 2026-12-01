@@ -1,9 +1,8 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { Menu } from './Home'
-import { routeUrl, ROUTES, usePath } from './router'
+import { isKnownRoute, replaceRoute, routeUrl, ROUTES, screenTitle, usePath } from './router'
 import { CrashCatch } from './ui/CrashScreen'
 import { usePracticeClock } from './library/practiceLog'
-import { Effects } from './ui/Effects.tsx'
 
 // Each screen is its own download, fetched when it is opened: the menu (the first screen) shows
 // without waiting for the band, the sheet engraver or the exercises
@@ -20,26 +19,36 @@ const LickSightreading = screen(() => import('./exercises/LickSightreading.tsx')
 const FreeImprovisation = screen(() => import('./exercises/FreeImprovisation.tsx'), 'FreeImprovisation')
 const Lessons = screen(() => import('./lessons/Lessons.tsx'), 'Lessons')
 const LessonStepPage = screen(() => import('./lessons/LessonStepPage.tsx'), 'LessonStepPage')
+const InvadersGame = screen(() => import('./game/invaders/InvadersGame.tsx'), 'InvadersGame')
+const SurvivalGame = screen(() => import('./game/survival/SurvivalGame.tsx'), 'SurvivalGame')
+const StudioRoom = screen(() => import('./game/StudioRoom.tsx'), 'StudioRoom')
+const AchievementsPage = screen(() => import('./game/AchievementsPage.tsx'), 'AchievementsPage')
+// The game's toasts and checks, on every screen (loaded after the first screen)
+const GameToasts = screen(() => import('./game/GameToasts.tsx'), 'GameToasts')
 
 // Share links made before the menu existed point at '/#tune=...' or '/#style=...'.
 const SHARED = /^#(?:.*&)?(?:tune|style)=/
 
-/** Choose the screen for the current path (menus and unknown paths show a menu), with the crash catch around it. */
+/** Choose the screen for the current path (menus show a menu, unknown paths the main menu), with the crash catch around it. */
 export default function Root() {
   return (
     <CrashCatch>
       <Suspense fallback={<div className="screen-loading" aria-busy="true" />}>
         <Screen />
       </Suspense>
-      <Effects />
+      <Suspense fallback={null}><GameToasts /></Suspense>
     </CrashCatch>
   )
 }
 
-/** The screen of the current path. */
+/** The screen of the current path; the tab's title follows it, and an unknown address becomes the main menu. */
 function Screen() {
   const path = usePath()
   usePracticeClock(path)
+  useEffect(() => {
+    if (!isKnownRoute(path)) replaceRoute(ROUTES.home)
+    document.title = screenTitle(path)
+  }, [path])
   if (path === ROUTES.home && SHARED.test(window.location.hash)) {
     history.replaceState(null, '', routeUrl(ROUTES.chordPlayer) + window.location.hash)
     return <App />
@@ -49,6 +58,8 @@ function Screen() {
   if (path === ROUTES.leadSheetPlayer) return <App key="lead" mode="lead" />
   if (path === ROUTES.nameProgression) return <NameProgression />
   if (path === ROUTES.melodicDictation) return <MelodicDictation />
+  if (path === ROUTES.invaders) return <InvadersGame />
+  if (path === ROUTES.survival) return <SurvivalGame />
   if (path === ROUTES.chordSightreading) return <ChordSightreading />
   // Lead sheets and exercises are read on one screen in two modes
   if (path === ROUTES.leadSheetSightreading) return <MelodySightreading key="lead-sheets" kind="lead-sheets" />
@@ -57,5 +68,7 @@ function Screen() {
   if (path === ROUTES.freeImprovisation) return <FreeImprovisation />
   if (path === ROUTES.lessons) return <Lessons />
   if (path === ROUTES.lessonStep) return <LessonStepPage />
+  if (path === ROUTES.studioRoom) return <StudioRoom />
+  if (path === ROUTES.achievements) return <AchievementsPage />
   return <Menu path={path} />
 }

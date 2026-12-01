@@ -1,0 +1,144 @@
+/* The game's look: pixel panels and buttons with stepped corners, the Press Start 2P font (SIL
+   OFL, src/assets/fonts/PressStart2P-OFL.txt) for titles, counters and buttons, and pixel art
+   drawn without smoothing. It follows the theme's colours (dark, light or custom). */
+
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('../assets/fonts/PressStart2P.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root { --pixel: 'Press Start 2P', var(--mono); }
+
+.pixel-font { font-family: var(--pixel); line-height: 1.4; }
+.pixel-art { display: block; image-rendering: pixelated; }
+
+/* A panel with stepped corners: an outline drawn by shadows instead of a rounded border */
+.pixel-panel {
+  background: var(--paper);
+  box-shadow: 0 -3px 0 0 var(--line), 0 3px 0 0 var(--line), -3px 0 0 0 var(--line), 3px 0 0 0 var(--line);
+  border-radius: 0;
+  margin: 3px;
+}
+
+.pixel-button {
+  display: inline-flex; align-items: center; gap: 6px;
+  font: 0.72rem/1.4 var(--pixel); color: var(--on-accent); background: var(--accent);
+  border: 0; border-radius: 0; padding: 6px 12px; cursor: pointer; text-decoration: none;
+  box-shadow: inset -3px -3px 0 0 rgb(0 0 0 / 0.25), 0 -2px 0 0 var(--ink), 0 2px 0 0 var(--ink), -2px 0 0 0 var(--ink), 2px 0 0 0 var(--ink);
+  margin: 2px;
+}
+.pixel-button:hover:not(:disabled) { filter: brightness(1.08); }
+.pixel-button:active:not(:disabled) { box-shadow: inset 3px 3px 0 0 rgb(0 0 0 / 0.25), 0 -2px 0 0 var(--ink), 0 2px 0 0 var(--ink), -2px 0 0 0 var(--ink), 2px 0 0 0 var(--ink); }
+.pixel-button:disabled { background: var(--control); color: var(--muted); cursor: default; }
+
+.game-icon { width: 20px; height: 20px; flex: none; }
+.game-icon-small { width: 14px; height: 14px; flex: none; display: inline-block; }
+
+.pixel-bar { display: block; height: 10px; background: var(--control); box-shadow: 0 0 0 2px var(--line); }
+.pixel-bar > i { display: block; height: 100%; background: var(--accent-2); }
+
+/* The home screen's panel */
+.game-home { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.game-counters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.game-counter { display: inline-flex; align-items: center; gap: 6px; font: 0.72rem/1.4 var(--pixel); }
+.game-counter strong { font-size: 1rem; color: var(--ink); }
+.game-counter > span { color: var(--muted); }
+.game-freezes { display: inline-flex; gap: 2px; margin-left: 4px; }
+.game-gift { margin-left: auto; }
+.game-missions { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.game-missions li { display: grid; grid-template-columns: minmax(0, 1fr) 120px auto auto; align-items: center; gap: 10px; }
+.game-missions li.done .game-mission-text { color: var(--muted); text-decoration: line-through; }
+.game-mission-reward { display: inline-flex; align-items: center; gap: 4px; font: 0.72rem var(--pixel); min-width: 44px; }
+.game-missions li.done .game-mission-reward { color: var(--good); }
+.game-links { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 560px) {
+  .game-missions li { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .game-missions .pixel-bar { grid-column: 1 / -1; grid-row: 2; }
+  .game-gift { margin-left: 0; }
+}
+
+/* Toasts */
+.game-toasts { position: fixed; right: 12px; bottom: 12px; z-index: 50; display: flex; flex-direction: column; gap: 8px; pointer-events: none; max-width: calc(100vw - 24px); }
+.game-toast {
+  pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 10px 14px; color: var(--ink);
+  border: 0; text-align: left; cursor: pointer; font: inherit; animation: game-toast-in 0.25s steps(4) both;
+}
+.game-toast-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.game-toast-text strong { font: 0.68rem/1.5 var(--pixel); }
+.game-toast-text span { color: var(--muted); font-size: 0.85rem; }
+.game-toast-badge { width: 40px; height: 40px; flex: none; }
+.game-toast-coins { display: inline-flex; align-items: center; gap: 4px; font: 0.75rem var(--pixel); color: var(--accent); }
+@keyframes game-toast-in { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .game-toast { animation: none; } }
+
+/* The studio and achievements screens */
+.game-page h1.pixel-font { font-size: 1.5rem; }
+.studio-room { padding: 0; overflow: hidden; }
+.studio-picture { width: 100%; height: auto; }
+.studio-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 14px 0; }
+.shop-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.shop-tabs [aria-selected='true'] { background: var(--accent); color: var(--on-accent); }
+.shop-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.shop-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; text-align: center; }
+.shop-card.placed { box-shadow: 0 -3px 0 0 var(--accent-2), 0 3px 0 0 var(--accent-2), -3px 0 0 0 var(--accent-2), 3px 0 0 0 var(--accent-2); }
+.shop-art { height: 76px; width: auto; max-width: 100%; padding: 6px; background: #94b0c2; } /* a light backdrop, so dark things show */
+.shop-state { color: var(--good); font: 0.7rem var(--pixel); }
+.look-editor { display: flex; align-items: center; gap: 16px; padding: 12px; margin-bottom: 10px; }
+.look-art { height: 96px; width: auto; }
+.look-buttons { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+.achievement-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.achievement { display: flex; gap: 12px; align-items: center; padding: 12px; }
+.achievement:not(.unlocked) { opacity: 0.85; }
+.achievement-badge { width: 64px; height: 64px; flex: none; }
+.achievement-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.achievement-text strong { font: 0.72rem/1.5 var(--pixel); }
+.achievement-text > span:not(.pixel-bar) { color: var(--ink-2); font-size: 0.9rem; }
+.achievement-text small { color: var(--muted); }
+
+/* The falling notes: the canvas takes the sheet's place, its height fitted to the screen */
+.falling-canvas { display: block; width: 100%; height: min(70vh, 640px); min-height: 260px; image-rendering: pixelated; background: #1a1c2c; }
+@media (orientation: landscape) and (max-height: 500px) { .falling-canvas { height: calc(100svh - 175px); min-height: 160px; } }
+.falling-turn { display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; padding: 28px 16px; }
+.falling-turn strong { font-size: 0.8rem; }
+
+/* Interval & Chord Invaders */
+.invaders-main { max-width: 900px; margin: 0 auto; padding: 12px 16px 32px; display: flex; flex-direction: column; gap: 12px; }
+.invaders-canvas { display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 62vh; background: #1a1c2c; image-rendering: pixelated; }
+@media (orientation: landscape) and (max-height: 500px) { .invaders-canvas { max-height: calc(100svh - 150px); } }
+.invaders-answers { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.invaders-answers .pixel-button { min-width: 64px; justify-content: center; padding: 10px 12px; }
+.invaders-setup { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.invaders-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.invaders-row [aria-checked='true'] { background: var(--accent); color: var(--on-accent); }
+.invaders-choices { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.invaders-choices legend { font: 0.72rem var(--pixel); margin-bottom: 8px; }
+.invaders-choices small { color: var(--muted); }
+.invaders-chord { display: contents; }
+.invaders-group { flex-basis: 100%; font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+.invaders-result { font-size: 0.75rem; color: var(--accent); }
+.invaders-start { align-self: flex-start; padding: 10px 18px; }
+
+/* The Runner: the canvas takes the chart's place */
+.runner-canvas { display: block; width: 100%; height: min(46vh, 420px); min-height: 220px; image-rendering: pixelated; background: #29366f; }
+@media (orientation: landscape) and (max-height: 500px) { .runner-canvas { height: calc(100svh - 175px); min-height: 160px; } }
+
+/* The Sync under the game readers */
+.game-sync { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+.game-sync output { font: 0.72rem var(--pixel); min-width: 64px; text-align: center; }
+.game-sync .sight-hint { flex-basis: 100%; margin: 0; }
+
+/* Survival */
+.survival-main { max-width: 1100px; margin: 0 auto; padding: 12px 16px 32px; display: flex; flex-direction: column; gap: 12px; }
+.survival-stage { position: relative; }
+.survival-canvas { display: block; width: 100%; aspect-ratio: 16 / 10; max-height: 72vh; background: #1a1c2c; image-rendering: pixelated; }
+@media (orientation: landscape) and (max-height: 500px) { .survival-canvas { max-height: calc(100svh - 110px); } }
+.survival-levelup { position: absolute; inset: 10% 8% auto; display: flex; flex-direction: column; gap: 12px; align-items: center; padding: 16px; text-align: center; }
+.survival-levelup strong.pixel-font { font-size: 0.8rem; color: var(--accent); }
+.survival-choices { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.survival-choices .pixel-button { flex-direction: column; align-items: flex-start; width: 210px; padding: 10px 12px; text-align: left; }
+.survival-choices .pixel-button small { font: 0.85rem var(--sans); }
+.survival-help { display: flex; flex-direction: column; gap: 6px; font-size: 0.92rem; color: var(--ink-2); }
+.survival-help p { margin: 0; }
+.survival-weapon { white-space: normal; }

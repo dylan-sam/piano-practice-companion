@@ -592,6 +592,16 @@ A few OpenEWLD sheets carry the wrong key (their key signature, not the song's
 key): `KEY_FIXES` in `studio/scripts/leadSheetCatalog.ts` corrects them when the
 catalog is built, logged as `KEY FIXED` (Avalon and Tea for Two, both in F).
 
+Wikifonia sheets often attach a chord symbol to the wrong note of a beat (after
+a short pickup or a tied note, or one note early), so a chord seems to change
+half a beat late or early: C7 for half a beat and then G-7 in Honeysuckle Rose.
+`chordsOnBeats` moves every change that falls between two beats to the nearest
+strong beat (beat 1 or 3 in a bar of 4, any beat in other bars, the earlier one
+on a tie); a change on the last "and" of a bar is a push and moves to the next
+bar when that bar has no chord of its own. Each bar changed is logged as
+`CHORD MOVED` (535 bars). Chords no rule can see are set by hand in
+`CHORD_FIXES`, logged as `CHORD FIXED` (Honeysuckle Rose's second ending, F6).
+
 The Lead Sheet Player comes with **1,479 lead sheets** (melody and chords), in
 `studio/public/leadsheets/catalog.json`, from two collections that may be
 shared. Their sources are kept in the project root:

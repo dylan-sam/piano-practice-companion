@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { barReadout } from './readingText'
 import type { Player } from '../audio/player'
 import { useMidiKeyboard } from '../audio/useMidiKeyboard'
 import { MELODY_PARTS, useMixer } from '../audio/useMixer'
@@ -426,7 +427,7 @@ export function MelodicDictation() {
 
   const readout = playing && playing !== 'excerpt' && playing !== 'mine'
     ? `Key of ${prettyNoteName(keyPc)} ${minor ? 'minor' : 'major'}`
-    : at ? `Bar ${at.measure + 1} of ${excerpt?.chart.bars.length ?? 0}`
+    : at ? barReadout(at.measure, excerpt?.chart.bars.length ?? 0)
       : playing ? 'Count-in'
         : tally.notes ? `${tally.correct}/${tally.notes} notes right` : 'Melodic Dictation'
 

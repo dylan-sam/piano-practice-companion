@@ -44,11 +44,15 @@ interface Deck { synth: WorkletSynthesizer; seq: Sequencer }
 // SpessaSynth reset its synthesizer (cutting the reverb and the notes still ringing) and takes
 // a moment, so the next chunk is loaded ahead on a second synthesizer (`queue`), paused, and
 // started exactly at the hand-over (`startQueued`) while the first lets its last notes ring.
+// How long after a swap of synthesizers the position is held at least where the band was (ms)
+const SWAP_HOLD_MS = 250
+
 export class Player {
   private ctx: AudioContext
   private latencyOffset = 0 // the mixer's Sync, in seconds
   private synth: WorkletSynthesizer | null = null // the synthesizer playing now
   private seq: Sequencer | null = null // and its sequencer
+  private swapFloor: { position: number; until: number } | null = null // the position held just after a swap
   private live: WorkletSynthesizer | null = null // the synthesizer of the live piano: always the first one
   private spare: Deck | null = null // the second synthesizer, made for the first hand-over
   private spareMaking: Promise<Deck> | null = null
@@ -212,6 +216,7 @@ export class Player {
     const seq = this.requireSeq()
     // Going on from where the band is (a new style, a new piano pattern...): no reset can be heard
     if (fromSeconds > 0 && this.isPlaying && this.bank) return this.takeOver(midi)
+    this.swapFloor = null // a song started anew is not held where an earlier one was
     this.playRequested = true
     // A song replacing a playing one (the next chunk of an endless exercise, a new arrangement
     // going on from where the band is) never sends the note-offs of the notes still sounding
@@ -259,6 +264,8 @@ export class Player {
       spare.seq.currentTime = position
       ;(spare.seq as unknown as { pausedTime?: number }).pausedTime = position
       if (!this.waiting) spare.seq.play() // a band waiting for the player goes on waiting
+      // For a moment after the swap the new sequencer can still read 0: the position is held up
+      this.swapFloor = { position, until: performance.now() + SWAP_HOLD_MS }
       playing.pause() // its notes are released with their own fade, not cut
       this.startedAt = performance.now()
       this.spare = { synth, seq: playing }
@@ -301,6 +308,7 @@ export class Player {
    * ready (then `play` it).
    */
   startQueued(midi: Uint8Array): boolean {
+    this.swapFloor = null // the next chunk starts at its own beginning
     const spare = this.spare
     if (!spare || !this.synth || !this.seq || this.queued !== midi || !this.queuedReady) return false
     this.waiting = false
@@ -356,6 +364,7 @@ export class Player {
 
   stop(): void {
     if (!this.seq || !this.synth) return
+    this.swapFloor = null
     this.waiting = false
     this.seq.pause()
     this.seq.currentTime = 0
@@ -398,9 +407,16 @@ export class Player {
     this.seq.play()
   }
 
+  /** A position read during the moment after a swap, raised to where the band was (see takeOver). */
+  private held(position: number): number {
+    const floor = this.swapFloor
+    if (!floor || performance.now() > floor.until) return position
+    return Math.max(position, floor.position)
+  }
+
   // Position inside the playing MIDI (seconds at the base tempo)
   get position(): number {
-    return this.seq?.currentTime ?? 0
+    return this.held(this.seq?.currentTime ?? 0)
   }
 
   // Position of what can be heard right now: the output (phone speaker, Bluetooth) plays a little
@@ -418,7 +434,11 @@ export class Player {
     const seq = this.seq
     if (!seq) return 0
     const latency = (this.ctx.outputLatency || 0) + (this.ctx.baseLatency || 0) + this.latencyOffset
-    return Math.max(0, seq.currentHighResolutionTime - latency * seq.playbackRate)
+    const heard = seq.currentHighResolutionTime - latency * seq.playbackRate
+    const floor = this.swapFloor
+    // Just after a swap, never before where the band was heard then (not a frame of "Count-in")
+    if (floor && performance.now() <= floor.until) return Math.max(0, heard, floor.position - latency * seq.playbackRate)
+    return Math.max(0, heard)
   }
 
   setRate(rate: number): void {

@@ -67,7 +67,11 @@ export function ChordSymbol({ chord, keyPc, className, style, notation }:
   const bass = rootText(chord.bass, keyPc, roman)
   const { quality, extensions } = typeset(chord.suffix, notation?.minor)
   const isRoman = roman !== null && roman !== undefined
-  const label = isRoman ? `${root.accidental}${root.letter}${chord.suffix}` : `${root.letter}${root.accidental}${chord.suffix}`
+  // What a screen reader says: the chord with its accidentals as signs (A♭7) and its bass (C/E)
+  const signs = (text: string) => text.replace(/b/g, '♭').replace(/#/g, '♯')
+  const written = (part: { letter: string; accidental: string }) =>
+    isRoman ? `${signs(part.accidental)}${part.letter}` : `${part.letter}${signs(part.accidental)}`
+  const label = `${written(root)}${chord.suffix}${chord.bass !== chord.root ? `/${written(bass)}` : ''}`
   return (
     <span className={[className ? `chord ${className}` : 'chord', isRoman && 'chord-roman'].filter(Boolean).join(' ')}
       style={style} aria-label={label}>

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { barReadout } from './readingText'
 import type { Player } from '../audio/player'
 import { useHeardBeat, usePausedAt, usePlayer } from '../audio/usePlayer'
 import { useMixer } from '../audio/useMixer'
@@ -24,7 +25,7 @@ import {
   PASS_MARK, pickQuestion, questionChart, questionId, recordAnswer, referenceForKey, ROUND_LENGTH, type KeyReference,
   transposeFor, withProgression, type Asked, type KeyChoice, type QuestionBank, type Results,
 } from './nameProgression'
-import { NARROW_QUERY } from '../ui/useNarrowScreen'
+import { useTwoBarRows } from '../ui/useNarrowScreen'
 import { useWindowKeys } from '../ui/useWindowKeys'
 import { KeyChoiceControl, KeyReferenceButtons } from './ExerciseControls'
 import { useLessonLink } from '../lessons/lessonLink'
@@ -51,17 +52,6 @@ const isIdList = (v: unknown) => Array.isArray(v) && v.every((item) => typeof it
 /** The song key, a random key, or a tonic pitch class 0-11. */
 const isKeyChoice = (v: unknown) => v === 'song' || v === 'random' || (Number.isInteger(v) && (v as number) >= 0 && (v as number) < 12)
 
-/** Whether the screen is phone-sized; phones get a long line on two rows. */
-function useNarrow(): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const query = window.matchMedia(NARROW_QUERY)
-      query.addEventListener('change', onChange)
-      return () => query.removeEventListener('change', onChange)
-    },
-    () => window.matchMedia(NARROW_QUERY).matches,
-  )
-}
 
 /** A key for display, e.g. "B-flat minor" with a typeset flat; a key without known mode shows only its tonic. */
 const keyLabel = (pc: number, minor: boolean | null) =>
@@ -87,7 +77,10 @@ export function NameProgression() {
 
   const [bank, setBank] = useState<QuestionBank | null>(null)
   const [bankError, setBankError] = useState<string | null>(null)
-  const [level, setLevel] = useState(() => load('level', LEVELS[0].id, isLevel))
+  // Opened from a lesson step: its level first (not kept: the screen's own level stays as it was)
+  const lesson = useLessonLink()
+  const startLevel = lesson?.level && isLevel(lesson.level) ? lesson.level : load('level', LEVELS[0].id, isLevel)
+  const [level, setLevel] = useState(startLevel)
   const [passed, setPassed] = useState(() => new Set(load<string[]>('passed', [], isIdList)))
   const [custom, setCustom] = useState(() => load<string[]>('custom', [], isIdList))
   const [customDraft, setCustomDraft] = useState<string[] | null>(null) // the custom picker, while open
@@ -185,7 +178,7 @@ export function NameProgression() {
       .then((data) => {
         if (!active) return
         setBank(data)
-        nextQuestion(load('level', LEVELS[0].id, isLevel), data)
+        nextQuestion(startLevel, data)
       })
       .catch((err: unknown) => active && setBankError(String(err)))
     return () => {
@@ -195,7 +188,7 @@ export function NameProgression() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const narrow = useNarrow()
+  const narrow = useTwoBarRows() // upright phones: two bars a row, as on every chart
   const sevenths = getStyle(styleId).family !== 'pop'
   /** The chart of the question's line, with the song's chords or another choice in the gap. */
   const lineChart = useCallback(
@@ -203,7 +196,7 @@ export function NameProgression() {
       if (!asked) return null
       const other = inGap && inGap !== asked.progression.id ? options.find((p) => p.id === inGap) : undefined
       const line = other ? withProgression(asked.question, other, sevenths) : asked.question
-      return questionChart(line, styleId, narrow ? 4 : 6)
+      return questionChart(line, styleId, narrow ? 2 : 6)
     },
     [asked, options, sevenths, styleId, narrow],
   )
@@ -302,7 +295,7 @@ export function NameProgression() {
   const roundOver = answer !== null && round.answered >= ROUND_LENGTH
   const roundPassed = roundOver && round.correct >= PASS_MARK
   // Opened from a lesson step: a round of questions, right enough, ticks it
-  const reachedGoal = useLessonGoal(useLessonLink(), { right: round.correct, judged: round.answered, complete: roundOver, bpm: 0 })
+  const reachedGoal = useLessonGoal(lesson, { right: round.correct, judged: round.answered, complete: roundOver, bpm: 0 })
 
   /** Answer with a progression, or after answering, hear that progression in the gap. */
   const choose = (id: string) => {
@@ -384,7 +377,7 @@ export function NameProgression() {
     playing && playing !== 'line'
       ? hideKey ? 'Key reference' : `Key of ${keyLabel(keyPc, asked?.question.minor ?? null)}`
       : position
-        ? `Bar ${position.measure + 1} of ${chart?.bars.length ?? 0}`
+        ? barReadout(position.measure, chart?.bars.length ?? 0)
         : playing === 'line'
           ? 'Count-in'
           : `${round.answered}/${ROUND_LENGTH} answered · ${round.correct} correct`

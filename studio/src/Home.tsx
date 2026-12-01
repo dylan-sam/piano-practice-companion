@@ -3,7 +3,7 @@
 // an area's menu lists its screens.
 
 import { lazy, Suspense } from 'react'
-import { ROUTES } from './router'
+import { FROM_GAMES, READER_QUERY, ROUTES } from './router'
 import { AppLink, StandIcon } from './ui/AppLink'
 import { Appearance } from './ui/Appearance'
 import { DeleteAllData } from './ui/DeleteAllData'
@@ -13,6 +13,8 @@ import { PracticeStats } from './PracticeStats'
 
 // Today's lesson needs the whole program: loaded after the home screen is drawn
 const TodayLesson = lazy(async () => ({ default: (await import('./lessons/TodayLesson')).TodayLesson }))
+// The game panel (coins, streak, missions), loaded after the home screen is drawn too
+const GameHome = lazy(async () => ({ default: (await import('./game/GameHome')).GameHome }))
 
 interface MenuItem {
   title: string
@@ -56,6 +58,11 @@ const MENUS: Record<string, MenuPage> = {
         path: ROUTES.improvisation,
       },
       {
+        title: 'Games', icon: 'gamepad', short: 'Survival, Runner, Invaders',
+        description: 'Practise as a game: Survival, the Runner, falling notes and Interval & Chord Invaders, with a MIDI keyboard.',
+        path: ROUTES.games,
+      },
+      {
         title: 'Lessons', icon: 'lessons', short: '46 weeks of jazz piano',
         description: 'A 46-week jazz piano program, 20 to 30 minutes a day: both hands and improvising from the first week, one song and one left-hand pattern at a time. Each step opens the exercise it needs, already set up. Nothing is locked.',
         path: ROUTES.lessons,
@@ -92,6 +99,11 @@ const MENUS: Record<string, MenuPage> = {
         description: 'Hear a few bars of a song or a lick and write the hidden notes on the staff. The rhythm is written for you; you can hear the tonic or a cadence first.',
         path: ROUTES.melodicDictation,
       },
+      {
+        title: 'Interval & Chord Invaders',
+        description: 'A game: note-shaped invaders march down, each playing an interval or a chord of the key. Name it, or play it on your MIDI keyboard, to shoot it down. Choose the intervals or the Roman numerals to practise and the key; its tonic or cadence plays first.',
+        path: ROUTES.invaders,
+      },
     ],
   },
   [ROUTES.improvisation]: {
@@ -102,6 +114,32 @@ const MENUS: Record<string, MenuPage> = {
         title: 'Free Improvisation',
         description: 'Pick a ChoCo chord chart, a random song or an endless line of progressions and improvise freely! Each key you play is written out on the chart and coloured: chord tones, colour tones, approach tones and outside notes. The page starts again at each chorus.',
         path: ROUTES.freeImprovisation,
+      },
+    ],
+  },
+  [ROUTES.games]: {
+    title: 'Games',
+    description: 'Practise as a game, with a MIDI keyboard. The Runner and the falling notes can also be turned on in the Display menu of the sightreading screens.',
+    items: [
+      {
+        title: 'Survival',
+        description: 'Enemies come from every side, each carrying what destroys it: a chord, a scale run or an interval. Play fast to survive ten minutes. Chord families are weapons, and progressions round the cycle of fifths set off combos.',
+        path: ROUTES.survival,
+      },
+      {
+        title: 'Runner',
+        description: 'Chord Sightreading as a game: run through a song and play each chord to break its crate before you reach it.',
+        path: `${ROUTES.chordSightreading}?${READER_QUERY}=runner`,
+      },
+      {
+        title: 'Falling notes',
+        description: 'Lead Sheet Sightreading as a game: the melody falls onto a keyboard; play each note as it lands.',
+        path: `${ROUTES.leadSheetSightreading}?${READER_QUERY}=falling`,
+      },
+      {
+        title: 'Interval & Chord Invaders',
+        description: 'Note-shaped invaders march down, each playing an interval or a chord of the key: name it, or play it, to shoot it down.',
+        path: `${ROUTES.invaders}?from=${FROM_GAMES}`,
       },
     ],
   },
@@ -156,6 +194,7 @@ function HomeScreen({ page }: { page: MenuPage }) {
       <Suspense fallback={<div className="today today-loading" />}>
         <TodayLesson />
       </Suspense>
+      <Suspense fallback={null}><GameHome /></Suspense>
       <section className="home-practice" aria-labelledby="practice-title">
         <h2 id="practice-title">Practice</h2>
         <nav className="home-tiles" aria-label="Main menu">

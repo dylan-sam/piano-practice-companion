@@ -37,7 +37,7 @@ export const FRAMES = {
     key: 5,
     intro: { bars: ['G-7', 'C7', 'F', 'F'], numerals: ['ii', 'V7', 'I', 'I'], how: 'This intro uses the last 4 bars of the song, which is the easiest intro there is. Play their melody, or the chord tones in a rhythm of your own, and finish with the pickup notes that lead into the head.',
       example: { abc: line('"D-7"A2 F2 | "G7"G2 B2 | "C"c4- | c2 z2 |]'), text: 'One way to play it, shown in C: half notes on chord tones, then the tonic held. An intro needs no more than this: clear, in time, and ending on a note that leads into the head.' } },
-    ending: { bars: ['G-7', 'C7', 'F6', 'F6'], numerals: ['ii', 'V7', 'I6', 'I6'], how: 'This ending repeats the last 4 bars once more (a repeat like this is called a "tag"). On the final chord, play F as a 6th chord: add the 6th (D) and the 9th (G) to the triad, and hold it for 2 bars.',
+    ending: { bars: ['G-7', 'C7', 'F6', 'F6'], numerals: ['ii', 'V7', 'I6', 'I6'], how: 'This ending repeats the last 4 bars once more (a repeat like this is called a "tag"). On the final chord, play the tonic as a 6/9 chord: add the 6th and the 9th to its triad (in F, D and G; in C, A and D), and hold it for 2 bars.',
       example: { abc: line('"D-7"F A c A | "G7"B d f d | "C6"[EGAd]4- | [EGAd]4 |]'), text: 'One way to play it, shown in C: climb the arpeggio of the ii, then of the V, and hold the last chord as a 6/9 chord (E G A D: the 3rd, the 5th, the 6th and the 9th). Played softly and held, it sounds finished and open at once.' } },
   },
   tinRoof: {

@@ -22,13 +22,12 @@ import { Mixer } from '../ui/Mixer'
 import { Practice } from '../ui/Practice'
 import { Substitutions } from '../ui/Substitutions'
 import { useSubstitutedChart } from '../ui/useSubstitutedChart'
-import { useChorusEffects } from '../ui/effects'
 import { Transport } from '../ui/Transport'
 import { useLoopPicking } from '../ui/useLoopPicking'
 import { ExerciseStatus, HeldNotes, KeyChoiceControl } from './ExerciseControls'
 import { transposeFor, type KeyChoice } from './nameProgression'
 import { MidiButton, ReadingPopover, ReadingSheet } from './ReadingControls'
-import { readingCount, readingHint, readingTally } from './readingText'
+import { readingCount, readingHint, readingTally, barReadout } from './readingText'
 import { useLessonLink } from '../lessons/lessonLink'
 import { withFrameOf } from '../lessons/introEndings'
 import { useLessonSong } from '../lessons/useLessonSong'
@@ -43,6 +42,11 @@ import { arrangeMelody, averageOffsetMs } from './melodyReading'
 import { buildExercise, categoryList, EXAMPLES, exerciseCategory, FAMILY_DEFAULTS, readSpec, type ExercisePreset, type ExerciseSpec } from './builder/exerciseBuilder'
 import { presetOfTune, presetTune, usePresetTunes, useUserPresets } from './builder/exercisePresets'
 import { ExerciseBuilder } from './builder/ExerciseBuilder.tsx'
+import { readerFromAddress, useDisplay } from '../ui/display'
+import { FallingView } from '../game/falling/FallingView'
+import { useFallingReader } from '../game/falling/useFallingReader'
+import { GameSync } from '../game/GameSync'
+import type { MelodyOccurrence } from '../engine/melody'
 
 const SETTINGS_KEY = 'eartraining:melody-reading'
 
@@ -91,7 +95,9 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
   const band = useBand<string | null>(defaultPatternForStyle, BPM_RANGE)
   const { styleId, patternId, keyChoice, setKeyChoice, transpose, bpm, setBpm, choruses, setChoruses, practice, setPractice } = band
 
-  const { keyboard, feedback, chordFeedback, settleThrough, begin, resume, clear, ...reading } = useMelodyJudging(playerRef)
+  const { keyboard, feedback, chordFeedback, settleThrough, begin, resume, clear, keyListenerRef, ...reading } = useMelodyJudging(playerRef)
+  // The notes of the arrangement playing, for the falling notes
+  const [melodyNotes, setMelodyNotes] = useState<MelodyOccurrence[]>([])
   const source = useSongSource({
     playing, onError: setError, onLeave: stop,
     // A lead sheet comes with its style, tempo and key
@@ -130,7 +136,6 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
   const liveBpm = rampedBpm(bpm, practice, Math.min(currentChorus, choruses - 1), BPM_RANGE)
   // The sheet of the chorus playing, its substitutions in a colour (a lesson step can ask for some)
   const shownChart = useSubstitutedChart(chart, practice.subs, playing, currentChorus)
-  useChorusEffects(currentChorus, playing)
 
   /**
    * Arrange the song for the full band (the melody too, at the Mixer's Melody volume) and start judging; from
@@ -146,6 +151,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
       const { arrangement, notes } = arrangeMelody(nextChart, nextStyle, nextPattern, nextTranspose,
         nextChoruses, nextPractice)
       const { midi, timeline } = arrangement
+      setMelodyNotes(notes)
       if (fromSeconds > 0) resume(notes, arrangement, nextSettings, fromSeconds * BASE_BPM / 60)
       else {
         begin(notes, arrangement, nextSettings)
@@ -168,6 +174,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
     forgetPause()
   }, () => STYLES.map(warmUpMidi))
   const mixer = useMixer(playerRef, readiness, lesson?.mute)
+  const mixerProps = mixer(getStyle(styleId).comp.program)
   // The lesson's target: the whole piece judged, right enough, fast enough
   const count = readingCount(reading)
   const reachedGoal = useLessonGoal(lesson, {
@@ -266,8 +273,18 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
   const heldKey = chart ? (chart.key + shownTranspose + 12) % 12 : 0
   const positionLabel = !chart ? 'Choose a lead sheet' :
     playing && timeline && beat < timeline.countIn ? 'Count-in' :
-      position ? `Bar\u00a0${position.measure + 1}\u00a0of\u00a0${chart.bars.length}${readingTally(reading)}` : chart.title
+      position ? `${barReadout(position.measure, chart.bars.length)}${readingTally(reading)}` : chart.title
   const patterns = patternsForStyle(styleId).length ? patternsForStyle(styleId) : PIANO_PATTERNS
+
+  // The falling notes, instead of the sheet, when every note to play is known; before Play they
+  // show the arrangement about to play
+  const fallingWanted = useDisplay().fallingNotes && !!chart
+  // Opened from the Games menu: its game reader on
+  useEffect(() => readerFromAddress(window.location.search), [])
+  const preview = useMemo(() => (fallingWanted && chart && !timeline ? arrangeMelody(chart, styleId, patternId, transpose, choruses, practice) : null),
+    [fallingWanted, chart, timeline, styleId, patternId, transpose, choruses, practice])
+  const falling = useFallingReader(settings, timeline ? melodyNotes : preview?.notes ?? [], timeline ?? preview?.arrangement.timeline ?? null,
+    patternId, style.swing, playerRef)
 
   // The builder edits the exercise on the stand (its settings), and the preset it comes from: kept
   // while the settings change (the stand then shows the builder's draft)
@@ -292,7 +309,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
       <header className="topbar">
         <Wordmark>{words.title}</Wordmark>
         <span className="topbar-spacer" />
-        <DisplayMenu autoScroll />
+        <DisplayMenu autoScroll falling={{ unavailable: falling.unavailable ?? undefined }} />
         <MidiButton keyboard={keyboard} />
         <SongsToggle source={source} text={words.items} />
       </header>
@@ -306,7 +323,10 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
             <button className="button button-primary" onClick={chooseRandomSong}
               disabled={!leadSheets.length}>Choose random {words.item}</button>
           </div>}
-          {tune && <ReadingSheet chart={shownChart!} style={style} transpose={shownTranspose} position={position} beat={beat}
+          {tune && falling.on && <FallingView notes={falling.notes} beat={falling.beat} bars={falling.bars} playing={playing}
+            held={keyboard.held} anyOctave={settings.anyOctave} keyListenerRef={keyListenerRef} />}
+          {falling.on && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} />}
+          {tune && !falling.on && <ReadingSheet chart={shownChart!} style={style} transpose={shownTranspose} position={position} beat={beat}
             playing={playing} loopPicking={loopPicking} loop={practice.loop} feedback={feedback} chordFeedback={chordFeedback} reading={reading}
             bpm={liveBpm} hint={readingHint(reading.checking, 'the melody', leftHandStage(settings))} />}
           {reachedGoal && <LessonDone />}
@@ -319,7 +339,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
         onToggle={() => playing ? pauseBand() : void startPlayback(chart, styleId, patternId, transpose, choruses, practice, settings, pausedAt ?? 0)}
         paused={pausedAt !== null} onRestart={() => void startPlayback(chart)}
         position={positionLabel} styleId={styleId}
-        onStyle={(id) => changeArrangement(id, defaultPatternForStyle(id), transpose)}
+        onStyle={(id) => { band.styleTempo(id, playing || pausedAt !== null); changeArrangement(id, defaultPatternForStyle(id), transpose) }}
         pianoPatternId={patternId} pianoPatterns={patterns}
         onPianoPattern={(id) => changeArrangement(styleId, id, transpose)}
         keyPc={keyPc} onKey={(pc) => chooseKey(pc)}
@@ -332,7 +352,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
           onChange={changePractice}
           onPickLoop={loopPicking.start} />
         <Substitutions practice={practice} onChange={changePractice} />
-        <Mixer {...mixer(style.comp.program)} parts={MELODY_PARTS} />
+        <Mixer {...mixerProps} parts={MELODY_PARTS} />
       </Transport>}
       {kind === 'lead-sheets' && <ImportDialog open={source.importOpen} onClose={() => source.setImportOpen(false)}
         sources={LEAD_SOURCES} onImported={(added) => source.imported(added, readable(kind))} />}

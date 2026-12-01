@@ -101,8 +101,8 @@ export function TheoryCardView({ card, view }: { card: TheoryCard; view: Picture
         <ListenButton abc={progressionAbc(card.progression.chords, view.transpose)} transpose={0} what={`the chords of ${card.title}`} />
       </>}
       {card.abc && <>
-        <Staff abc={card.abc} label={`${card.title}, written on a staff`} view={view} />
-        <ListenButton abc={card.abc} transpose={view.transpose} what={`the staff of ${card.title}`} />
+        <Staff abc={card.abc} label={`${card.title}, written on a staff`} view={card.inKey ? { ...view, transpose: 0, roman: false } : view} />
+        <ListenButton abc={card.abc} transpose={card.inKey ? 0 : view.transpose} what={`the staff of ${card.title}`} />
       </>}
     </article>
   )

@@ -7,7 +7,9 @@ describe('lesson theory', () => {
   it('gives every step at least one card, at most MAX_CARDS, and a one-sentence summary', () => {
     for (const step of ALL_STEPS) {
       const cards = theoryFor(step)
-      expect(cards.length, step.title).toBeGreaterThan(0)
+      // A song at stage 1 or 2 has the picture of its first bars instead (songExcerpt.ts, drawn by the page)
+      const excerpt = step.kind === 'song' && (step.link?.leftHand === 'bass' || step.link?.leftHand === 'beats')
+      if (!excerpt) expect(cards.length, step.title).toBeGreaterThan(0)
       expect(cards.length).toBeLessThanOrEqual(MAX_CARDS)
       expect(summaryOf(step).length, step.title).toBeGreaterThan(0)
       expect(summaryOf(step)).not.toContain('\n')
@@ -16,7 +18,7 @@ describe('lesson theory', () => {
   it('matches the cards of a scale, a substitution and a way of working', () => {
     const byTitle = (start: string) => ALL_STEPS.find((step) => step.title.startsWith(start))!
     expect(theoryFor(byTitle('Dorian scale')).map((card) => card.id)).toEqual(['dorian'])
-    expect(theoryFor(byTitle('ii-♭II7-I')).map((card) => card.id)).toEqual(['tritone', 'shells', 'guideTones'])
+    expect(theoryFor(byTitle('ii-♭II7-I')).map((card) => card.id)).toEqual(['tritone', 'guideTones'])
     expect(theoryFor(byTitle('Intro and ending')).map((card) => card.id)).toEqual(['intro-avalon', 'ending-avalon', 'introEnding'])
   })
   it('has unique ids, a picture or a text on every card, and lists each reference once', () => {

@@ -8,7 +8,7 @@ import { CLICK_CHANNEL, clickTrack } from './click'
 import { generateComp, pedalChanges } from './comp'
 import { generatePianoPattern, PIANO_PATTERNS, usesWalkingBass } from './pianoPatterns'
 import type { PianoPattern } from './pianoPatterns'
-import { PPQ, type NoteEvent } from './events'
+import { PPQ, toTicks, type NoteEvent } from './events'
 import { DRUM_CHANNEL, generateDrums } from './drums'
 import { writeMidi, type TrackSpec } from './midiWriter'
 import { buildTimeline, type PracticeOptions, type Timeline } from './timeline'
@@ -40,6 +40,9 @@ export function attackBeats(events: readonly NoteEvent[]): number[] {
   return beats.filter((beat, index) => index === 0 || beat - beats[index - 1] > 0.1)
 }
 
+// Ticks of humanizing a note may move it before its bar's start: a bar is counted from a little earlier
+const BAR_EDGE = PPQ / 16
+
 /** Use the chosen pattern as bass where appropriate and avoid doubling low figures. */
 export function bassEventsForStyle(
   timeline: Timeline, style: StyleDefinition, compound: StyleDefinition,
@@ -49,11 +52,16 @@ export function bassEventsForStyle(
     return patternEvents!.filter((event) => event.channel === CHANNELS.bass)
   }
   if (!pattern && style.id === 'swing') {
-    // Swing chord comping walks with the scored walking bass figure.
+    // Swing chord comping walks with the scored walking bass figure; bars in a compound meter
+    // (6/8, 9/8, 12/8) play the compound bass instead, whose eighths stay straight (a walking
+    // line's swung approach notes would fall between them)
     const walking = PIANO_PATTERNS.find((candidate) => candidate.id === 'walking_bass')
     if (!walking) throw new Error('Swing walking bass pattern is missing')
-    return generatePianoPattern(timeline, walking, style.swing)
-      .filter((event) => event.channel === CHANNELS.bass)
+    const compoundBar = (tick: number) => timeline.bars.some((bar) => bar.compound && tick >= toTicks(bar.start) - BAR_EDGE && tick < toTicks(bar.start + bar.beats) - BAR_EDGE)
+    const walked = generatePianoPattern(timeline, walking, style.swing)
+      .filter((event) => event.channel === CHANNELS.bass && !compoundBar(event.tick))
+    const compoundSlots = timeline.slots.filter((slot) => slot.compound)
+    return compoundSlots.length ? [...walked, ...generateBass(compoundSlots, compound.bass, style.swing)].sort((a, b) => a.tick - b.tick) : walked
   }
   if (pattern && (style.id === 'blues' || style.id === 'straight pop/rock')) return []
   // Under a Jazz Waltz piano pattern (chords on 2 and 3) the bass holds each chord's root
@@ -61,7 +69,10 @@ export function bassEventsForStyle(
   return generateBass(timeline.slots, style.bass, style.swing, compound.bass)
 }
 
-/** Render a chart into separate bass, comp and drum MIDI tracks, plus its melody when it has one. */
+/**
+ * Render a chart into separate bass, comp and drum MIDI tracks, plus its melody when it has one
+ * (unless `parts.melody` is false: the chord screens, where the player plays over the chords).
+ */
 export function arrange(
   chart: Chart,
   style: StyleDefinition,
@@ -69,7 +80,7 @@ export function arrange(
   choruses: number,
   practice: PracticeOptions = {},
   patternId: string | null = null,
-  parts: { comp?: boolean; bassPatternId?: BassPatternId } = {},
+  parts: { comp?: boolean; bassPatternId?: BassPatternId; melody?: boolean } = {},
 ): Arrangement {
   const timeline = buildTimeline(chart, transpose, choruses, practice)
   const { swing } = style
@@ -111,7 +122,7 @@ export function arrange(
       reverb: 12,
       events: generateDrums(timeline.bars, style.drums, swing, timeline.clicks, compound.drums),
     },
-    ...(chart.melody?.notes.length ? [{
+    ...(chart.melody?.notes.length && parts.melody !== false ? [{
       name: 'Melody',
       channel: CHANNELS.melody,
       program: melodyProgram(chart.melody),

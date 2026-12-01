@@ -87,3 +87,12 @@ describe('exercise builder', () => {
     for (const item of checked) expect(playable(item), specText(item)).toBeNull()
   })
 })
+
+it('twelve keys moving in minor 3rds or whole steps are all twelve', async () => {
+  const { rootsOf, FAMILY_DEFAULTS } = await import('../src/exercises/builder/exerciseBuilder')
+  for (const move of ['minorThirdUp', 'wholeUp', 'fourthUp'] as const) {
+    const roots = rootsOf({ ...FAMILY_DEFAULTS.arpeggio, move, keys: 12, key: 0 })
+    expect(new Set(roots).size, move).toBe(12)
+  }
+  expect(rootsOf({ ...FAMILY_DEFAULTS.arpeggio, move: 'minorThirdUp', keys: 12, key: 0 }).slice(0, 5)).toEqual([0, 3, 6, 9, 1])
+})

@@ -17,6 +17,8 @@ describe('app routes', () => {
   it('goes back to the Lessons tab from a screen a lesson step opened', () => {
     expect(backRoute(ROUTES.leadSheetSightreading, '?song=Avalon&bpm=70&from=lessons')).toBe(ROUTES.lessons)
     expect(backRoute(ROUTES.leadSheetSightreading, '?song=Avalon')).toBe(ROUTES.sightreading)
+    expect(backRoute(ROUTES.chordSightreading, '?reader=runner')).toBe(ROUTES.games)
+    expect(backRoute(ROUTES.invaders, '?from=games')).toBe(ROUTES.games)
     expect(backRoute(ROUTES.lessons, '?from=lessons')).toBe(ROUTES.home)
   })
   it('leads a lesson step\'s screen back to the step\'s page, and the page to the Lessons tab', () => {
@@ -24,4 +26,12 @@ describe('app routes', () => {
     expect(lessonStepPath('sub1-avalon3')).toBe('/lessons/step?id=sub1-avalon3')
     expect(backRoute(ROUTES.lessonStep, '?id=w1-hands1')).toBe(ROUTES.lessons)
   })
+})
+
+it('screens have tab titles, and unknown addresses are known as such', async () => {
+  const { screenTitle, isKnownRoute, ROUTES: R } = await import('../src/router')
+  expect(screenTitle(R.survival)).toBe('Survival · Piano Practice Companion')
+  expect(screenTitle(R.home)).toBe('Piano Practice Companion')
+  expect(isKnownRoute('/nonexistent-page')).toBe(false)
+  expect(isKnownRoute(R.chordSightreading)).toBe(true)
 })

@@ -8,6 +8,7 @@ import { loadPracticeLog, PRACTICE_AREAS, type PracticeArea, type PracticeLog } 
 import { accuracy, hardestProgression, lastWeek, minutesByArea, streaks, totalHours, weakestChords } from './library/practiceStats'
 import { loadJson } from './library/storage'
 import { Icon } from './ui/Icon'
+import { useGame } from './game/gameState'
 
 const AREA_NAMES: Record<PracticeArea, string> = { play: 'Play along', sightreading: 'Sightreading', ear: 'Ear training', improvisation: 'Improvisation', lessons: 'Lessons' }
 // What the exercises remember (Chord Sightreading, Name the progression)
@@ -40,7 +41,9 @@ export function PracticeStats() {
   // Read once when the home screen opens
   const [log] = useState(loadPracticeLog)
   const [today] = useState(() => new Date())
-  const { current, best } = streaks(log, today)
+  const game = useGame()
+  // Days kept by streak freezes count; the card hides with the game's streak turned off
+  const { current, best } = streaks(log, today, new Set(game.frozen))
   const week = lastWeek(log, today)
   const weekMinutes = week.reduce((sum, day) => sum + day.minutes, 0)
   const tallest = Math.max(10, ...week.map((day) => day.minutes))
@@ -55,11 +58,11 @@ export function PracticeStats() {
       <h2 id="stats-title">Your statistics</h2>
       {empty && <p className="stat-empty">Play, read or train your ear for a minute: your statistics start here.</p>}
       <div className="stats-grid">
-        <div className="stat stat-streak">
+        {game.settings.streak && <div className="stat stat-streak">
           <span className="stat-label"><Icon name="flame" />Days in a row</span>
           <strong className="stat-value">{current}</strong>
           <span className="stat-note">best {best} · {totalHours(log)} hours in all</span>
-        </div>
+        </div>}
         <div className="stat stat-week">
           <span className="stat-label"><Icon name="clock" />This week</span>
           <strong className="stat-value">{weekMinutes} min</strong>

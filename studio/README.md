@@ -53,17 +53,8 @@ day and area (play along, sightreading, ear training, improvisation).
 `usePracticeClock` (in `Root.tsx`) counts PRACTICE_TICK seconds at a time while
 a practice screen is in view and in use: clicks and keys are seen there, MIDI
 notes (`useMidiKeyboard`) and the band playing (`usePlayer`) call
-`markActivity`. Answers are counted by `countAnswer` (Name the progression,
-Melodic Dictation) or through the effects (`judged`), and written every tick.
-
-**Effects while playing** (`src/ui/effects.ts`, drawn by `src/ui/Effects.tsx`
-in `Root.tsx`): the judging screens (Chord Sightreading, `useMelodyJudging` for
-the melody screens) call `judged(area, judgement)` for each chord or note:
-right ones "perfect" within PERFECT_WITHIN of a beat (`judgementOf`), wrong or
-missed ones "miss" when they are settled. `useChorusEffects(chorus, playing)`
-ends a chorus (a burst when `earnsBurst`: 90% right of 6 answers or more);
-`celebrate()` bursts for a lesson unit finished. The setting is
-`eartraining:effects` (`data-effects` on the root).
+`markActivity`. Answers are counted by `countAnswer` (Name the progression, Melodic Dictation,
+and each chord or note judged on the reading screens), and written every tick.
 
 The back button and a screen's title go up one level (`parentRoute` in
 `src/router.ts`): a screen to its area's menu, an area's menu to the main menu.
@@ -196,7 +187,7 @@ How it is drawn and played:
 | chords | above the staff, in the Display menu's notation (C−7 or Cm7, Roman numerals) | `chordText` |
 | playing | the bar being played gets the yellow highlighter and the note being played is coloured; the sheet scrolls like a chart (auto-scroller in the Display menu) | `src/ui/LeadSheet.tsx`, `src/ui/useAutoScroll.ts` |
 | loops | Practice > Choose bars: click a bar (or its chords) on the staff | `src/ui/LeadSheet.tsx` |
-| sound | channel 3, panned slightly right, with the style's swing (eighth-note "ands" move later; a beat written in sixteenths stays straight, so its sixteenths stay even); its own strip in the Mixer. The band's grooves follow the same rule (a Pattern Creator groove with sixteenths) | `src/engine/melody.ts` (`straightBeats`), `src/engine/events.ts` (`swingPlacer`), `src/engine/arrange.ts` |
+| sound | channel 3, panned slightly right, with the style's swing (eighth-note "ands" move later, counted from each bar's start as the band's are, so a pickup of half a beat does not shift the bars after it; a beat written in sixteenths stays straight, so its sixteenths stay even; compound bars, 6/8, 9/8 and 12/8, stay straight, as the band plays them, and a sheet all in compound bars shows no swing marking); its own strip in the Mixer. The band's grooves follow the same rule (a Pattern Creator groove with sixteenths) | `src/engine/melody.ts` (`straightBeats`), `src/engine/events.ts` (`swingPlacer`), `src/engine/arrange.ts` |
 
 Charts with a melody are imported as MusicXML (**Import > MusicXML**,
 `src/formats/musicxml.ts`) or as a PPC .json export. From a MusicXML file:
@@ -282,6 +273,11 @@ the count-in and the ride stay crisp. The swing ride is accented on 2 and 4
 groups of 2, 3 or 4 beats, each accented on its second beat (`DrumPart.fit`,
 `SWING_FIT` in `src/styles/index.ts`): 3/4 is 1 2 3 with the accent on 2, 5/4 is 3 + 2,
 6/4 is 3 + 3, 7/4 is 4 + 3; 6/8, 9/8 and 12/8 keep their own patterns (`src/styles/compound.ts`).
+The chord and bass patterns follow the same groups when a chord lasts longer than 4 beats
+(`longGroups` in `src/engine/meter.ts`): the one-bar pattern starts again on each group, so a
+6/4 Ballad bar plays the root on beats 1 and 4. The swing walking bass walks only in simple
+bars; compound bars play the compound bass, whose eighths stay straight (`bassEventsForStyle`
+in `src/engine/arrange.ts`).
 
 **Practice > Wait for me** (`src/exercises/waitMode.ts`, the sightreading screens): the
 band stops at each note or chord due until it is played on the MIDI keyboard. The player
@@ -492,9 +488,9 @@ in it; it is rebuilt with the project's scripts ([the data](../docs/DATA.md)).
 ## Code map
 
 Windows and macOS ignore letter case in file names. Where a component and a
-module of the same folder differ only in case (`ui/Effects.tsx` and
-`ui/effects.ts`), the component is imported with its extension
-(`'./ui/Effects.tsx'`); otherwise the build on Windows opens the `.ts` file.
+module of the same folder differ only in case (say `ui/Tone.tsx` and
+`ui/tone.ts`), the component is imported with its extension
+(`'./ui/Tone.tsx'`); otherwise the build on Windows opens the `.ts` file.
 `tests/fileCasing.test.ts` checks it.
 
 | Folder | Holds |
@@ -508,6 +504,7 @@ module of the same folder differ only in case (`ui/Effects.tsx` and
 | `src/ui/` | screens and controls: chart, lead sheet (`LeadSheet.tsx`, measured by `engraving.ts`, notes written on it by `useStaffInput.ts`), transport, mixer, menus, editor, Pattern Creator, loop picking (`useLoopPicking.ts`), keyboard shortcuts (`useWindowKeys.ts`), check-box filters (`CheckFilter.tsx`: Progressions, Playlists, Licks) |
 | `src/exercises/` | Name the progression, Melodic Dictation (`MelodicDictation.tsx`, `melodicDictation.ts`), Chord Sightreading, Lead Sheet and Exercises Sightreading (`MelodySightreading.tsx`, `melodyReading.ts`: `arrangeMelody`), Lick Sightreading (`LickSightreading.tsx`, `lickReading.ts`), Free Improvisation (`FreeImprovisation.tsx`, `improvisation.ts`, `toneColors.ts`). Shared by the exercises: the key menu, Tonic and Cadence, status messages, MIDI notes held, source buttons and random song picker (`ExerciseControls.tsx`); by the sightreaders: where the music comes from, with the song list, Import and the catalog (`useSongSource.ts`, laid out by `SongWorkspace.tsx`), the band's settings (`useBand.ts`), the hand-over of endless lines (`useEndlessLine.ts`); by the melody screens: judging (`useMelodyJudging.ts`) and the Scoring button, sheet and score line (`ReadingControls.tsx`) |
 | `src/lessons/` | The Lessons tab: its 46-week program, each step's page (what to do, why, the theory with staves and progressions, references), the links that open a screen set up for a step, the targets that tick a step, progress kept on the device, the lesson songs' scale maps |
+| `src/game/` | the game ([docs/GAME.md](../docs/GAME.md)): what it keeps (`gameState.ts`), the checks after practice (`gameCheck.ts`), missions (`missions.ts`), the streak and its freezes (`streak.ts`), achievements (`achievements.ts`), the shop and the room (`shop.ts`, `roomLayout.ts`), pixel art (`pixels.ts` the palette and sprites, `PixelArt.tsx`, `badgeArt.ts`, `roomArt.ts`, `uiArt.ts`), its look (`game.css`) and screens (`GameHome.tsx`, `GameToasts.tsx`, `StudioRoom.tsx`, `AchievementsPage.tsx`); the falling notes (`falling/`: `fallingNotes.ts` what falls and the grades, `FallingView.tsx` the canvas, `useFallingReader.ts` for a sightreader), Interval & Chord Invaders (`invaders/`: `invaders.ts` the rules, `InvadersGame.tsx` the screen, `invadersArt.ts`), the Runner (`runner/`: `RunnerView.tsx`, `runnerArt.ts`), Survival (`survival/`: `survival.ts` the rules, `SurvivalGame.tsx` the screen, `survivalArt.ts`), the sound effects (`sounds.ts`) and the readers' Sync (`GameSync.tsx`) |
 | `scripts/` | builds the shipped lead sheets (`leadSheetCatalog.ts`, `pnpm run leadsheets`) and the licks (`lickCatalog.ts`, `lickExercises.ts` the vocabulary, `lickMining.ts`, `lickCuration.ts`, `pnpm run licks`; the chart helpers are in `src/exercises/builder/`) |
 | `tests/` | the app's unit tests (`pnpm test`) |
 | `e2e/` | the browser tests (Playwright, `pnpm run test:e2e`): every screen at three sizes, settings that must not restart the song, endless lines, Melodic Dictation, Export |
@@ -521,6 +518,7 @@ module of the same folder differ only in case (`ui/Effects.tsx` and
 - The GeneralUser GS sound bank: its own terms, in
   `public/soundfonts/GeneralUser-GS-LICENSE.txt`.
 - The Petaluma fonts: SIL Open Font License, `src/assets/fonts/Petaluma-OFL.txt`.
+- The Press Start 2P font (the game's titles and counters): SIL Open Font License, `src/assets/fonts/PressStart2P-OFL.txt`.
 - The song catalog in `public/catalog/` and `public/exercises/`: CC BY 4.0
   ([data license](../data/LICENSE.md)).
 - The licks and exercises: `public/licks/licks.json` CC BY 4.0 ([docs/LICKS.md](../docs/LICKS.md)).

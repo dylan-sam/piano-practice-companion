@@ -18,12 +18,14 @@ import type { Tune } from '../music/songs'
 import { getStyle, STYLES } from '../styles'
 import { Wordmark } from '../ui/AppLink'
 import { DisplayMenu } from '../ui/DisplayMenu'
+import { FallingView } from '../game/falling/FallingView'
+import { useFallingReader } from '../game/falling/useFallingReader'
+import { GameSync } from '../game/GameSync'
 import { ImportDialog } from '../ui/ImportDialog'
 import { Mixer } from '../ui/Mixer'
 import { Practice } from '../ui/Practice'
 import { Substitutions } from '../ui/Substitutions'
 import { useSubstitutedChart } from '../ui/useSubstitutedChart'
-import { useChorusEffects } from '../ui/effects'
 import { Transport } from '../ui/Transport'
 import { CheckFilter } from '../ui/CheckFilter'
 import { useLoopPicking } from '../ui/useLoopPicking'
@@ -31,7 +33,7 @@ import { ExerciseStatus, HeldNotes, KeyChoiceControl, RandomSongPicker } from '.
 import { isOneChordLick, lickChord, lickShape, withLick, type LickShape } from './lickReading'
 import { transposeFor, type KeyChoice } from './nameProgression'
 import { MidiButton, ReadingPopover, ReadingSheet } from './ReadingControls'
-import { readingCount, readingHint, readingTally } from './readingText'
+import { readingCount, readingHint, readingTally, barReadout } from './readingText'
 import { findByTitle, useLessonLink } from '../lessons/lessonLink'
 import { useLessonOverride } from '../lessons/useLessonOverride'
 import { useLessonGoal } from '../lessons/useLessonGoal'
@@ -117,7 +119,9 @@ export function LickSightreading() {
   const band = useBand<string | null>(defaultPatternForStyle, BPM_RANGE)
   const { styleId, patternId, keyChoice, setKeyChoice, transpose, setTranspose, bpm, setBpm, choruses, setChoruses, practice, setPractice } = band
 
-  const { keyboard, feedback, chordFeedback, settleThrough, begin, resume, clear, ...reading } = useMelodyJudging(playerRef)
+  const { keyboard, feedback, chordFeedback, settleThrough, begin, resume, clear, keyListenerRef, ...reading } = useMelodyJudging(playerRef)
+  // The arrangement playing, for the falling notes
+  const [playingNotes, setPlayingNotes] = useState<MelodyOccurrence[]>([])
   const source = useSongSource({
     playing, onError: setError, onLeave: clearStand,
     // A song comes with its style, tempo and key
@@ -161,12 +165,13 @@ export function LickSightreading() {
   const chart = useMemo(() => (chords ? withShape(chords, settings, leadIn) : null), [chords, withShape, settings, leadIn])
 
   const style = getStyle(styleId)
+  // The falling notes, instead of the sheet (from Play on: the line is written as it goes)
+  const falling = useFallingReader(settings, playingNotes, timeline, patternId, style.swing, playerRef)
   const position = timeline ? barAtBeat(timeline, beat) : null
   const currentChorus = position?.chorus ?? 0
   const shownTranspose = playing ? chorusKeyOffset(practice, currentChorus, transpose) : transpose
   const liveBpm = rampedBpm(bpm, practice, Math.min(currentChorus, choruses - 1), BPM_RANGE)
   const shownChart = useSubstitutedChart(chart, practice.subs, playing, currentChorus)
-  useChorusEffects(currentChorus, playing)
   const liveBpmRef = useRef(liveBpm)
   useEffect(() => { liveBpmRef.current = liveBpm }, [liveBpm])
 
@@ -185,6 +190,7 @@ export function LickSightreading() {
     }
     endless.started(prepared.arrangement.timeline.totalBeats, prepared.countIn ?? true)
     setTimeline(prepared.arrangement.timeline)
+    setPlayingNotes(prepared.notes)
     // The next chunk of an infinite line waits on the second synthesizer (no gap at the hand-over)
     if (fromSeconds > 0) await player.play(prepared.arrangement.midi, fromSeconds)
     else await endless.play(prepared)
@@ -246,6 +252,7 @@ export function LickSightreading() {
     if (endless.missed()) void switchToNext()
   }, () => STYLES.map(warmUpMidi))
   const mixer = useMixer(playerRef, readiness, lesson?.mute)
+  const mixerProps = mixer(getStyle(styleId).comp.program)
   // The lesson's target: a whole song judged, or enough of an infinite line, right enough and fast enough
   const count = readingCount(reading)
   const complete = mode === 'infinite' ? count.judged >= INFINITE_GOAL_NOTES : count.total > 0 && count.judged >= count.total
@@ -420,7 +427,7 @@ export function LickSightreading() {
   const heldKey = chart ? (chart.key + shownTranspose + 12) % 12 : 0
   const positionLabel = !chart ? 'Choose a song or start an infinite line' :
     playing && timeline && beat < timeline.countIn ? 'Count-in' :
-      position ? `Bar\u00a0${position.measure + 1}\u00a0of\u00a0${chart.bars.length}${readingTally(reading)}` : chart.title
+      position ? `${barReadout(position.measure, chart.bars.length)}${readingTally(reading)}` : chart.title
   const patterns = patternsForStyle(styleId).length ? patternsForStyle(styleId) : PIANO_PATTERNS
 
   return (
@@ -428,7 +435,7 @@ export function LickSightreading() {
       <header className="topbar">
         <Wordmark>Lick Sightreading</Wordmark>
         <span className="topbar-spacer" />
-        <DisplayMenu autoScroll />
+        <DisplayMenu autoScroll falling={{ unavailable: falling.unavailable ?? undefined }} />
         <MidiButton keyboard={keyboard} />
         <SongsToggle source={source} />
       </header>
@@ -464,7 +471,10 @@ export function LickSightreading() {
             </p>}
           </div>
           {reachedGoal && <LessonDone />}
-          {shownChart && <ReadingSheet chart={shownChart} style={style} transpose={shownTranspose} position={position} beat={beat}
+          {shownChart && falling.on && <FallingView notes={falling.notes} beat={falling.beat} bars={falling.bars} playing={playing}
+            held={keyboard.held} anyOctave={settings.anyOctave} keyListenerRef={keyListenerRef} />}
+          {falling.on && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} />}
+          {shownChart && !falling.on && <ReadingSheet chart={shownChart} style={style} transpose={shownTranspose} position={position} beat={beat}
             playing={playing} loopPicking={loopPicking} loop={practice.loop} feedback={feedback} chordFeedback={chordFeedback} reading={reading}
             bpm={liveBpm} hint={readingHint(reading.checking, 'the lick over each chord', leftHandStage(settings))} />}
           {!chart && mode === 'pick' && <p className="sight-hint">Choose a chord chart (search the ChoCo catalog, or your own imported iReal Pro charts) and a lick: the lick is written over every chord of the chart.</p>}
@@ -477,7 +487,7 @@ export function LickSightreading() {
           : mode === 'infinite' ? void startInfinite() : void startPlayback(chart)}
         paused={pausedAt !== null} onRestart={() => mode === 'infinite' ? void startInfinite() : void startPlayback(chart)}
         position={positionLabel} styleId={styleId}
-        onStyle={(id) => changeArrangement(id, defaultPatternForStyle(id), transpose)}
+        onStyle={(id) => { band.styleTempo(id, playing || pausedAt !== null); changeArrangement(id, defaultPatternForStyle(id), transpose) }}
         pianoPatternId={patternId} pianoPatterns={patterns}
         onPianoPattern={(id) => changeArrangement(styleId, id, transpose)}
         keyPc={keyPc} onKey={(pc) => chooseKey(pc)}
@@ -491,7 +501,7 @@ export function LickSightreading() {
           onChange={changePractice}
           onPickLoop={loopPicking.start} />
         {mode !== 'infinite' && <Substitutions practice={practice} onChange={changePractice} />}
-        <Mixer {...mixer(style.comp.program)} parts={MELODY_PARTS} />
+        <Mixer {...mixerProps} parts={MELODY_PARTS} />
       </Transport>}
       <ImportDialog open={source.importOpen} onClose={() => source.setImportOpen(false)} sources={CHORD_SOURCES}
         onImported={(added) => source.imported(added)} />

@@ -1,6 +1,6 @@
 // Windows and macOS file names ignore letter case: where two files of a folder differ only in
-// case (effects.ts and Effects.tsx), an import of './Effects' without an extension opens
-// effects.ts there (TypeScript tries .ts before .tsx), while it works on Linux. Such imports must
+// case (say tone.ts and Tone.tsx), an import of './Tone' without an extension opens
+// tone.ts there (TypeScript tries .ts before .tsx), while it works on Linux. Such imports must
 // name the file with its extension.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'

@@ -14,20 +14,24 @@ export const daySeconds = (log: PracticeLog, key: string): number =>
   Object.values(log[key]?.seconds ?? {}).reduce((sum, n) => sum + (n ?? 0), 0)
 
 /** The day `back` days before `today` (local dates). */
-const dayBefore = (today: Date, back: number) => dayKey(new Date(today.getTime() - back * DAY_MS))
+export const dayBefore = (today: Date, back: number) => dayKey(new Date(today.getTime() - back * DAY_MS))
+
+/** Whether a day of the log counts in the streak: practised a minute, or kept by a streak freeze. */
+export const keptDay = (log: PracticeLog, key: string, frozen: ReadonlySet<string> = new Set()): boolean =>
+  daySeconds(log, key) >= PRACTISED_SECONDS || frozen.has(key)
 
 /**
  * Days in a row with practice, up to today (today not practised yet keeps yesterday's run), and
- * the longest run in the log.
+ * the longest run in the log. Days kept by a streak freeze (`frozen`, game/streak.ts) count too.
  */
-export function streaks(log: PracticeLog, today = new Date()): { current: number; best: number } {
-  const practised = (key: string) => daySeconds(log, key) >= PRACTISED_SECONDS
+export function streaks(log: PracticeLog, today = new Date(), frozen: ReadonlySet<string> = new Set()): { current: number; best: number } {
+  const practised = (key: string) => keptDay(log, key, frozen)
   let current = 0
   for (let back = practised(dayKey(today)) ? 0 : 1; practised(dayBefore(today, back)); back++) current++
   let best = 0
   let run = 0
   let previous: number | null = null
-  for (const key of Object.keys(log).filter(practised).sort()) {
+  for (const key of [...new Set([...Object.keys(log), ...frozen])].filter(practised).sort()) {
     const time = new Date(`${key}T12:00:00`).getTime()
     run = previous !== null && Math.round((time - previous) / DAY_MS) === 1 ? run + 1 : 1
     best = Math.max(best, run)

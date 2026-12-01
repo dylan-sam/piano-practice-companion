@@ -3,6 +3,7 @@
 // you play, coloured by how it sits on the chord (improvisation.ts, toneColors.ts); the page is
 // wiped at each new chorus.
 
+import { barReadout } from './readingText'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Player } from '../audio/player'
 import { BAND_PARTS, useMixer } from '../audio/useMixer'
@@ -336,7 +337,7 @@ export function FreeImprovisation() {
   const keyPc = chords ? (chords.key + transpose + 12) % 12 : 0
   const positionLabel = !chords ? 'Choose a song or start an infinite line' :
     playing && timeline && beat < timeline.countIn ? 'Count-in' :
-      position ? `Bar ${position.measure + 1} of ${chords.bars.length}` : chords.title
+      position ? barReadout(position.measure, chords.bars.length) : chords.title
   const patterns = patternsForStyle(styleId).length ? patternsForStyle(styleId) : PIANO_PATTERNS
 
   return (
@@ -380,7 +381,7 @@ export function FreeImprovisation() {
           : mode === 'infinite' ? void startInfinite() : void startPlayback(chords)}
         paused={pausedAt !== null} onRestart={() => mode === 'infinite' ? void startInfinite() : void startPlayback(chords)}
         position={positionLabel} styleId={styleId}
-        onStyle={(id) => changeArrangement(id, defaultPatternForStyle(id), transpose)}
+        onStyle={(id) => { band.styleTempo(id, playing || pausedAt !== null); changeArrangement(id, defaultPatternForStyle(id), transpose) }}
         pianoPatternId={patternId} pianoPatterns={patterns}
         onPianoPattern={(id) => changeArrangement(styleId, id, transpose)}
         keyPc={keyPc} onKey={(pc) => chooseKey(pc)}

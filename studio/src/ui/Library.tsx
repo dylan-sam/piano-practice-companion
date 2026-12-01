@@ -28,11 +28,22 @@ interface LibraryProps {
 
 const CHOCO_COUNT = '28,000+' // songs of the ChoCo catalog (28,823 in its last build)
 const LIMIT = 250 // long playlists are filtered by search rather than scrolled
-// Fold a text for search: lower case, no accents
+/**
+ * What to say when the ChoCo catalog fails: the server not answering (a page instead of data, or
+ * no connection) in plain words, any other error as it is.
+ */
+function catalogMessage(error: unknown): string {
+  if (error instanceof SyntaxError || error instanceof TypeError) {
+    return 'The ChoCo catalog could not be reached: open the app with start.bat, which runs its server. The playlists above work without it.'
+  }
+  return String(error)
+}
+// Fold a text for search: lower case, no accents, runs of spaces as one
 const fold = (s: string) =>
   s
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
     .toLowerCase()
 // Titles in alphabetical order, their numbers in number order ("Blues 2" before "Blues 10")
 const byTitle = (a: Tune, b: Tune) => a.chart.title.localeCompare(b.chart.title, undefined, { numeric: true })
@@ -112,7 +123,7 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
       await onLoadChoco?.(id)
       setScoreError('')
     } catch (error) {
-      setScoreError(String(error))
+      setScoreError(catalogMessage(error))
     }
   }
 
@@ -124,7 +135,7 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
       void searchSongs(query, progressionsChosen, matchAll, controller.signal)
         .then((groups) => { setScoreGroups(groups); setScoreError('') })
         .catch((error: unknown) => {
-          if (!controller.signal.aborted) setScoreError(String(error))
+          if (!controller.signal.aborted) setScoreError(catalogMessage(error))
         })
     }, 180)
     return () => { window.clearTimeout(timer); controller.abort() }

@@ -56,7 +56,10 @@ so you can play along.
   I-V-vi-IV...).
 - **Arrange it**: seven styles (Swing, Jazz Waltz, Bossa Nova, Latin, Ballad,
   Blues, Pop/Rock), 29 piano patterns, any key, tempo and number of choruses,
-  or your own groove made in the **Pattern Creator**.
+  or your own groove made in the **Pattern Creator**. A new style, pattern or
+  number of choruses goes on from where the band is; a new key starts the
+  song again. A style chosen before the song starts brings its own tempo;
+  once the song plays or is paused, the tempo stays as you set it.
 - **Practice**: loop bars, go round the keys, speed up each chorus; a metronome
   and a mixer, whose **Delay check** sets the Sync for Bluetooth speakers or
   headphones; pause and go on from the same place.
@@ -151,6 +154,23 @@ itself when the target is reached. Nothing is locked
 ([docs/LESSONS.md](docs/LESSONS.md)).
 
 <img src="docs/images/lesson-step.png" alt="A lesson step's page" width="640">
+
+### The game
+
+Practice earns coins: a daily gift, three daily missions (one about time, one
+about right answers, one that sends you elsewhere in the app) and bonuses for
+days in a row. The streak is forgiving: a minute of practice counts, and streak
+freezes keep it over a missed day. Thirty-five achievements mark real
+milestones, each with a pixel-art medal. Coins buy things for your own pixel-art
+studio room: a bigger room, wallpaper, floors, pianos, instruments, band members
+you can dress, furniture and pets. Three game readers: **falling notes** onto a
+keyboard in the melody sightreaders (and the lessons that open them), the
+**Runner** in Chord Sightreading (break each chord's crate in time), and
+**Interval & Chord Invaders** in Ear Training (name or play what each invader
+sounds), with Perfect and Good hits, and **Survival** in the Games menu: enemies
+from every side carrying the chord, scale run or interval that destroys them,
+chord families as weapons and cycle-of-fifths combos. Nothing costs real money, and each part
+can be hidden (Appearance, Game) ([docs/GAME.md](docs/GAME.md)).
 
 ## The data
 
@@ -441,6 +461,7 @@ studio/                  the app (React, TypeScript, Vite) and its Android and i
 - [docs/CHORD_NOTATION.md](docs/CHORD_NOTATION.md): how chords are written, read from iReal Pro cells and played.
 - [docs/EXERCISES.md](docs/EXERCISES.md): Name the progression, Melodic Dictation, the four sightreading screens and Free Improvisation in detail.
 - [docs/LESSONS.md](docs/LESSONS.md): the Lessons tab, its program, links and sources.
+- [docs/GAME.md](docs/GAME.md): coins, missions, the streak, achievements and the studio room.
 - [docs/LICKS.md](docs/LICKS.md): the licks and exercises, how they are made and mined, and their rights.
 - [docs/MOBILE.md](docs/MOBILE.md): the Android and iOS apps, building and troubleshooting.
 - [studio/README.md](studio/README.md): the app, its styles and piano patterns.
@@ -473,8 +494,10 @@ Weimar Jazz Database (ODbL 1.0) are not shipped: they are built only in the
 
 **Libraries, sound bank and fonts** keep their own licenses: abcjs (MIT), GeneralUser GS
 (`studio/public/soundfonts/GeneralUser-GS-LICENSE.txt`, free to use, also
-commercially), Petaluma (`studio/src/assets/fonts/Petaluma-OFL.txt`) and IBM
-Plex, both under the SIL Open Font License.
+commercially), Petaluma (`studio/src/assets/fonts/Petaluma-OFL.txt`), Press Start 2P
+(`studio/src/assets/fonts/PressStart2P-OFL.txt`, the game's font) and IBM
+Plex, all under the SIL Open Font License. The game's pixel art is drawn for
+this project in the Sweetie 16 palette by GrafxKid (free to use).
 
 Apple's App Store terms are generally held to be incompatible with the AGPL:
 publishing the iOS app there would need the agreement of the OpenStand

@@ -5,6 +5,7 @@ import { useSyncExternalStore, type CSSProperties } from 'react'
 import { loadJson, saveJson } from '../library/storage'
 import { parseChord } from '../music/chords'
 import { romanRoot } from '../music/roman'
+import { READER_QUERY } from '../router'
 
 export interface DisplaySettings {
   roman: boolean // chords as Roman numerals of the key in force (II-7 V7 I^7)
@@ -12,9 +13,11 @@ export interface DisplaySettings {
   repeatSign: boolean // a bar with the same chords as the bar before is drawn as a % sign
   autoScroll: boolean // a playing sheet scrolls to keep the highlighted bar mid-screen (player and sightreader)
   sheetScale: number // the size of the sheet in percent (A- / A+), one of SHEET_SCALES
+  fallingNotes: boolean // the melody sightreaders show falling notes instead of the sheet, where every note is known
+  runner: boolean // Chord Sightreading shows the Runner instead of the chart
 }
 
-export const DEFAULT_DISPLAY: DisplaySettings = { roman: false, minor: '-', repeatSign: false, autoScroll: true, sheetScale: 100 }
+export const DEFAULT_DISPLAY: DisplaySettings = { roman: false, minor: '-', repeatSign: false, autoScroll: true, sheetScale: 100, fallingNotes: false, runner: false }
 
 // The sheet sizes A- and A+ step through, in percent (idea from OpenStand #80)
 export const SHEET_SCALES = [70, 80, 90, 100, 115, 130, 150, 175]
@@ -38,6 +41,8 @@ function isDisplay(value: unknown): value is Partial<DisplaySettings> {
   return !!v && typeof v.roman === 'boolean' && (v.minor === '-' || v.minor === 'm') && typeof v.repeatSign === 'boolean'
     && (v.autoScroll === undefined || typeof v.autoScroll === 'boolean')
     && (v.sheetScale === undefined || typeof v.sheetScale === 'number')
+    && (v.fallingNotes === undefined || typeof v.fallingNotes === 'boolean')
+    && (v.runner === undefined || typeof v.runner === 'boolean')
 }
 
 // Missing settings take their default (and so does a place of the scale ideas this version does not know)
@@ -45,6 +50,16 @@ const stored = loadJson<Partial<DisplaySettings>>(STORAGE_KEY, DEFAULT_DISPLAY, 
 let current: DisplaySettings = { ...DEFAULT_DISPLAY, ...stored,
   sheetScale: SHEET_SCALES.includes(stored.sheetScale ?? 0) ? stored.sheetScale! : DEFAULT_DISPLAY.sheetScale }
 const listeners = new Set<() => void>()
+
+/**
+ * Turn a game reader on when the page was opened for it (the Games menu's ?reader=runner or
+ * ?reader=falling); it then stays on, as if chosen in the Display menu.
+ */
+export function readerFromAddress(search: string): void {
+  const reader = new URLSearchParams(search).get(READER_QUERY)
+  if (reader === 'runner' && !current.runner) setDisplay({ runner: true })
+  if (reader === 'falling' && !current.fallingNotes) setDisplay({ fallingNotes: true })
+}
 
 /** Change some display settings, save them and redraw every chart. */
 export function setDisplay(change: Partial<DisplaySettings>): void {

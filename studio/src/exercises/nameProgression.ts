@@ -137,8 +137,14 @@ export function pickQuestion(
   return { progression, question: pool[Math.floor(random() * pool.length)] }
 }
 
-/** A stable id of one question, used to avoid asking the same song twice in a round. */
-export const questionId = (progression: Progression, question: Question) => `${progression.id}:${question.track_id}`
+/**
+ * The song of a question, used to avoid asking the same song twice in a round: its title folded
+ * (case, accents, punctuation), so two versions of a song (iReal Pro and the Real Book) count once.
+ *
+ *   "Who's Sorry Now?" and "Who's Sorry Now" -> "whos sorry now"
+ */
+export const questionId = (_progression: Progression, question: Question) =>
+  question.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
 /** Share the 16-cell row between the bars, giving busier bars more room. */
 export function cellWidths(chordCounts: number[]): number[] {
@@ -160,12 +166,12 @@ export function cellWidths(chordCounts: number[]): number[] {
 }
 
 /**
- * The bar before, the hidden progression and the bar after, on one row.
- * With a smaller `maxBarsPerRow` (phones) a long line is split into two even rows.
+ * The bar before, the hidden progression and the bar after, on one row; a line longer than
+ * `maxBarsPerRow` (2 on upright phones) is split into rows as even as can be (5 bars: 2, 2, 1).
  */
 export function questionChart(question: Question, styleId: string, maxBarsPerRow = 6): Chart {
   const count = question.bars.length
-  const perRow = count > maxBarsPerRow ? Math.ceil(count / 2) : count
+  const perRow = Math.ceil(count / Math.ceil(count / maxBarsPerRow))
   const widths = count > maxBarsPerRow
     ? question.bars.map(() => 4)
     : cellWidths(question.bars.map((bar) => bar.chords.length))

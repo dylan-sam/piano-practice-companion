@@ -10,6 +10,7 @@ import type { SubstitutionId } from '../music/substitutions'
 import { chordLabel, parseChord, prettyNoteName, transposeChord } from '../music/chords'
 import { placeOf, type LessonStep } from './program'
 import { FRAMES, type Frame, type FrameBars } from './introEndings'
+import { patternAbc } from './songExcerpt'
 
 /** A progression drawn as chord boxes, each with its Roman numeral under it. */
 export interface ProgressionPicture { chords: string[]; numerals: string[] }
@@ -19,6 +20,7 @@ export interface TheoryCard {
   title: string
   text: string[] // paragraphs
   abc?: string // a staff (ABC notation, one tune), drawn by abcjs
+  inKey?: boolean // the staff is written in the page's key already, chord names or numerals included (not moved again)
   progression?: ProgressionPicture
   source?: string // the book or page it comes from
   match: (step: LessonStep) => boolean
@@ -36,11 +38,12 @@ const mentions = (...words: string[]) => (step: LessonStep) =>
 
 /**
  * The card of a song's left-hand pattern (data/left_hand_patterns.json), on the steps that play it:
- * the song at stage 3 and the step that listens to it.
+ * the song at stage 3 and the step that listens to it. Its picture is the pattern itself, over
+ * `chords` (one a bar), with the count under each note.
  */
-function pattern(id: string, title: string, text: string, abc: string): TheoryCard {
+function pattern(id: string, title: string, text: string, chords: string[]): TheoryCard {
   return {
-    id: `pattern-${id}`, title: `The left hand: ${title.charAt(0).toLowerCase()}${title.slice(1)}`, text: [text], abc, source: SISKIND,
+    id: `pattern-${id}`, title: `The left hand: ${title.charAt(0).toLowerCase()}${title.slice(1)}`, text: [text], abc: patternAbc(id, chords), source: SISKIND,
     match: (step) => step.link?.pattern === id && (step.kind === 'song' || step.kind === 'listen'),
   }
 }
@@ -218,26 +221,28 @@ export const THEORY: TheoryCard[] = [
     abc: staff('"C7alt"C _D ^D E | ^F ^G _B c |]'), source: LEVINE_THEORY,
   },
   // ---------- Left-hand patterns of the songs ----------
-  pattern('open_fifths', 'The open 5th', 'The root and the 5th together, on beats 1 and 3. Without the 3rd, the chord is neither major nor minor; the melody and the band complete it.',
-    'X:1\nL:1/4\nK:C clef=bass\n"C7"[C,G,]2 [C,G,]2 | "F7"[F,,C,]2 [F,,C,]2 |]'),
-  pattern('charleston', 'The Charleston rhythm', 'The chord on beat 1, held for a beat and a half, and again on the "and" of beat 2, then silence. Count "1 (2) and" out loud while you play.',
-    'X:1\nL:1/8\nK:C clef=bass\n"C7"[E,_B,]3 [E,_B,] z4 | "F7"[E,A,]3 [E,A,] z4 |]'),
-  pattern('walking_bass', 'The walking bass', 'One note on every beat. Start each bar on the root, use chord tones on the strong beats, and make the last note of the bar a half step away from the next root.',
-    'X:1\nL:1/4\nK:C clef=bass\n"C7"C, E, G, E, | "F7"F, A, C B, | "C7"C4 |]'),
-  pattern('type_a_shells', 'Type A shells', 'The root with the 3rd and the 7th above it, held on beat 1, then the 3rd and the 7th short on beat 3.',
-    'X:1\nL:1/8\nK:C clef=bass\n"D-7"[D,F,C]4 [F,C] z3 | "G7"[G,,B,F]4 [B,F] z3 | "Cmaj7"[C,E,B,]4 [E,B,] z3 |]'),
-  pattern('type_a_charleston', 'Type A shells in the Charleston rhythm', 'The whole shell on beat 1, then the 3rd and the 7th on the "and" of beat 2.',
-    'X:1\nL:1/8\nK:C clef=bass\n"D-7"[D,F,C]3 [F,C] z4 | "G7"[G,,B,F]3 [B,F] z4 |]'),
-  pattern('ragtime_bass', 'The ragtime (stride) bass', 'A low root on beat 1, the chord in the middle of the keyboard on beat 2, the 5th low on beat 3, the chord again on beat 4.',
-    'X:1\nL:1/4\nK:C clef=bass\n"C"C,, [E,G,C] G,, [E,G,C] | "G7"G,, [F,B,D] D, [F,B,D] |]'),
-  pattern('rootless_charleston', 'Rootless voicings in the Charleston rhythm', 'Four notes without the root, on beat 1 and on the "and" of beat 2. The bass player plays the roots.',
-    'X:1\nL:1/8\nK:C clef=bass\n"D-7"[F,A,CE]3 [F,A,CE] z4 | "G7"[F,A,B,E]3 [F,A,B,E] z4 | "Cmaj7"[E,G,B,D]3 [E,G,B,D] z4 |]'),
-  pattern('rootless_held', 'Held rootless voicings', 'Four notes without the root, each held for two beats while the bass plays the roots.',
-    'X:1\nL:1/8\nK:C clef=bass\n"D-7"[F,A,CE]4 "G7"[F,A,B,E]4 | "Cmaj7"[E,G,B,D]8 |]'),
-  pattern('bossa_bass', 'The bossa nova bass', 'The root held from beat 1, then the 5th just before beat 3, tied over: the gentle rocking of the bossa.',
-    'X:1\nL:1/8\nK:C clef=bass\n"Cmaj7"C,3 G,,- G,,4 | "D-7"D,3 A,,- A,,4 |]'),
-  pattern('fourths_from_ninth', 'Fourth chords from the 9th', 'Three notes in 4ths starting on the 9th of the chord, held for the bar: E A D over D−7, F B♭ E♭ over E♭−7.',
-    'X:1\nL:1/1\nK:C\n"D-7"[EAd] | "Eb-7"[F_B_e] |]'),
+  // Each picture is the pattern as the band's piano plays it (songExcerpt.ts patternAbc), with the
+  // count under each note; the words say the same thing
+  pattern('open_fifths', 'The open 5th', 'The root with the 5th above it, both together, struck on beat 1 and on beat 3 and held for two beats each. Without the 3rd, the chord is neither major nor minor; the melody and the band complete it.',
+    ['C7', 'F7', 'C7']),
+  pattern('charleston', 'The Charleston rhythm', 'The whole chord, its four notes close together (root, 3rd, 5th and 7th), struck on beat 1 and held to the middle of beat 2, then struck again, short, on the "and" of beat 2. Beats 3 and 4 are silent. Count "1, 2 and, 3, 4" out loud and play on "1" and on "and".',
+    ['C7', 'F7', 'C7']),
+  pattern('walking_bass', 'The walking bass', 'One note on every beat, like a bass player. Each bar starts on the root of its chord and walks up or down, mostly step by step through the chord\'s scale; the last note of the bar leads into the next root from a step or a half step away, sometimes with two eighth notes on beat 4.',
+    ['D-7', 'G7', 'Cmaj7']),
+  pattern('type_a_shells', 'Type A shells', 'Three notes: the root at the bottom, then the 3rd with the 7th above it (the 3rd under the 7th is what "Type A" means). The shell is struck on beat 1 and held to the middle of beat 2, then struck again on beat 3 for one beat.',
+    ['D-7', 'G7', 'Cmaj7']),
+  pattern('type_a_charleston', 'Type A shells in the Charleston rhythm', 'The whole shell (root, 3rd and 7th) struck on beat 1 and held to the middle of beat 2, then only its 3rd and 7th, short, on the "and" of beat 2. Beats 3 and 4 are silent.',
+    ['D-7', 'G7', 'Cmaj7']),
+  pattern('ragtime_bass', 'The ragtime (stride) bass', 'Four strikes a bar: a low root on beat 1, the whole chord in the middle of the keyboard on beat 2, the low 5th on beat 3, the chord again on beat 4. The hand jumps down and up on every beat: practise the jumps slowly, looking at the keys.',
+    ['D-7', 'G7', 'Cmaj7']),
+  pattern('rootless_charleston', 'Rootless voicings in the Charleston rhythm', 'Four notes without the root (the bass player plays it), with the 3rd or the 7th at the bottom, whichever moves least from the chord before: struck on beat 1 and held to the middle of beat 2, then again, short, on the "and" of beat 2.',
+    ['D-7', 'G7', 'Cmaj7']),
+  pattern('rootless_held', 'Held rootless voicings', 'Four notes without the root, struck on beat 1 and on beat 3 and held for two beats each, while the bass plays the roots. In a ballad let each one ring until the next.',
+    ['D-7', 'G7', 'Cmaj7']),
+  pattern('bossa_bass', 'The bossa nova left hand', 'Five strikes a bar, bass and chords taking turns: the root alone on beat 1, the chord on the "and" of 2, the 5th alone on beat 3, the root on beat 4, the chord on the "and" of 4. The eighth notes are straight, not swung: the "and" falls exactly halfway through the beat.',
+    ['Cmaj7', 'D-7', 'G7']),
+  pattern('fourths_from_ninth', 'Fourth chords from the 9th', 'Three notes a 4th apart, starting on the 9th of the chord, struck on beat 1 and held for the whole bar: E A D over D−7, F B♭ E♭ over E♭−7.',
+    ['D-7', 'Eb-7']),
   // ---------- Chords and voicings ----------
   {
     id: 'diatonic', title: 'The chords of the major scale', match: titled('Diatonic seventh chords'),
@@ -265,9 +270,9 @@ export const THEORY: TheoryCard[] = [
   },
   {
     id: 'shells', title: 'Shell voicings', match: mentions('Shells', 'shells'),
-    text: ['A shell voicing is the root of the chord with its 3rd or its 7th: the notes that say what kind of chord it is. Through a ii-V-I the shells alternate so that the hand hardly moves: D−7 with the root and the 7th, G7 with the root and the 3rd, Cmaj7 with the root and the 7th again.',
-      'With the chord reduced to its essentials, the right hand is free for the melody or for a solo.'],
-    abc: 'X:1\nL:1/2\nK:C clef=bass\n"D-7"[D,C]2 | "G7"[G,,B,,]2 | "Cmaj7"[C,B,]2 |]', source: SISKIND,
+    text: ['A shell voicing is three notes: the root at the bottom, with the 3rd and the 7th above it, the notes that say what kind of chord it is (the 5th is left out). It has two shapes: the 3rd under the 7th (Type A: D F C for D−7) or the 7th under the 3rd (Type B: G F B for G7).',
+      'Through a ii-V-I the shapes alternate so that the hand hardly moves: D F C, G F B, C E B. The F of D−7 stays as the 7th of G7, and the 7th of G7 falls a half step to the 3rd of C. With the chord reduced to its essentials, the right hand is free for the melody or for a solo.'],
+    abc: 'X:1\nL:1/2\nK:C clef=bass\n"D-7"[D,F,C]2 | "G7"[G,,F,B,]2 | "Cmaj7"[C,E,B,]2 |]\nw: A B A', source: SISKIND,
   },
   {
     id: 'rootless', title: 'Rootless voicings', match: titled('Rootless'),
@@ -277,8 +282,9 @@ export const THEORY: TheoryCard[] = [
   },
   {
     id: 'twoHands', title: 'Two-hand voicings', match: titled('Two-hand voicings', 'Bossa comping'),
-    text: ['The left hand plays a shell (the root and the 7th, or the root and the 3rd), and the right hand adds the guide tone the left hand left out, with colour notes on top: the 5th, the 9th or the 13th. Together the two hands sound like the full chords of a band\'s pianist.'],
-    abc: 'X:1\nL:1/2\n%%staves {RH LH}\nV:RH clef=treble\nV:LH clef=bass\n[V:RH]"D-7"[FAe]2 | "G7"[FBe]2 | "Cmaj7"[EGd]2 |]\n[V:LH][D,C]2 | [G,,F,]2 | [C,B,]2 |]',
+    text: ['Five notes over two hands: the left hand plays the root and the 7th, the right hand the 3rd, the 5th and the 9th above them. Over D−7: D and C, then F, A and E. The root stays at the bottom, and the 9th adds the colour of a band\'s pianist to the plain 7th chord.',
+      'From chord to chord the right hand moves very little (F A E, then B D A, then E G D), so practise the left-hand jumps and let the right hand follow the nearest notes.'],
+    abc: 'X:1\nL:1/2\n%%staves {RH LH}\nV:RH clef=treble\nV:LH clef=bass\n[V:RH]"D-7"[FAe]2 | "G7"[Bda]2 | "Cmaj7"[EGd]2 |]\n[V:LH][D,C]2 | [G,,F,]2 | [C,B,]2 |]',
     source: LEVINE,
   },
   {
@@ -334,12 +340,6 @@ export const THEORY: TheoryCard[] = [
     text: ['A lead sheet is the melody on a staff with the chord symbols above it: the left hand is never written, you make it from the symbols. The changes are the chords of a song, and its form is how its bars are grouped: 12 bars for a blues, 32 bars in four phrases of 8 (AABA or ABAC) for most songs.',
       'One time through the form is a chorus. A performance plays the head (the melody) once, then choruses of improvisation over the same changes, then the head again. Comping is accompanying, with chords in a rhythm; swing is the long-short feel of the eighth notes and the weight on 2 and 4.'],
     source: SISKIND,
-  },
-  {
-    id: 'stages', title: 'A song in three stages', match: (step) => step.kind === 'song' && /stage \d/.test(step.title),
-    text: ['Every song in this course is learnt with a left hand that grows in three stages. In stage 1 the left hand plays only the bass, the root of each chord. In stage 2 it plays the whole chord on each beat. In stage 3 it plays the song\'s own accompaniment pattern. The right hand plays the melody all the way through.',
-      'Learn each stage slowly first; the tempo comes later, once the hands know where to go.'],
-    abc: 'X:1\nL:1/4\nK:F clef=bass\n"G-7"G,, z D, z | "C7"C, z G,, z |]', source: SISKIND,
   },
   {
     id: 'licks', title: 'Learning licks', match: (step) => /\blicks?\b/i.test(step.title) || step.link?.route === '/sightreading/licks',

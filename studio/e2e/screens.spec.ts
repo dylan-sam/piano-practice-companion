@@ -11,6 +11,7 @@ const SCREENS = [
   '/sightreading/chords', '/sightreading/lead-sheets', '/sightreading/exercises', '/sightreading/licks',
   '/improvisation', '/improvisation/free', '/lessons',
   '/lessons/step?id=w13-hands1', '/lessons/step?id=mblues1-hands1', // steps' pages: two staves; a 12-bar progression
+  '/studio-room', '/achievements', '/ear-training/invaders', '/games', '/games/survival', // the game
 ]
 
 const SIZES = [
@@ -110,7 +111,7 @@ test('the home screen: today\'s lesson, the statistics, the tiles, and the theme
   await expect(page.getByRole('region', { name: "Today's lesson" })).toContainText('Week 1')
   await expect(page.getByRole('heading', { name: 'Your statistics' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Practice' })).toBeVisible()
-  await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('link')).toHaveCount(5)
+  await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('link')).toHaveCount(6)
   expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark')
   await page.getByRole('button', { name: /Appearance/ }).click()
   await page.getByRole('radio', { name: /Light mode/ }).click()

@@ -68,6 +68,20 @@ export function remapToPulses<T extends Timed>(pattern: T[], target: number): T[
   return out
 }
 
+/**
+ * The groups of beats a long chord (more than 4 whole beats) is played in: 5 as 3+2, 6 as 3+3,
+ * 7 as 4+3, longer ones in bars of 4 and the rest. Null for 4 beats or fewer, or a fraction.
+ */
+export function longGroups(length: number): number[] | null {
+  if (length <= 4 || !Number.isInteger(length)) return null
+  const known: Record<number, number[]> = { 5: [3, 2], 6: [3, 3], 7: [4, 3] }
+  if (known[length]) return known[length]
+  const out: number[] = []
+  let left = length
+  while (left > 7) { out.push(4); left -= 4 }
+  return [...out, ...(known[left] ?? [left])]
+}
+
 // The pattern for a chord lasting `length` beats, from patterns listed by chord length
 export function patternFor<T extends Timed>(patterns: Partial<Record<string, T[][]>>, length: number, compound: boolean, fallback: T): T[] {
   const exact = patterns[String(length)]
@@ -84,6 +98,20 @@ export function patternFor<T extends Timed>(patterns: Partial<Record<string, T[]
         if (item.at < Math.min(unit, room) - 1e-9) out.push({ ...item, at: offset + item.at, dur: Math.min(item.dur, room - item.at) })
       }
       offset += unit
+    }
+    return out
+  }
+
+  // A chord longer than a bar of 4 (a bar of 5/4, 6/4 or 7/4) is played in groups, as the
+  // drums divide those bars (3+2, 3+3, 4+3), each group with its own pattern: a 6/4 ballad bass
+  // plays its root again on beat 4
+  const groups = longGroups(length)
+  if (groups) {
+    const out: T[] = []
+    let offset = 0
+    for (const group of groups) {
+      for (const item of patternFor(patterns, group, false, fallback)) out.push({ ...item, at: offset + item.at })
+      offset += group
     }
     return out
   }

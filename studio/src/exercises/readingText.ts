@@ -62,3 +62,8 @@ export function readingHint(checking: CheckMode, melody: string, stage: LeftHand
     case 'both': return `Play ${melody} with your right hand and ${chords} with your left. Notes and chords turn green when played, red when missed (orange: a wrong melody note).`
   }
 }
+
+/** The readout's bar: "Bar 3 of 12", or "Ending" on the ending chord after the last bar (measure -1). */
+export function barReadout(measure: number, bars: number): string {
+  return measure < 0 ? 'Ending' : `Bar\u00a0${measure + 1}\u00a0of\u00a0${bars}`
+}

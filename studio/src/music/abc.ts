@@ -89,9 +89,26 @@ export function melodyClef(pitches: number[]): Clef {
 }
 
 /** An ABC note letter with its octave marks (middle C is C, the octave above c). */
-function abcLetter(letter: string, octave: number): string {
+export function abcLetter(letter: string, octave: number): string {
   if (octave >= 5) return letter.toLowerCase() + "'".repeat(octave - 5)
   return letter + ','.repeat(Math.max(0, 4 - octave))
+}
+
+/**
+ * A note spelled in a key, as ABC, with the accidental it needs in its bar: none when the key
+ * signature or an earlier note of the bar already gives it. `inForce` keeps the bar's accidentals
+ * (by letter and octave) and is updated; `tiedOver` writes no accidental (a tied continuation).
+ */
+export function spelledNote(spelled: Spelled, majorPc: number, inForce: Map<string, number>, tiedOver = false): string {
+  const { letter, accidental, octave } = spelled
+  const place = `${letter}${octave}`
+  const current = inForce.get(place) ?? signature(majorPc)[letter]
+  let mark = ''
+  if (accidental !== current && !tiedOver) {
+    mark = accidental > 0 ? '^' : accidental < 0 ? '_' : '='
+    inForce.set(place, accidental)
+  }
+  return mark + abcLetter(letter, octave)
 }
 
 /** The chord symbol shown over the melody, as plain text in the Display menu's notation. */
@@ -253,7 +270,6 @@ function writeBar(
   }
 
   // Accidentals in force in this bar, by letter and octave
-  const sig = signature(majorPc)
   const inForce = new Map<string, number>()
   const tokens: string[] = []
   const events: DrawnEvent[] = []
@@ -282,15 +298,9 @@ function writeBar(
       const next = cut[i + 1]
       if (next && next.note === piece.note && Math.abs(next.start - piece.end) < EPS) token += '-'
     } else {
-      const { letter, accidental, octave } = (piece.note !== undefined && writing.spelling?.(piece.note)) || spellPitch(piece.pitch, majorPc)
-      const place = `${letter}${octave}`
-      const current = inForce.get(place) ?? sig[letter]
+      const spelled = (piece.note !== undefined && writing.spelling?.(piece.note)) || spellPitch(piece.pitch, majorPc)
       const tiedOver = i === 0 && carry !== null && carry.pitch === piece.pitch // a continuation: no new accidental
-      if (accidental !== current && !tiedOver) {
-        token += accidental > 0 ? '^' : accidental < 0 ? '_' : '='
-        inForce.set(place, accidental)
-      }
-      token += abcLetter(letter, octave) + size
+      token += spelledNote(spelled, majorPc, inForce, tiedOver) + size
       const next = cut[i + 1]
       if (next && next.pitch === piece.pitch && Math.abs(next.start - piece.end) < EPS && isTie(placed, piece, next)) token += '-'
     }

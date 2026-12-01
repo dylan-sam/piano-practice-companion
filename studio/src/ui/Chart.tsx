@@ -1,5 +1,5 @@
 import { useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
-import { ROW_CELLS, tuplets, type Chart as ChartData, type ChartBar, type TimeSignature } from '../music/chart'
+import { barMeters, ROW_CELLS, tuplets, type Chart as ChartData, type ChartBar, type TimeSignature } from '../music/chart'
 import { parseChord, prettyNoteName, transposeChord, type Chord } from '../music/chords'
 import type { StyleDefinition } from '../styles/types'
 import { ChordSymbol, type ChordNotation } from './ChordSymbol'
@@ -269,7 +269,8 @@ export function SheetHead({ chart, style, keyPc }: { chart: ChartData; style: St
     <header className="sheet-head">
       <span className="sheet-meta">
         {`(${chart.sourceStyle || style.name})`}
-        {style.swing > 0.5 && <SwingMark />}
+        {/* Compound bars (6/8, 9/8, 12/8) are played straight: no swing marking when all are */}
+        {style.swing > 0.5 && !barMeters(chart).every((meter) => meter.compound) && <SwingMark />}
       </span>
       <h1 className="sheet-title">{chart.title}</h1>
       <span className="sheet-meta sheet-meta-right">{chart.composer ?? `Key of ${keyName}`}</span>

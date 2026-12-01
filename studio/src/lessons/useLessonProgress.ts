@@ -3,8 +3,7 @@
 
 import { useCallback, useState } from 'react'
 import { loadJson, saveJson } from '../library/storage'
-import { celebrate } from '../ui/effects'
-import { ALL_STEPS, placeOf, type LessonStep } from './program'
+import type { LessonStep } from './program'
 
 export interface LessonProgress {
   done: string[] // ids of the steps marked done
@@ -21,10 +20,21 @@ export function isLessonProgress(value: unknown): value is LessonProgress {
     typeof v.ticked === 'object' && Object.values(v.ticked).every((boxes) => Array.isArray(boxes) && boxes.every(Number.isInteger))
 }
 
+/** The progress kept on this device. */
+export const loadLessonProgress = (): LessonProgress => loadJson(KEY, EMPTY, isLessonProgress)
+
 /** Mark a step done from another screen (its target was reached), keeping the rest of the progress. */
 export function markStepDone(id: string): void {
-  const progress = loadJson(KEY, EMPTY, isLessonProgress)
-  if (!progress.done.includes(id)) saveJson(KEY, { ...progress, done: [...progress.done, id] })
+  const progress = loadLessonProgress()
+  if (progress.done.includes(id)) return
+  saveJson(KEY, { ...progress, done: [...progress.done, id] })
+  void stepFinished()
+}
+
+/** Count a step finished for the game's missions and achievements (loaded when first needed). */
+async function stepFinished(): Promise<void> {
+  const { recordGame } = await import('../game/gameCheck')
+  recordGame('lessonStep')
 }
 
 /** The first step not done yet, in the program's order (the suggestion), or null when all are done. */
@@ -50,17 +60,9 @@ export function takeRememberedStep(): string | null {
   }
 }
 
-/** Whether marking a step done would finish its unit: not done yet, and every other step of the unit done. */
-export function finishesUnit(id: string, progress: LessonProgress): boolean {
-  const step = ALL_STEPS.find((item) => item.id === id)
-  const unit = step && placeOf(step)?.unit
-  return !!unit && !progress.done.includes(id) &&
-    unit.weekList.flatMap((week) => week.steps).every((item) => item.id === id || progress.done.includes(item.id))
-}
-
 /** The progress kept on this device, with ways to mark a step done and tick a box. */
 export function useLessonProgress() {
-  const [progress, setProgress] = useState<LessonProgress>(() => loadJson(KEY, EMPTY, isLessonProgress))
+  const [progress, setProgress] = useState<LessonProgress>(loadLessonProgress)
 
   /** Change the progress and keep it. */
   const update = useCallback((change: (current: LessonProgress) => LessonProgress) => {
@@ -71,16 +73,16 @@ export function useLessonProgress() {
     })
   }, [])
 
-  /** Mark a step done, or not done any more. */
-  const toggleDone = useCallback((id: string) => update((current) => ({
-    ...current, done: current.done.includes(id) ? current.done.filter((item) => item !== id) : [...current.done, id],
-  })), [update])
+  /** Mark a step done, or not done any more (a step newly done counts for the game). */
+  const toggleDone = useCallback((id: string) => {
+    if (!loadLessonProgress().done.includes(id)) void stepFinished()
+    update((current) => ({
+      ...current, done: current.done.includes(id) ? current.done.filter((item) => item !== id) : [...current.done, id],
+    }))
+  }, [update])
 
-  /** Mark a step done (or not) by hand; finishing a unit's last step earns a burst of colour. */
-  const markDone = useCallback((id: string) => {
-    if (finishesUnit(id, progress)) celebrate()
-    toggleDone(id)
-  }, [progress, toggleDone])
+  /** Mark a step done (or not) by hand. */
+  const markDone = useCallback((id: string) => toggleDone(id), [toggleDone])
 
   /** Tick or untick a box of a self-check. */
   const toggleTick = useCallback((id: string, box: number) => update((current) => {

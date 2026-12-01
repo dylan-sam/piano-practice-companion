@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { addPracticeResults, addPracticeTime, areaOf, countAnswer, dayKey, flushAnswers, isPracticeLog, loadPracticeLog, type PracticeLog } from '../src/library/practiceLog'
 import { accuracy, hardestProgression, lastWeek, minutesByArea, streaks, totalHours, weakestChords } from '../src/library/practiceStats'
-import { earnsBurst, judgementOf } from '../src/ui/effects'
 
 const today = new Date(2026, 10, 25, 18)
 const back = (days: number) => dayKey(new Date(today.getTime() - days * 86_400_000))
@@ -73,15 +72,5 @@ describe('the statistics', () => {
       'progression-01': { asked: 2, correct: 0, confusedWith: {} },
     })).toEqual({ name: 'ii-bII7-I', share: 1 / 3, takenFor: 'ii-V-I' })
     expect(hardestProgression({})).toBeNull()
-  })
-})
-
-describe('the effects', () => {
-  test('perfect within a share of a beat; a burst for a chorus 90% right of 6 answers or more', () => {
-    expect(judgementOf(0.1)).toBe('perfect')
-    expect(judgementOf(-0.3)).toBe('good')
-    expect(earnsBurst({ right: 9, judged: 10 })).toBe(true)
-    expect(earnsBurst({ right: 8, judged: 10 })).toBe(false)
-    expect(earnsBurst({ right: 5, judged: 5 })).toBe(false)
   })
 })

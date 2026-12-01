@@ -36,6 +36,10 @@ app).
   - [How the lick follows the chords](#how-the-lick-follows-the-chords)
 - [Free Improvisation](#free-improvisation)
 
+The game readers, the falling notes (the melody sightreaders) and the Runner
+(Chord Sightreading), and the ear-training game Interval & Chord Invaders are
+described in [GAME.md](GAME.md).
+
 ## The song list
 
 Every screen with a song list shows one playlist: the **Practice Companion
@@ -259,7 +263,7 @@ while bass and drums play along.
 
 ### The band
 
-You play the chords; the band plays only **bass and drums**, with no piano. The
+You play the chords; the band plays only **bass and drums**, with no piano (and no melody: a lead sheet chosen here is played as its chords only). The
 notes you play sound through an acoustic piano.
 
 | Control | Choices |
@@ -415,7 +419,7 @@ major triads, when the stand is empty):
 | Kind | Arpeggios, Scales, Lines through a progression, Approach notes, Intervals, Rhythm |
 | The kind's settings | the chord and its notes, the note to start on, the direction; the scale and its pattern, one or two octaves; the progression and the line; the chord and the approach; the interval and the order; the rhythm figure; and for most kinds the rhythm (quarter notes, eighth notes, triplets) |
 | Key | the key it starts in |
-| Then | stay in the key, or move up a half step, a whole step, a minor 3rd, a fourth (the cycle of fourths) or a fifth; arpeggios can also go through the diatonic chords of the key |
+| Then | stay in the key, or move up a half step, a whole step, a minor 3rd, a fourth (the cycle of fourths) or a fifth; arpeggios can also go through the diatonic chords of the key. A move that comes back to its first key before twelve (whole steps after 6 keys, minor 3rds after 4) goes on a half step higher, so twelve keys are always all twelve (in minor 3rds: C E♭ F♯ A, D♭ E G B♭, D F A♭ B). An exercise in one key is written in it, with its key signature |
 | Keys | how many keys it goes through: 2, 3, 4, 6 or all 12 |
 
 The keys it goes through are listed under the settings ("Played in: C, F,
@@ -442,8 +446,9 @@ the step asks for this exercise.
 
 ### How notes are judged
 
-The reading settings are in the **Scoring** button of the bottom bar, next to
-Practice and Mixer (on phones, under Settings), so the sheet keeps the page.
+The reading settings are in the **Scoring** button, next to Practice and Mixer:
+in the bottom bar on very wide screens, and in its **Settings** panel on screens
+up to 1,759 px wide (most laptops, tablets and phones), so the sheet keeps the page.
 
 **Check** says what is judged:
 

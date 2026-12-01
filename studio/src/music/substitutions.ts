@@ -176,13 +176,13 @@ const whole = (spot: Spot, symbol: string, allowed: number[], root: number): Cha
   ({ spot, parts: [{ symbol, beats: spot.beats, allowed, root }] })
 
 const RULES: Record<SubstitutionId, Rule> = {
-  // A long V7 (a bar or more, not already after its ii): its first half becomes the ii, in its own
+  // A long V7 (a bar or more, not already after its ii: a minor 7th or half-diminished chord a 5th above): its first half becomes the ii, in its own
   // bar or, over blank bars, for half of the bars (the V written again in the blank bar halfway)
   addII: (spot, i, { at, name, take }) => {
     const { chord } = spot
     const next = at(i + 1)?.chord
     const prev = at(i - 1)?.chord
-    if (!next || !isDominant(chord) || !downFifth(chord, next) || spot.length < 4 || (prev && isMinor(prev) && downFifth(prev, chord)) || !take(spot)) return []
+    if (!next || !isDominant(chord) || !downFifth(chord, next) || spot.length < 4 || (prev && (isMinor(prev) || prev.quality === 'half') && downFifth(prev, chord)) || !take(spot)) return []
     const toMinor = isMinor(next)
     const ii = (chord.root + 7) % 12
     const iiPart = (beats: number): Part => ({ symbol: `${name(ii)}${toMinor ? 'h7' : '-7'}`, beats, allowed: toMinor ? ALLOWED.half : ALLOWED.min7, root: ii })
