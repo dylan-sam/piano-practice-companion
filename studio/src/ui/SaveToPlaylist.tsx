@@ -1,5 +1,6 @@
-// The question asked when a new song (or an edited copy of a shipped one) is saved: which of the
-// person's playlists it goes into, or a new one. The last playlist chosen is offered first.
+// The question asked when a new song (or an edited copy of a shipped one) is saved, or a song is
+// opened from a Piano Practice Companion link: which of the person's playlists it goes into, or a
+// new one. The last playlist chosen is offered first.
 
 import { useEffect, useRef, useState } from 'react'
 import type { ImportTarget } from '../library/importTunes'
@@ -13,26 +14,27 @@ const LAST_KEY = 'eartraining:last-playlist' // the playlist a song was last sav
 const NEW_NAME = 'My songs' // the name first suggested for a new playlist
 
 /** The dialog; `onSave` gets where the song goes. */
-export function SaveToPlaylist({ open, title, onSave, onCancel }: {
+export function SaveToPlaylist({ open, title, newName = NEW_NAME, onSave, onCancel }: {
   open: boolean
   title: string // the song's title
+  newName?: string // the name first suggested for a new playlist
   onSave: (target: ImportTarget) => void
   onCancel: () => void
 }) {
   useBackClose(open, onCancel)
   const ref = useRef<HTMLDialogElement>(null)
   const playlists = usePlaylists()
-  const [choice, setChoice] = useState<PlaylistChoice>(() => firstChoice(NEW_NAME, playlists))
+  const [choice, setChoice] = useState<PlaylistChoice>(() => firstChoice(newName, playlists))
 
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
     if (open && !dialog.open) {
-      setChoice(firstChoice(NEW_NAME, playlists, loadJson<string>(LAST_KEY, '', (v) => typeof v === 'string')))
+      setChoice(firstChoice(newName, playlists, loadJson<string>(LAST_KEY, '', (v) => typeof v === 'string')))
       dialog.showModal()
     }
     if (!open && dialog.open) dialog.close()
-  }, [open, playlists])
+  }, [open, playlists, newName])
 
   /** Remember the playlist chosen and save. */
   const save = () => {

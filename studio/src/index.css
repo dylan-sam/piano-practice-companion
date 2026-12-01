@@ -4375,11 +4375,11 @@ input.fader::-moz-range-thumb {
 .playlist-panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .playlist-panel .library-more { margin: 4px 0 8px; }
 .playlist-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
-/* A playlist: its name (wrapping), its number of songs and its trash, inside the panel; in Manage
-   playlists, its box and its name */
+/* A playlist: its name (wrapping), its number of songs, its pencil and its trash, inside the panel;
+   in Manage playlists, its box and its name */
 .playlist-list li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   column-gap: 6px;
   min-height: 30px;
@@ -4409,6 +4409,10 @@ input.fader::-moz-range-thumb {
   cursor: pointer;
 }
 .tune-remove:hover { background: var(--control); color: var(--danger); }
+.tune-rename:hover { color: var(--ink); }
+/* A playlist's name being edited: the field and its buttons take the whole row */
+.playlist-rename { grid-column: 1 / -1; display: flex; gap: 6px; min-width: 0; }
+.playlist-rename .library-search { flex: 1 1 auto; min-width: 0; margin: 0; }
 .tune-remove .icon { width: 16px; height: 16px; vertical-align: middle; }
 .playlist-list .library-remove-confirm { flex: none; }
 

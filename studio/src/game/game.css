@@ -103,8 +103,17 @@
 .falling-turn { display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; padding: 28px 16px; }
 .falling-turn strong { font-size: 0.8rem; }
 
+/* The game screens (Invaders, Survival): the page scrolls inside the app's fixed-height grid, so
+   the settings and the Start button below the canvas can be reached on any screen; the column is
+   centred by its padding, so the scroll bar stays at the window's edge */
+.game-main {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 12px max(16px, calc((100% - var(--game-width, 900px)) / 2)) 32px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+
 /* Interval & Chord Invaders */
-.invaders-main { max-width: 900px; margin: 0 auto; padding: 12px 16px 32px; display: flex; flex-direction: column; gap: 12px; }
+.invaders-main { --game-width: 900px; }
 .invaders-canvas { display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 62vh; background: #1a1c2c; image-rendering: pixelated; }
 @media (orientation: landscape) and (max-height: 500px) { .invaders-canvas { max-height: calc(100svh - 150px); } }
 .invaders-answers { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
@@ -130,7 +139,7 @@
 .game-sync .sight-hint { flex-basis: 100%; margin: 0; }
 
 /* Survival */
-.survival-main { max-width: 1100px; margin: 0 auto; padding: 12px 16px 32px; display: flex; flex-direction: column; gap: 12px; }
+.survival-main { --game-width: 1100px; }
 .survival-stage { position: relative; }
 .survival-canvas { display: block; width: 100%; aspect-ratio: 16 / 10; max-height: 72vh; background: #1a1c2c; image-rendering: pixelated; }
 @media (orientation: landscape) and (max-height: 500px) { .survival-canvas { max-height: calc(100svh - 110px); } }

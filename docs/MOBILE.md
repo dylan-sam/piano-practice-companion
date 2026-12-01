@@ -87,7 +87,9 @@ nothing hides behind the phone's own buttons.
 | Desktop | 1760 px wide or more | everything in view, no Settings panel |
 
 The games fit the phone too (`src/game/game.css`): Survival, Invaders, the Runner
-and the falling notes fill the screen's height when the phone is held sideways.
+and the falling notes fill the screen's height when the phone is held sideways,
+and the Survival and Invaders pages scroll down to their settings and Start button
+(`.game-main`).
 The Runner and the falling notes need the width of a sideways phone: held upright
 (below 600 px wide), they ask to be turned (`usePortraitPhone.ts`).
 

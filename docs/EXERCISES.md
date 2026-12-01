@@ -45,7 +45,9 @@ described in [GAME.md](GAME.md).
 Every screen with a song list shows one playlist: the **Practice Companion
 Playlist** (every song shipped with the app and a search of the ChoCo catalog,
 28,000+ chord charts) or one of yours, chosen above the list once you have made
-one (**Playlists**). Exercises and licks are listed by **Categories** instead.
+one (**Playlists**, where playlists are made, renamed with the pencil, or deleted;
+the app's own playlist cannot be renamed). A song opened from a Piano Practice
+Companion link asks which playlist it goes into, as an import does. Exercises and licks are listed by **Categories** instead.
 Every list has a **Progressions** filter: the songs that contain **any of** the
 checked progressions (the default) or **all of** them. The catalog finds its own
 songs; the shipped lead sheets, imported playlists and saved songs are read in

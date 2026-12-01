@@ -1,7 +1,8 @@
 // The home screen's statistics (library/practiceStats.ts): days in a row, this week's minutes,
 // the right answers in sightreading, ear training and lesson steps, and the notes inside the
 // harmony in Free Improvisation, against the week before, where the time went
-// this month, and what to work on (the chords missed most, the progression heard wrong most).
+// this month, and what to work on (the chords missed most, the progression heard wrong most, and
+// what was missed most in Survival and Interval & Chord Invaders).
 
 import { useState } from 'react'
 import { loadPracticeLog, PRACTICE_AREAS, type PracticeArea, type PracticeLog } from './library/practiceLog'
@@ -9,12 +10,25 @@ import { accuracy, hardestProgression, lastWeek, minutesByArea, streaks, totalHo
 import { loadJson } from './library/storage'
 import { Icon } from './ui/Icon'
 import { useGame } from './game/gameState'
+import { worstMistakes, type MistakeGame } from './game/mistakes'
+import { itemLabel as survivalLabel } from './game/survival/survival'
+import { itemLabel as invadersLabel } from './game/invaders/invaders'
 
 const AREA_NAMES: Record<PracticeArea, string> = { play: 'Play along', sightreading: 'Sightreading', ear: 'Ear training', improvisation: 'Improvisation', lessons: 'Lessons' }
 // What the exercises remember (Chord Sightreading, Name the progression)
 const CHORD_MISTAKES_KEY = 'eartraining:sightreading:mistakes'
 const PROGRESSION_RESULTS_KEY = 'eartraining:name-progression:results'
 const isObject = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v)
+
+// The games whose mistakes are shown, their names and how their items are written
+const MISTAKE_GAMES: { game: MistakeGame; name: string; label: (item: string) => string | null }[] = [
+  { game: 'survival', name: 'Survival', label: survivalLabel },
+  { game: 'invaders', name: 'Interval & Chord Invaders', label: invadersLabel },
+]
+
+/** A game's mistakes to work on, written as the game writes them (most missed first). */
+const gameMistakes = (entry: (typeof MISTAKE_GAMES)[number]) =>
+  worstMistakes(entry.game).map(({ item }) => entry.label(item)).filter((label): label is string => !!label)
 
 /** A share as a whole percent. */
 const percent = (share: number) => `${Math.round(share * 100)}%`
@@ -51,6 +65,7 @@ export function PracticeStats() {
   const monthTotal = PRACTICE_AREAS.reduce((sum, area) => sum + month[area], 0)
   const chords = weakestChords(loadJson(CHORD_MISTAKES_KEY, {}, isObject))
   const progression = hardestProgression(loadJson(PROGRESSION_RESULTS_KEY, {}, isObject))
+  const games = MISTAKE_GAMES.map((entry) => ({ name: entry.name, items: gameMistakes(entry) })).filter((entry) => entry.items.length)
   const empty = !Object.keys(log).length
 
   return (
@@ -93,12 +108,13 @@ export function PracticeStats() {
         </div>
         <div className="stat stat-work">
           <span className="stat-label"><Icon name="target" />To work on</span>
-          {chords.length || progression ? <ul className="stat-work-list">
+          {chords.length || progression || games.length ? <ul className="stat-work-list">
             {chords.length > 0 && <li>Chords missed most: {chords.map((c) => c.name).join(', ')}</li>}
             {progression && <li>
               Heard right least: {progression.name} ({percent(progression.share)}){progression.takenFor ? `, taken for ${progression.takenFor}` : ''}
             </li>}
-          </ul> : <span className="stat-note">The chords you miss in Chord Sightreading and the progressions you confuse in Name the progression.</span>}
+            {games.map((entry) => <li key={entry.name}>Missed most in {entry.name}: {entry.items.join(', ')}</li>)}
+          </ul> : <span className="stat-note">The chords you miss in Chord Sightreading, the progressions you confuse in Name the progression, and what you miss in Survival and Invaders.</span>}
         </div>
       </div>
     </section>

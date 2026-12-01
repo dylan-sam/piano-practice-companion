@@ -29,7 +29,8 @@ The player is a modified version of [OpenStand](https://github.com/canbmaj7/open
 ## What you can do
 
 The home screen offers **today's lesson**, the practice areas and **your
-statistics** (days in a row, time by area, accuracy, what to work on). Everything
+statistics** (days in a row, time by area, accuracy, what to work on: the chords
+missed in Chord Sightreading, the progressions confused, what you miss in the games). Everything
 is kept on the device; **Delete all my data** erases it, and **Restore all
 default songs** brings back the app's songs and example exercises you deleted.
 Dark mode, light mode or your own colours are under **Appearance**.
@@ -74,7 +75,8 @@ so you can play along.
 - **Chord helper**: tap a chord to see it on a keyboard with the scales to
   improvise with, and hear them.
 - **Your songs and playlists**: write or edit charts, import iReal Pro
-  playlists and MusicXML lead sheets, make playlists, export a song or a
+  playlists and MusicXML lead sheets, make, rename and delete playlists, open a
+  song someone shared as a link (it asks which playlist it goes into), export a song or a
   playlist as links, a .json file, iReal Pro links or MusicXML, and download
   the band as MIDI, WAV or MP3.
 
@@ -183,7 +185,8 @@ their family: **Maj** heals you and pushes enemies back, **min** slows them,
 fills again clockwise while it cools down, and playing another family speeds it
 up. Chords round the cycle of fifths (ii–V, ii–V–I...) set off combos, stronger
 the longer they are. Survive ten minutes, picking an upgrade at each level;
-**Practice** makes the enemies harmless.
+**Practice** makes the enemies harmless, and **Focus on my mistakes** brings back
+what reached you before.
 
 #### Runner
 
@@ -211,6 +214,7 @@ at a time sounds its question, an interval or a chord as a Roman numeral (the
 key's tonic or cadence plays first). Name it with the buttons or play it on the
 keyboard to shoot it down; quick answers are Perfect and build a combo. A wrong
 answer costs a shield and shows the right one, and each wave comes faster.
+Wrong answers are remembered: **Focus on my mistakes** asks them again more often.
 
 #### Coins, missions and your studio
 

@@ -150,7 +150,8 @@ shoots the invader down: 100 points, 50 more when answered within 2.5 seconds
 answer is shown and heard again. Each wave comes faster (the speed can be set: slow, normal or fast); the game ends when the
 three shields are gone or the invaders reach them. Answers count in the
 practice log's ear training; waves cleared and the best wave count for the
-missions and achievements.
+missions and achievements. A wrong answer is remembered as a mistake to work on,
+and **Focus on my mistakes** asks it again more often ([below](#mistakes-to-work-on-mistakests-focusoptiontsx)).
 
 ## The Runner (`runner/`)
 
@@ -196,7 +197,8 @@ look of its own:
 
 Settings: which enemies come, triads only or 7th chords too, natural roots only
 or all twelve, the enemies' speed (slow, normal, fast: they also come less or
-more often), and a practice mode where enemies do no harm. A long label (F
+more often), a practice mode where enemies do no harm, and **Focus on my
+mistakes** ([below](#mistakes-to-work-on-mistakests-focusoptiontsx)). A long label (F
 Mixolydian) is written on two lines. What enemies carry is written in the app's
 own font, which has the chord signs; the Runner's crates too.
 
@@ -230,6 +232,26 @@ genre's usual parts (spawning at the edges, XP gems, level-up choices, a boss
 every few minutes, a ten-minute goal) follow Vampire Survivors and its
 open-source clones; you stand still, since both hands are on the keyboard.
 
+
+### Mistakes to work on (`mistakes.ts`, `FocusOption.tsx`)
+
+Survival and Invaders remember what was missed (browser storage, key
+`eartraining:game:mistakes`): in Survival an enemy that reaches you (in practice
+mode too), in Invaders a wrong answer. Each item counts its misses; a right
+answer takes one off (in Survival, an enemy destroyed before it reaches you), so
+an item leaves the list once it is played right as often as it was missed.
+
+| Game | Item | Written as |
+|---|---|---|
+| Survival | a chord (root and type), a scale (root and scale), an interval (size and direction, from any note) | F♯ø7, G Locrian, ↓P5 |
+| Invaders | an interval or a Roman numeral, of the mode played | M3, V7 |
+
+The three items missed most of each game are listed in the home screen's **To
+work on**. **Focus on my mistakes**, in each game's settings beside the Start
+button (with the number of items remembered), brings them back: about half the
+enemies or questions (`FOCUS_SHARE`) are then taken from the mistakes the
+settings allow (a chord type turned off or a root outside the naturals stays
+out), the most missed most often; the rest come as usual.
 
 ## The look
 

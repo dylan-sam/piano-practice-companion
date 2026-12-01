@@ -22,10 +22,12 @@ import { drawSprite, PALETTE, recolor, type Sprite } from '../pixels'
 import { personArt } from '../roomLayout'
 import { playSound } from '../sounds'
 import { SURVIVAL_ART } from './survivalArt'
+import { loadMistakes, recordMiss, recordRight } from '../mistakes'
+import { FocusOption } from '../FocusOption'
 import { GAME_SPEEDS, speedFactor } from '../speed'
 import {
   BOSS_EVERY, comboEffect, comboLength, comboName, COOLDOWN_S, DEFAULT_SURVIVAL, destroys, enemySpeed, FAMILIES, fireWeapon, heldChord,
-  isSurvivalSettings, labelLines, makeTarget, nextKind, spawnGap, upgradeChoices, WEAPONS, WIN_SECONDS, xpFor,
+  isSurvivalSettings, labelLines, makeTarget, nextTarget, spawnGap, upgradeChoices, WEAPONS, WIN_SECONDS, xpFor,
   type EnemyKind, type Family, type Played, type Press, type SurvivalSettings, type Target, type Upgrade,
 } from './survival'
 import '../game.css'
@@ -39,7 +41,7 @@ const BOSS_HP = 3
 const FAMILY_COLORS: Record<Family, string> = { major: 'y', minor: 'c', dominant: 'o', diminished: 'p' }
 const KIND_NAMES: Record<EnemyKind, string> = { chord: 'Chord bats', scale: 'Scale ghosts', interval: 'Interval slimes' }
 
-interface Enemy { id: number; target: Target; x: number; y: number; hp: number; boss: boolean; flash: number; phase: number }
+interface Enemy { id: number; target: Target; x: number; y: number; hp: number; boss: boolean; flash: number; phase: number; touched: boolean }
 interface Gem { x: number; y: number; value: number }
 interface Spark { x: number; y: number; vx: number; vy: number; life: number; born: number; color: string; size: number }
 interface Floater { x: number; y: number; text: string; color: string; born: number; size: number }
@@ -51,6 +53,7 @@ type Phase = 'setup' | 'play' | 'levelup' | 'over' | 'won'
 /** Everything a game keeps between frames (positions in field heights; the player at the centre). */
 interface Run {
   t: number
+  mistakes: Record<string, number> // Survival's mistakes when the game started (Focus on my mistakes)
   hp: number
   maxHp: number
   xp: number
@@ -88,7 +91,7 @@ function freshRun(): Run {
     t: 0, hp: START_HP, maxHp: START_HP, xp: 0, level: 1, enemies: [], gems: [], sparks: [], floaters: [], rings: [], bolts: [],
     nextSpawn: 1, nextBoss: BOSS_EVERY, cooldowns: { major: 0, minor: 0, dominant: 0, diminished: 0 }, lastFamily: null,
     played: [], presses: [], chordShape: '', freezeUntil: 0, slowUntil: 0, shieldUntil: 0, doubleXpUntil: 0, shake: 0, ups: {},
-    kills: 0, score: 0, banner: null, last: performance.now(), nextId: 1, aspect: 1.6,
+    kills: 0, score: 0, banner: null, last: performance.now(), nextId: 1, aspect: 1.6, mistakes: loadMistakes('survival'),
   }
 }
 
@@ -210,7 +213,7 @@ export function SurvivalGame() {
         <span className="topbar-spacer" />
         <MidiButton keyboard={keyboard} />
       </header>
-      <main className="survival-main">
+      <main className="game-main survival-main">
         <ExerciseStatus error="" readiness={readiness} keyboard={keyboard} />
         {(phase === 'setup' || phase === 'over' || phase === 'won') && <section className="invaders-setup pixel-panel" aria-label="Game settings">
           {result && <p className="invaders-result pixel-font">{result.won ? 'You survived!' : 'Game over'} · {clock(result.seconds)} · {result.kills} enemies · level {result.level}
@@ -224,6 +227,7 @@ export function SurvivalGame() {
             <label><input type="checkbox" checked={settings.sevenths} onChange={(e) => change({ sevenths: e.target.checked })} /> 7th chords too</label>
             <label><input type="checkbox" checked={settings.roots === 'all'} onChange={(e) => change({ roots: e.target.checked ? 'all' : 'naturals' })} /> Sharps and flats (all twelve roots)</label>
             <label><input type="checkbox" checked={settings.practice} onChange={(e) => change({ practice: e.target.checked })} /> Practice (enemies do no harm)</label>
+            <FocusOption game="survival" checked={!!settings.focus} onChange={(focus) => change({ focus })} />
           </div>
           <div className="invaders-row" role="radiogroup" aria-label="Enemy speed">
             <span>Enemy speed</span>
@@ -327,6 +331,7 @@ function play(r: Run, note: number, held: Set<number>): void {
     if (!destroys(enemy.target, held, r.presses)) continue
     hit(r, enemy, now)
     countAnswer('sightreading', true)
+    if (!enemy.touched) recordRight('survival', enemy.target.item) // in time: one miss taken off
     destroyed = true
     if (enemy.target.kind !== 'chord') r.presses = [] // a run or an interval counts once
   }
@@ -413,7 +418,7 @@ function step(r: Run, seconds: number, now: number, settings: SurvivalSettings):
   r.nextSpawn -= seconds
   if (r.nextSpawn <= 0 && settings.kinds.length) {
     r.nextSpawn = spawnGap(r.t) / speedFactor(settings.speed)
-    spawn(r, makeTarget(nextKind(settings.kinds), settings), false)
+    spawn(r, nextTarget(settings, r.mistakes), false)
   }
   if (r.t >= r.nextBoss) {
     r.nextBoss += BOSS_EVERY
@@ -431,7 +436,10 @@ function step(r: Run, seconds: number, now: number, settings: SurvivalSettings):
     const d = Math.hypot(dx, dy)
     if (d > TOUCH) {
       if (!frozen) { e.x += (dx / d) * speed * (e.boss ? 0.6 : 1) * seconds; e.y += (dy / d) * speed * (e.boss ? 0.6 : 1) * seconds }
-    } else if (!settings.practice && now > r.shieldUntil) {
+    } else {
+      // An enemy that reaches you is a mistake to work on (once per enemy, in practice too)
+      if (!e.touched) { e.touched = true; recordMiss('survival', e.target.item) }
+      if (settings.practice || now <= r.shieldUntil) continue
       r.hp -= TOUCH_DAMAGE * seconds * (e.boss ? 2 : 1)
       r.shake = Math.max(r.shake, 4)
       if (Math.random() < seconds * 3) playSound('hurt')
@@ -470,7 +478,7 @@ function step(r: Run, seconds: number, now: number, settings: SurvivalSettings):
 function spawn(r: Run, target: Target, boss: boolean): void {
   const angle = Math.random() * Math.PI * 2
   const rx = r.aspect / 2 + 0.08
-  r.enemies.push({ id: r.nextId++, target, x: r.aspect / 2 + Math.cos(angle) * rx, y: 0.5 + Math.sin(angle) * 0.58, hp: boss ? BOSS_HP : 1, boss, flash: 0, phase: Math.random() })
+  r.enemies.push({ id: r.nextId++, target, x: r.aspect / 2 + Math.cos(angle) * rx, y: 0.5 + Math.sin(angle) * 0.58, hp: boss ? BOSS_HP : 1, boss, flash: 0, phase: Math.random(), touched: false })
 }
 
 /** A palette colour. */

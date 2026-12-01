@@ -6,6 +6,7 @@
 import { matchesPlayedChord } from '../../exercises/sightReading'
 import { noteName, parseChord } from '../../music/chords'
 import { speedFactor, type GameSpeed } from '../speed'
+import { focusPick } from '../mistakes'
 
 export type InvadersMode = 'intervals' | 'chords'
 export type Direction = 'up' | 'down' | 'together' | 'mixed'
@@ -44,6 +45,7 @@ export interface InvadersSettings {
   chords: string[]
   key: number | 'random' // the key the chords are in (and the intervals start from)
   speed?: GameSpeed // how fast the invaders come (before it existed: normal)
+  focus?: boolean // the intervals and chords missed come back more often (mistakes.ts)
 }
 
 export const DEFAULT_INVADERS: InvadersSettings = {
@@ -73,10 +75,24 @@ export interface Question {
   symbol?: string // a chord's symbol in the key (to judge keys played)
 }
 
-/** A random question of the settings in a key (`random` gives numbers from 0 to 1). */
-export function makeQuestion(settings: InvadersSettings, keyPc: number, random: () => number = Math.random): Question {
+/** What a question is remembered as when it is missed (mistakes.ts): "intervals:M3", "chords:V7". */
+export const questionItem = (mode: InvadersMode, answer: string): string => `${mode}:${answer}`
+
+/** A remembered item as "To work on" shows it (M3, V7), or null when it is not one. */
+export function itemLabel(item: string): string | null {
+  const [mode, id] = item.split(':')
+  const known = mode === 'intervals' ? INTERVALS.some((i) => i.id === id) : mode === 'chords' && CHORDS.some((c) => c.id === id)
+  return known ? id : null
+}
+
+/**
+ * A question of the settings in a key (`random` gives numbers from 0 to 1): a random answer of
+ * those chosen, or with the focus on often one of the mistakes among them (mistakes.ts focusPick).
+ */
+export function makeQuestion(settings: InvadersSettings, keyPc: number, random: () => number = Math.random, mistakes: Record<string, number> = {}): Question {
   const choices = choicesOf(settings)
-  const answer = choices[Math.floor(random() * choices.length)]
+  const focused = settings.focus ? focusPick(mistakes, (item) => choices.some((id) => questionItem(settings.mode, id) === item), random) : null
+  const answer = focused ? focused.slice(settings.mode.length + 1) : choices[Math.floor(random() * choices.length)]
   if (settings.mode === 'intervals') {
     const interval = INTERVALS.find((i) => i.id === answer)!
     const low = 55 + ((keyPc + Math.floor(random() * 12)) % 12) // G3 to F#4

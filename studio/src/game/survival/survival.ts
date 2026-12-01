@@ -9,6 +9,7 @@ import { noteName, parseChord, type Chord } from '../../music/chords'
 import { scaleName } from '../../music/scales'
 import { symbolText } from '../../music/chordText'
 import type { GameSpeed } from '../speed'
+import { focusPick } from '../mistakes'
 
 export type EnemyKind = 'chord' | 'scale' | 'interval'
 
@@ -16,6 +17,7 @@ export type EnemyKind = 'chord' | 'scale' | 'interval'
 export interface Target {
   kind: EnemyKind
   label: string
+  item: string // what is remembered when it is missed (mistakes.ts): "chord:<root>:<type>", "scale:<root>:<scale>", "interval:<semitones>:<up|down>"
   symbol?: string // a chord, in chord notation (C7, F-7, Bbh7)
   scale?: { root: number; steps: number[] } // a scale: its root's pitch class and steps
   interval?: { from: number; semitones: number; up: boolean } // the first note's pitch class, the interval and its direction
@@ -49,6 +51,7 @@ export interface SurvivalSettings {
   roots: 'naturals' | 'all' // the roots: C D E F G A B only, or all twelve
   practice: boolean // enemies do no harm
   speed?: GameSpeed // how fast enemies come (before it existed: normal)
+  focus?: boolean // enemies carry the chords, scales and intervals missed more often (mistakes.ts)
 }
 export const DEFAULT_SURVIVAL: SurvivalSettings = { kinds: ['chord', 'scale', 'interval'], sevenths: true, roots: 'naturals', practice: false, speed: 'normal' }
 
@@ -64,23 +67,83 @@ const NATURALS = [0, 2, 4, 5, 7, 9, 11]
 /** A name for a pitch class, flats for the black keys (as lead sheets mostly write them). */
 const pcName = (pc: number) => noteName(pc, true).replace('b', '♭')
 
+/** A chord target: a root (pitch class) and a chord type (index in CHORD_TYPES). */
+function chordTarget(root: number, type: number): Target {
+  const symbol = `${noteName(root, true)}${CHORD_TYPES[type].suffix}`
+  return { kind: 'chord', symbol, label: symbolText(symbol), item: `chord:${root}:${type}` }
+}
+
+/** A scale target: a root (pitch class) and a scale (index in SCALES). */
+function scaleTarget(root: number, scale: number): Target {
+  const steps = SCALES[scale]
+  const name = scaleName(steps).replace(' (natural minor)', '')
+  return { kind: 'scale', scale: { root, steps }, label: `${pcName(root)} ${name}`, item: `scale:${root}:${scale}` }
+}
+
+/** An interval target: its first note (pitch class), its size in semitones and its direction. */
+function intervalTarget(from: number, semitones: number, up: boolean): Target {
+  return { kind: 'interval', interval: { from, semitones, up }, label: `${pcName(from)}${intervalName(semitones, up)}`, item: `interval:${semitones}:${up ? 'up' : 'down'}` }
+}
+
+/** An interval's name with its direction, as enemies carry it (↑M3, ↓P5). */
+const intervalName = (semitones: number, up: boolean) => `${up ? '↑' : '↓'}${INTERVAL_NAMES[semitones]}`
+
 /** A random target of a kind (`random` gives numbers from 0 to 1). */
 export function makeTarget(kind: EnemyKind, settings: SurvivalSettings, random: () => number = Math.random): Target {
   const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)]
   const root = settings.roots === 'naturals' ? pick(NATURALS) : Math.floor(random() * 12)
   if (kind === 'chord') {
-    const type = pick(CHORD_TYPES.filter((t) => settings.sevenths || t.group === 'triads'))
-    const symbol = `${noteName(root, true)}${type.suffix}`
-    return { kind, symbol, label: symbolText(symbol) }
+    const types = CHORD_TYPES.flatMap((type, index) => (settings.sevenths || type.group === 'triads' ? [index] : []))
+    return chordTarget(root, pick(types))
   }
-  if (kind === 'scale') {
-    const steps = pick(SCALES)
-    const name = scaleName(steps).replace(' (natural minor)', '')
-    return { kind, scale: { root, steps }, label: `${pcName(root)} ${name}` }
-  }
-  const semitones = 1 + Math.floor(random() * 12)
-  const up = random() < 0.6
-  return { kind, interval: { from: root, semitones, up }, label: `${pcName(root)}${up ? '↑' : '↓'}${INTERVAL_NAMES[semitones]}` }
+  if (kind === 'scale') return scaleTarget(root, Math.floor(random() * SCALES.length))
+  return intervalTarget(root, 1 + Math.floor(random() * 12), random() < 0.6)
+}
+
+/** A remembered item's parts: its kind and two numbers (root and type, or semitones and direction), or null. */
+function parseItem(item: string): { kind: EnemyKind; a: number; b: number; up: boolean } | null {
+  const match = /^(chord|scale|interval):(\d+):(\d+|up|down)$/.exec(item)
+  if (!match) return null
+  const kind = match[1] as EnemyKind
+  const a = Number(match[2])
+  const b = kind === 'interval' ? 0 : Number(match[3])
+  const valid = kind === 'chord' ? a < 12 && b < CHORD_TYPES.length : kind === 'scale' ? a < 12 && b < SCALES.length : a >= 1 && a <= 12
+  return valid ? { kind, a, b, up: match[3] === 'up' } : null
+}
+
+/** Whether the settings allow a remembered item (its kind chosen, its root and chord type allowed). */
+export function itemAllowed(item: string, settings: SurvivalSettings): boolean {
+  const parts = parseItem(item)
+  if (!parts || !settings.kinds.includes(parts.kind)) return false
+  if (parts.kind === 'interval') return true
+  if (settings.roots === 'naturals' && !NATURALS.includes(parts.a)) return false
+  return parts.kind !== 'chord' || settings.sevenths || CHORD_TYPES[parts.b].group === 'triads'
+}
+
+/** The target of a remembered item (an interval from a random first note), or null when it is not one. */
+export function targetOfItem(item: string, settings: SurvivalSettings, random: () => number = Math.random): Target | null {
+  const parts = parseItem(item)
+  if (!parts) return null
+  if (parts.kind === 'chord') return chordTarget(parts.a, parts.b)
+  if (parts.kind === 'scale') return scaleTarget(parts.a, parts.b)
+  const roots = settings.roots === 'naturals' ? NATURALS : Array.from({ length: 12 }, (_, pc) => pc)
+  return intervalTarget(roots[Math.floor(random() * roots.length)], parts.a, parts.up)
+}
+
+/** A remembered item as "To work on" shows it: F♯ø7, G Locrian, ↓P5 (an interval from any note). */
+export function itemLabel(item: string): string | null {
+  const parts = parseItem(item)
+  if (!parts) return null
+  return parts.kind === 'interval' ? intervalName(parts.a, parts.up) : targetOfItem(item, DEFAULT_SURVIVAL)!.label
+}
+
+/**
+ * The next enemy's target: with the focus on, often one of the mistakes the settings allow
+ * (mistakes.ts focusPick), otherwise a random target of a kind chosen.
+ */
+export function nextTarget(settings: SurvivalSettings, mistakes: Record<string, number>, random: () => number = Math.random): Target {
+  const item = settings.focus ? focusPick(mistakes, (candidate) => itemAllowed(candidate, settings), random) : null
+  return (item && targetOfItem(item, settings, random)) || makeTarget(nextKind(settings.kinds, random), settings, random)
 }
 
 /**

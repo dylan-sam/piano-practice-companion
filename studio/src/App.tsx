@@ -12,8 +12,8 @@ import { useSubstitutedChart } from './ui/useSubstitutedChart'
 import { reportError } from './errorReports'
 import { chartFromHash, labFromHash, styleShareUrl } from './formats/share'
 import { addTunes, loadTunes, saveTune } from './library/db'
-import { CHORD_SOURCES, importByName, LEAD_SOURCES, type ImportTarget } from './library/importTunes'
-import { addToPlaylist, addToPlaylistNamed, createPlaylist, deleteSongs, SHARED_PLAYLIST, showPlaylist } from './library/playlists'
+import { CHORD_SOURCES, importByName, LEAD_SOURCES, saveImport, type ImportTarget } from './library/importTunes'
+import { addToPlaylist, createPlaylist, deleteSongs, SHARED_PLAYLIST, showPlaylist } from './library/playlists'
 import { fetchChocoTune } from './library/choco'
 import { loadMyStyles, myStyleId, removeMyStyle, saveMyStyle } from './library/myStyles'
 import { hasMelody, withoutMelody, type Chart as ChartData } from './music/chart'
@@ -163,6 +163,23 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
   const [transpose, setTranspose] = useState(0)
   const [bpm, setBpm] = useState(STARTER.chart.bpm)
   const [importOpen, setImportOpen] = useState(false)
+  // A song opened from a Piano Practice Companion link, waiting for the playlist it goes into
+  const [sharedChart, setSharedChart] = useState<ChartData | null>(null)
+  /**
+   * Read a shared link in the URL fragment: its Pattern Creator style opens at once, its song asks
+   * which playlist it goes into (as an import does); the fragment is then cleared. A style link may
+   * carry a song too, so both are read before the fragment is cleared.
+   */
+  const receiveShared = async () => {
+    const sharedStyle = await labFromHash(window.location.hash)
+    const shared = await chartFromHash(window.location.hash)
+    if (sharedStyle) openSharedStyleRef.current(sharedStyle)
+    if (!shared) return
+    setSharedChart(shared)
+    history.replaceState(null, '', window.location.pathname + window.location.search)
+  }
+  const receiveSharedRef = useRef(receiveShared)
+  useEffect(() => { receiveSharedRef.current = receiveShared })
   const [choruses, setChoruses] = useState(3)
   const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState<Position | null>(null)
@@ -350,19 +367,9 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
       // Lead sheets served with the app (the licks and exercises are in Exercises Sightreading)
       const bundled = await loadBundledLeadSheets()
       let all = [...saved, ...bundled]
-      const shared = await chartFromHash(window.location.hash)
-      const sharedStyle = await labFromHash(window.location.hash)
-      if (sharedStyle) openSharedStyleRef.current(sharedStyle)
-      let open: Tune | undefined
-      if (shared) {
-        const [added] = await addTunes([shared], 'link')
-        await addToPlaylistNamed(SHARED_PLAYLIST, [added])
-        all = [...all.filter((t) => t.id !== added.id), added]
-        open = added
-        history.replaceState(null, '', window.location.pathname)
-      } else {
-        open = all.find((t) => t.id === localStorage.getItem(lastTuneKey(mode)))
-      }
+      // A shared link: its style opens now, its song once a playlist is chosen for it
+      await receiveSharedRef.current()
+      let open = all.find((t) => t.id === localStorage.getItem(lastTuneKey(mode)))
       // A catalog chart asked for in the address (chord player only: the catalog has no melodies)
       const requestedTrack = leadMode ? null : new URLSearchParams(window.location.search).get('track')
       if (requestedTrack) {
@@ -385,22 +392,18 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
 
   // A share link opened while the app is already open only changes the URL fragment
   useEffect(() => {
-    // Open the tune and Pattern Creator style that a shared link carries
-    const onHash = async () => {
-      // A style link may carry a tune too; read both before the fragment is cleared
-      const sharedStyle = await labFromHash(window.location.hash)
-      const shared = await chartFromHash(window.location.hash)
-      if (sharedStyle) openSharedStyleRef.current(sharedStyle)
-      if (!shared) return
-      const [added] = await addTunes([shared], 'link')
-      await addToPlaylistNamed(SHARED_PLAYLIST, [added])
-      setTunes((all) => [...all.filter((t) => t.id !== added.id), added])
-      showTune(added)
-      history.replaceState(null, '', window.location.pathname)
-    }
+    const onHash = () => void receiveSharedRef.current()
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
-  }, [showTune])
+  }, [])
+
+  /** Save the shared song into the playlist chosen (as an import of a link), then open it. */
+  const saveShared = async (target: ImportTarget) => {
+    if (!sharedChart) return
+    setSharedChart(null)
+    const { added } = await saveImport('link', [{ name: SHARED_PLAYLIST, charts: [sharedChart] }], [target])
+    showAddedTunes(added)
+  }
 
   /** Add imported tunes to the open library and select the first one. */
   const showAddedTunes = useCallback((added: Tune[]) => {
@@ -824,6 +827,8 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
         sources={leadMode ? LEAD_SOURCES : CHORD_SOURCES} onImported={showAddedTunes} />
       <SaveToPlaylist open={saving} title={draft?.chart.title.trim() || 'Untitled'}
         onSave={(target) => void saveDraftAsNew(target)} onCancel={() => setSaving(false)} />
+      <SaveToPlaylist open={!!sharedChart} title={sharedChart?.title.trim() || 'Untitled'} newName={SHARED_PLAYLIST}
+        onSave={(target) => void saveShared(target)} onCancel={() => setSharedChart(null)} />
       <ManagePlaylists song={managing && draft?.from ? draft.from : null} onClose={() => setManaging(false)}
         onDeleted={(ids) => setTunes((all) => all.filter((t) => !ids.includes(t.id)))} />
     </div>

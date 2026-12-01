@@ -2,7 +2,7 @@
 // horizontal scroll bar.
 
 import { expect, test } from '@playwright/test'
-import { collectErrors, overflows } from './helpers'
+import { collectErrors, cutOff, overflows } from './helpers'
 
 const SCREENS = [
   '/', '/play-along', '/ear-training', '/sightreading',
@@ -137,4 +137,24 @@ test('the Appearance panel opens under its button on a phone', async ({ page }) 
   expect((await panel.boundingBox())!.y).toBeGreaterThan((await button.boundingBox())!.y)
   await page.getByRole('radio', { name: /Light mode/ }).click()
   expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('light')
+})
+
+// Every screen and menu scrolls: no button, link or field is left below a part of the page that
+// hides what overflows it, on a phone held upright or sideways
+test('every screen can be scrolled to its last control on a phone', async ({ page }) => {
+  test.setTimeout(240_000)
+  const paths = ['/', '/play-along', '/ear-training', '/sightreading', '/improvisation', '/games', '/play-along/chords',
+    '/play-along/lead-sheets', '/ear-training/name-the-progression', '/ear-training/melodic-dictation', '/ear-training/invaders',
+    '/sightreading/chords', '/sightreading/lead-sheets', '/sightreading/exercises', '/sightreading/licks', '/improvisation/free',
+    '/lessons', '/lessons/step?id=w2-hands1', '/games/survival', '/studio-room', '/achievements']
+  const found: string[] = []
+  for (const size of [{ width: 360, height: 640 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(size)
+    for (const path of paths) {
+      await page.goto(path)
+      await page.waitForTimeout(800)
+      for (const control of await cutOff(page)) found.push(`${path} at ${size.width}x${size.height}: ${control}`)
+    }
+  }
+  expect(found).toEqual([])
 })

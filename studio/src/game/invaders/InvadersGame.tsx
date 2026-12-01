@@ -24,10 +24,12 @@ import { INVADER_ART } from './invadersArt'
 import { playSound, type GameSound } from '../sounds'
 import {
   choicesOf, CHORDS, COLUMNS, DEFAULT_INVADERS, FORMATION_HEIGHT, FORMATION_WIDTH, formationBottom, INTERVALS, isInvadersSettings,
-  keysAnswer, makeQuestion, march, MIN_CHOICES, newWave, waveSpeed, pickTarget, points, ROWS, type Direction, type Formation, type Invader,
+  keysAnswer, makeQuestion, march, questionItem, MIN_CHOICES, newWave, waveSpeed, pickTarget, points, ROWS, type Direction, type Formation, type Invader,
   type InvadersSettings, type Question,
 } from './invaders'
 import { GAME_SPEEDS } from '../speed'
+import { loadMistakes, recordMiss, recordRight } from '../mistakes'
+import { FocusOption } from '../FocusOption'
 import '../game.css'
 
 const SETTINGS_KEY = 'eartraining:invaders'
@@ -57,6 +59,7 @@ interface Run {
   combo: number
   lives: number
   keyPc: number
+  mistakes: Record<string, number> // the game's mistakes when it started (Focus on my mistakes)
   last: number
   banner: { text: string; at: number } | null
   waiting: boolean // between an answer and the next question
@@ -69,6 +72,7 @@ function freshRun(keyPc: number): Run {
   return {
     formation: newWave(1), target: null, question: null, askedAt: 0, shot: null, laser: null, booms: [], reveal: null,
     score: 0, combo: 0, lives: LIVES, keyPc, last: performance.now(), banner: null, waiting: true, step: 0, stepAt: 0,
+    mistakes: loadMistakes('invaders'),
   }
 }
 
@@ -110,7 +114,7 @@ export function InvadersGame() {
     const r = run.current
     if (!r || phaseRef.current !== 'play') return
     r.target = pickTarget(r.formation)
-    r.question = r.target ? makeQuestion(settings, r.keyPc) : null
+    r.question = r.target ? makeQuestion(settings, r.keyPc, Math.random, r.mistakes) : null
     r.askedAt = performance.now()
     r.waiting = false
     hear()
@@ -134,6 +138,9 @@ export function InvadersGame() {
     r.waiting = true
     const right = id === r.question.answer
     countAnswer('ear', right)
+    const item = questionItem(settings.mode, r.question.answer)
+    if (right) recordRight('invaders', item)
+    else recordMiss('invaders', item)
     if (right) {
       const fast = performance.now() - r.askedAt < FAST_MS
       r.shot = { invader: r.target, at: performance.now(), fast }
@@ -167,7 +174,7 @@ export function InvadersGame() {
     later(500, hear)
     if (r.lives <= 0) later(900, finish)
     else later(2200, ask)
-  }, [later, ask, hear, finish, names])
+  }, [later, ask, hear, finish, names, settings.mode])
 
   /** Start a game: a new wave, then the key's tonic (intervals) or cadence (chords), then the first question. */
   const start = useCallback(async () => {
@@ -253,7 +260,7 @@ export function InvadersGame() {
         <span className="topbar-spacer" />
         <MidiButton keyboard={keyboard} />
       </header>
-      <main className="invaders-main">
+      <main className="game-main invaders-main">
         <ExerciseStatus error="" readiness={readiness} keyboard={keyboard} midiNeeded={false} />
 
 
@@ -286,6 +293,9 @@ export function InvadersGame() {
             <span>Speed</span>
             {GAME_SPEEDS.map((speed) => <button key={speed.id} role="radio" aria-checked={(settings.speed ?? 'normal') === speed.id} className="chip"
               onClick={() => change({ speed: speed.id })}>{speed.text}</button>)}
+          </div>
+          <div className="invaders-row">
+            <FocusOption game="invaders" checked={!!settings.focus} onChange={(focus) => change({ focus })} />
           </div>
           <label className="invaders-row">Key
             <select className="select" value={String(settings.key)} onChange={(e) => change({ key: e.target.value === 'random' ? 'random' : Number(e.target.value) })}>

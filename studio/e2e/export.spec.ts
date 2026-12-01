@@ -62,6 +62,16 @@ test('Export song as... copies a link that opens the song, and downloads MusicXM
   await expect(menu.getByText('Link copied')).toBeVisible()
   const link = await page.evaluate(() => navigator.clipboard.readText())
   expect(link).toContain('#tune=')
+  // Opened in a fresh browser, the link asks which playlist the song goes into
+  const other = await context.browser()!.newPage()
+  await other.goto(link)
+  const save = other.getByRole('dialog', { name: /Save/ })
+  await expect(save.getByRole('textbox', { name: /Name of the new playlist/ })).toHaveValue('Shared with me')
+  await save.getByRole('textbox', { name: /Name of the new playlist/ }).fill('From a friend')
+  await save.getByRole('button', { name: 'Save' }).click()
+  await expect(other.getByRole('combobox', { name: 'Playlist' }).locator('option:checked')).toHaveText('From a friend (1)')
+  await expect(other.locator('.library-list .tune.active, .library-list [aria-current="true"]').first()).toBeVisible()
+  await other.close()
   const download = page.waitForEvent('download')
   await menu.getByRole('button', { name: /^MusicXML/ }).click()
   const file = await download

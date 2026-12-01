@@ -14,6 +14,31 @@ export function collectErrors(page: Page): string[] {
 export const overflows = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
 
+/**
+ * The controls no scrolling can bring into view, as "label in .class": walking up from each
+ * button, link or field, a parent that hides its overflow (and does not scroll) while the control,
+ * or the scroll area holding it, lies below that parent's bottom edge.
+ */
+export const cutOff = (page: Page) => page.evaluate(() => {
+  const out: string[] = []
+  const pageHides = [document.documentElement, document.body].some((node) => /(hidden|clip)/.test(getComputedStyle(node).overflowY))
+  for (const control of document.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [role="button"], [role="radio"], [role="tab"]')) {
+    if (control.closest('[aria-hidden="true"], [inert]') || getComputedStyle(control).visibility === 'hidden') continue
+    let rect = control.getBoundingClientRect()
+    if (rect.width < 4 || rect.height < 4) continue
+    let culprit = ''
+    for (let node = control.parentElement; node && node !== document.documentElement && !culprit; node = node.parentElement) {
+      const style = getComputedStyle(node)
+      const box = node.getBoundingClientRect()
+      if (/(auto|scroll)/.test(style.overflowY)) rect = box // reachable by scrolling it: now it must show
+      else if (/(hidden|clip)/.test(style.overflowY) && box.height > 0 && rect.top >= box.bottom - 2) culprit = node.className || node.tagName
+    }
+    if (!culprit && pageHides && rect.top >= innerHeight - 2) culprit = 'the page'
+    if (culprit) out.push(`${(control.getAttribute('aria-label') || control.textContent || control.tagName).trim().slice(0, 30)} in .${String(culprit).split(' ')[0]}`)
+  }
+  return out
+})
+
 /** The text of the bottom bar's readout ("Bar 3 of 12", "Count-in"...), with plain spaces. */
 export const readout = async (page: Page) => (await page.locator('.readout').innerText()).replace(/ /g, ' ')
 

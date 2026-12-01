@@ -67,6 +67,13 @@ test('Interval & Chord Invaders: a wrong answer costs a shield and shows the rig
     await page.waitForTimeout(400)
   }
   await expect(page.getByText(/Game over · wave \d+ · \d+ points/)).toBeVisible({ timeout: 30_000 })
+  // The wrong answers are remembered: the focus option counts them, the home screen lists them
+  await expect(page.getByRole('checkbox', { name: /Focus on my mistakes/ })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText(/Focus on my mistakes \([1-9]\d* to work on\)/)).toBeVisible()
+  await page.getByRole('checkbox', { name: /Focus on my mistakes/ }).check()
+  await page.goto('/')
+  await expect(page.locator('.stat-work-list')).toContainText(/Missed most in Interval & Chord Invaders: (M2|M3|P4|P5|P8)/)
   expect(errors).toEqual([])
 })
 
@@ -103,4 +110,23 @@ test('a game opened from the Games menu goes back to it', async ({ page }) => {
   await page.getByRole('link', { name: /Interval & Chord Invaders/ }).click()
   await page.locator('.wordmark').click()
   await expect(page).toHaveURL(/\/games$/)
+})
+
+// The game screens scroll inside the app's fixed-height layout: their Start button, under the
+// canvas and the settings, can be reached by scrolling on a phone held either way and on a laptop
+test('the Start button of Survival and Invaders can be scrolled to on any screen', async ({ page }) => {
+  const errors = collectErrors(page)
+  for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1280, height: 600 }]) {
+    await page.setViewportSize(size)
+    for (const path of ['/games/survival', '/ear-training/invaders']) {
+      await page.goto(path)
+      const start = page.getByRole('button', { name: 'Start' })
+      await expect(start).toBeAttached()
+      // Scroll with the wheel, as a person would (a click would scroll it into view by itself)
+      await page.mouse.move(size.width / 2, size.height / 2)
+      for (let i = 0; i < 15; i++) await page.mouse.wheel(0, 400)
+      await expect(start, `${path} at ${size.width}x${size.height}`).toBeInViewport()
+    }
+  }
+  expect(errors).toEqual([])
 })
