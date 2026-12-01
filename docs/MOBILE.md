@@ -86,6 +86,11 @@ nothing hides behind the phone's own buttons.
 | Tablet, laptop, narrow window | up to 1759 px wide | the desktop layout; the bottom bar's controls, Chords, Substitutions, Practice and Mixer in a Settings panel at the bottom right |
 | Desktop | 1760 px wide or more | everything in view, no Settings panel |
 
+The games fit the phone too (`src/game/game.css`): Survival, Invaders, the Runner
+and the falling notes fill the screen's height when the phone is held sideways.
+The Runner and the falling notes need the width of a sideways phone: held upright
+(below 600 px wide), they ask to be turned (`usePortraitPhone.ts`).
+
 On every screen except the desktop, the play bar keeps only play, the position
 and a **Settings** button. The panel it opens holds style, pattern, key, tempo,
 choruses, Practice and Mixer (`ui/TransportSettings.tsx`). The breakpoints live

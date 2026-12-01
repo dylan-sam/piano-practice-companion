@@ -1,5 +1,7 @@
 # The game
 
+![The Games menu](images/games.png)
+
 The game makes daily practice a habit. It is meant to be kind: practice counts
 however it is done, nothing is lost loudly, and nothing costs real money. All of
 it is kept on the device (browser storage, key `eartraining:game`) and is
@@ -35,6 +37,8 @@ taken from *coins earned*, which an achievement counts.
 
 ## Daily missions (`missions.ts`)
 
+![Coins, the daily gift and the missions on the home screen](images/game-home.png)
+
 Three a day: one about **time** (practise 10 or 20 minutes, 10 minutes of
 lesson steps), one about **right answers** (30 or 60 right, 25 chords or notes
 right while sightreading, 10 right in ear training, 20 Perfect hits, 15
@@ -60,6 +64,8 @@ announced: the home screen just offers to start a new one.
 
 ## Achievements (`achievements.ts`, `badgeArt.ts`)
 
+![The achievements page](images/achievements.png)
+
 Thirty-five milestones of real practice, each a medal (bronze, silver or gold)
 with a picture: first practice, 1, 10 and 50 hours, 3, 7 and 30 days in a row,
 1, 25 and 100 lesson steps, 100, 1,000 and 10,000 chords or notes right while
@@ -75,6 +81,8 @@ opens, after each write of the practice log (every 10 seconds of practice) and
 after each game event (`gameCheck.ts`).
 
 ## The studio room (`shop.ts`, `roomLayout.ts`, `roomArt.ts`)
+
+![A studio room with a grand piano and a band](images/studio-room.png)
 
 Setting `FREE_FOR_TESTING` in `shop.ts` to true makes everything free, to try
 the cosmetics out (it is false: things cost their price).
@@ -93,6 +101,8 @@ drummer their sticks, the producer a laptop (and headphones). You (also the
 runner and the hero of Survival) wear the look chosen for "You".
 
 ## Falling notes (`falling/`)
+
+![Falling notes in Lead Sheet Sightreading](images/falling-notes.png)
 
 An alternative to the sheet in Lead Sheet, Exercises and Lick Sightreading
 (**Display → Falling notes**), and so in the lessons that open them. Notes fall
@@ -118,6 +128,8 @@ the screen asks to be turned sideways.
 
 ## Interval & Chord Invaders (`invaders/`)
 
+![Interval & Chord Invaders](images/invaders.png)
+
 An ear-training game (**Ear Training → Interval & Chord Invaders**). A wave of
 eighteen note-shaped invaders marches across and comes down. One at a time an
 invader of the lowest row glows and sounds its question:
@@ -142,6 +154,8 @@ missions and achievements.
 
 ## The Runner (`runner/`)
 
+![The Runner in Chord Sightreading](images/runner.png)
+
 An alternative to the chart in Chord Sightreading (**Display → Runner**), for
 songs and infinite lines. You (dressed as in your studio) run through the song
 in time with the band; each chord is a crate on the track with its name above,
@@ -165,6 +179,8 @@ readers (`GameSync.tsx`), the same setting as the Mixer's: if notes reach the
 keyboard before they are heard, raise it; if after, lower it.
 
 ## Survival (`survival/`)
+
+![Survival](images/survival.png)
 
 A survivors-like game (**Games → Survival**), played with a MIDI keyboard. You
 stand in the middle; enemies come from every side, faster as the minutes go,

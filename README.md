@@ -2,8 +2,8 @@
 
 An app for practising harmony at the piano with real songs: play along with a band on
 **38,307 chord charts**, train your ear to name chord progressions, sight-read
-chords and melodies and improvise on a MIDI keyboard, and follow a 46-week
-jazz piano program. It runs in a desktop browser and as an Android or iOS app.
+chords and melodies and improvise on a MIDI keyboard, play retro arcade games
+that train the same skills, and follow a 46-week jazz piano program. It runs in a desktop browser and as an Android or iOS app.
 
 The charts come from [ChoCo](https://github.com/smashub/choco), a large open
 chord corpus, checked and corrected for this project (see [the data](#the-data)).
@@ -41,6 +41,7 @@ Dark mode, light mode or your own colours are under **Appearance**.
 | **Sightreading** (MIDI keyboard) | [Chord Sightreading](#chord-sightreading), [Lead Sheet Sightreading](#lead-sheet-and-exercises-sightreading), [Exercises Sightreading](#lead-sheet-and-exercises-sightreading), [Lick Sightreading](#lick-sightreading) |
 | **Improvisation** (MIDI keyboard) | [Free Improvisation](#free-improvisation) |
 | **Lessons** | [a 46-week jazz piano program](#lessons) |
+| **Games** (MIDI keyboard) | [Survival](#survival), [Runner](#runner), [Falling notes](#falling-notes), [Interval & Chord Invaders](#interval--chord-invaders), with [coins, missions, a streak, achievements and a studio room](#coins-missions-and-your-studio) |
 
 <img src="docs/images/home.png" alt="The home screen" width="640">
 
@@ -159,22 +160,78 @@ itself when the target is reached. Nothing is locked
 
 <img src="docs/images/lesson-step.png" alt="A lesson step's page" width="640">
 
-### The game
+### Games
+
+![The Games menu](docs/images/games.png)
+
+The **Games** menu on the home screen turns practice into retro arcade games,
+played on a MIDI keyboard (Invaders also with buttons on screen). Each game can
+be slower or faster (enemy speed), its hit effects and sounds turned off, and the
+Runner and the falling notes stay a click away in the Display menu of the
+sightreading screens ([docs/GAME.md](docs/GAME.md)).
+
+#### Survival
+
+![Survival](docs/images/survival.png)
+
+Enemies come from every side, each carrying what destroys it: a **bat** a chord
+(written as on the sheets, C−7 or Cm7, F△), a **ghost** a scale (five notes of it
+in a row) and a **slime** an interval (E↓P5: E, then the A a fifth below). Play it
+and it falls. The four circles are weapons that fire when you play a chord of
+their family: **Maj** heals you and pushes enemies back, **min** slows them,
+**Dom** strikes the nearest ones, **Dim** gives a shield. Each circle greys and
+fills again clockwise while it cools down, and playing another family speeds it
+up. Chords round the cycle of fifths (ii–V, ii–V–I...) set off combos, stronger
+the longer they are. Survive ten minutes, picking an upgrade at each level;
+**Practice** makes the enemies harmless.
+
+#### Runner
+
+![The Runner in Chord Sightreading](docs/images/runner.png)
+
+Chord Sightreading as a game: the runner goes through the song with the band, and
+each chord is a crate to break by playing the chord before the runner reaches it.
+The crate arrives just as the chord is due, with the **Sync** setting (for
+Bluetooth or a slow keyboard) right under the game.
+
+#### Falling notes
+
+![Falling notes in Lead Sheet Sightreading](docs/images/falling-notes.png)
+
+Lead Sheet Sightreading as a game: the melody falls onto a keyboard, each note's
+length shown by its bar, and you play it as it lands, graded **Perfect** or
+**Good** with a burst of light. On a phone it plays held sideways.
+
+#### Interval & Chord Invaders
+
+![Interval & Chord Invaders](docs/images/invaders.png)
+
+Ear training in Space Invaders style: the formation marches down and one invader
+at a time sounds its question, an interval or a chord as a Roman numeral (the
+key's tonic or cadence plays first). Name it with the buttons or play it on the
+keyboard to shoot it down; quick answers are Perfect and build a combo. A wrong
+answer costs a shield and shows the right one, and each wave comes faster.
+
+#### Coins, missions and your studio
+
+<img src="docs/images/game-home.png" alt="Coins, the daily gift and the three daily missions on the home screen" width="640">
 
 Practice earns coins: a daily gift, three daily missions (one about time, one
-about right answers, one that sends you elsewhere in the app) and bonuses for
-days in a row. The streak is forgiving: a minute of practice counts, and streak
-freezes keep it over a missed day. Thirty-five achievements mark real
-milestones, each with a pixel-art medal. Coins buy things for your own pixel-art
-studio room: a bigger room, wallpaper, floors, pianos, instruments, band members
-you can dress, furniture and pets. Three game readers: **falling notes** onto a
-keyboard in the melody sightreaders (and the lessons that open them), the
-**Runner** in Chord Sightreading (break each chord's crate in time), and
-**Interval & Chord Invaders** in Ear Training (name or play what each invader
-sounds), with Perfect and Good hits, and **Survival** in the Games menu: enemies
-from every side carrying the chord, scale run or interval that destroys them,
-chord families as weapons and cycle-of-fifths combos. Nothing costs real money, and each part
-can be hidden (Appearance, Game) ([docs/GAME.md](docs/GAME.md)).
+about right answers, one that sends you elsewhere in the app, games included) and
+bonuses for days in a row. The **streak** is forgiving: a minute of practice
+counts, and streak freezes keep it over a missed day.
+
+<img src="docs/images/studio-room.png" alt="A pixel-art studio room with a grand piano and a band" width="640">
+
+Coins buy things for your own **pixel-art studio room**: a bigger room,
+wallpaper, floors, pianos, instruments, band members holding their instruments
+(you can change their clothes), furniture and pets.
+
+<img src="docs/images/achievements.png" alt="The achievements page" width="640">
+
+**Thirty-five achievements** mark real milestones (hours practised, days in a
+row, lesson steps, chords read, games' records), each with a pixel-art medal.
+Nothing costs real money, and each part can be hidden (Appearance, Game).
 
 ## The data
 
@@ -453,6 +510,8 @@ studio/                  the app (React, TypeScript, Vite) and its Android and i
   src/music/             chords, charts, melodies and their ABC notation, Roman numerals, practice
   src/exercises/         the practice screens; the exercise builder in src/exercises/builder/
   src/lessons/           the Lessons tab: the program, the step pages and their theory
+  src/game/              the games (Survival, Runner, falling notes, Invaders), coins, missions,
+                         streak, achievements and the pixel-art studio room
   scripts/               builds the shipped lead sheets, the licks (docs/LICKS.md) and the app icons
   src/ui/                screens and controls
   src/formats/           iReal Pro and MusicXML import and export, share links
@@ -465,7 +524,7 @@ studio/                  the app (React, TypeScript, Vite) and its Android and i
 - [docs/CHORD_NOTATION.md](docs/CHORD_NOTATION.md): how chords are written, read from iReal Pro cells and played.
 - [docs/EXERCISES.md](docs/EXERCISES.md): Name the progression, Melodic Dictation, the four sightreading screens and Free Improvisation in detail.
 - [docs/LESSONS.md](docs/LESSONS.md): the Lessons tab, its program, links and sources.
-- [docs/GAME.md](docs/GAME.md): coins, missions, the streak, achievements and the studio room.
+- [docs/GAME.md](docs/GAME.md): the games (Survival, the Runner, the falling notes, Interval & Chord Invaders), coins, missions, the streak, achievements and the studio room.
 - [docs/LICKS.md](docs/LICKS.md): the licks and exercises, how they are made and mined, and their rights.
 - [docs/MOBILE.md](docs/MOBILE.md): the Android and iOS apps, building and troubleshooting.
 - [studio/README.md](studio/README.md): the app, its styles and piano patterns.
