@@ -35,7 +35,7 @@ const SOURCES: Record<ImportSource, { label: string; help: ReactNode; placeholde
   link: {
     label: 'PPC link export',
     help: <>Paste one or more Piano Practice Companion links (Export &gt; Export song as... &gt; Piano Practice Companion link),
-      one per line, or choose a list of links (.txt) made with Export &gt; Export playlist as.... They go into &ldquo;Shared with me&rdquo;.</>,
+      one per line, or choose a list of links (.txt) made with Export &gt; Export playlist as....</>,
     placeholder: 'https://\u2026#tune=\u2026',
     input: 'PPC links',
     accept: '.txt',
@@ -140,7 +140,7 @@ export function ImportDialog({ open, onClose, sources, onImported }: ImportDialo
             </div>
           )}
           <p className="dialog-text">
-            {format.help} Songs are stored in this browser only.
+            {format.help} After reading them you choose the playlist they go into. Songs are kept on this device only: Export makes a copy.
           </p>
           <textarea
             className="dialog-input"
