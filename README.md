@@ -60,6 +60,10 @@ so you can play along.
   number of choruses goes on from where the band is; a new key starts the
   song again. A style chosen before the song starts brings its own tempo;
   once the song plays or is paused, the tempo stays as you set it.
+- **Any meter**: the band divides 5/4, 6/4 and 7/4 bars into groups of beats
+  (3 + 2, 3 + 3, 4 + 3), the drums accenting each group and the bass and piano
+  starting their figure again on it; 6/8, 9/8 and 12/8 bars have their own
+  grooves, with straight eighths even in a swing style.
 - **Practice**: loop bars, go round the keys, speed up each chorus; a metronome
   and a mixer, whose **Delay check** sets the Sync for Bluetooth speakers or
   headphones; pause and go on from the same place.

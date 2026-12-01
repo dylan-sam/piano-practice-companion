@@ -57,6 +57,7 @@ export function bassEventsForStyle(
     // line's swung approach notes would fall between them)
     const walking = PIANO_PATTERNS.find((candidate) => candidate.id === 'walking_bass')
     if (!walking) throw new Error('Swing walking bass pattern is missing')
+    // Whether a tick falls in a compound bar (counted from a little before each bar's start)
     const compoundBar = (tick: number) => timeline.bars.some((bar) => bar.compound && tick >= toTicks(bar.start) - BAR_EDGE && tick < toTicks(bar.start + bar.beats) - BAR_EDGE)
     const walked = generatePianoPattern(timeline, walking, style.swing)
       .filter((event) => event.channel === CHANNELS.bass && !compoundBar(event.tick))

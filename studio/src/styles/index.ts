@@ -1,6 +1,7 @@
 import type { BassPart, CompHit, DrumHit, StyleDefinition } from './types'
 import type { DrumName } from './drums'
 import { JAZZ_WALTZ } from './jazzWaltz'
+import { longGroups } from '../engine/meter'
 import type { Chart } from '../music/chart'
 
 // These six presets correspond to the project's existing accompaniment styles.
@@ -50,10 +51,12 @@ function makeStyle(
   }
 }
 
-// The swing ride in other meters: groups of 2, 3 or 4 beats, each accented on its second beat
-// (3/4: 1 2 3, accent on 2; 5/4: 3 + 2; 6/4: 3 + 3; 7/4: 4 + 3), so the downbeat is never
-// softer than the beats after it. A group of 3 plays beats 1, 2 and 3 of the 4/4 bar.
-const SWING_FIT: Partial<Record<number, number[]>> = { 3: [0, 1, 2], 5: [0, 1, 2, 2, 3], 6: [0, 1, 2, 0, 1, 2], 7: [0, 1, 2, 3, 0, 1, 2] }
+// The swing ride in other meters: the bar's groups of beats (longGroups: 5/4 is 3 + 2, 6/4 is
+// 3 + 3, 7/4 is 4 + 3; 3/4 is one group of 3), each accented on its second beat, so the
+// downbeat is never softer than the beats after it. A group of 3 or 4 plays the first beats of
+// the 4/4 bar; a group of 2 plays its beats 3 and 4 (the accent on 4).
+const SWING_FIT: Partial<Record<number, number[]>> = Object.fromEntries([3, 5, 6, 7].map((beats) =>
+  [beats, (longGroups(beats) ?? [beats]).flatMap((group) => group === 2 ? [2, 3] : Array.from({ length: group }, (_, beat) => beat))]))
 
 /** A style whose drums fit other meters in their own order (DrumPart.fit). */
 const withDrumFit = (style: StyleDefinition, fit: Partial<Record<number, number[]>>): StyleDefinition =>

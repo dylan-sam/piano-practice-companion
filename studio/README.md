@@ -271,7 +271,7 @@ the melody 75, the bass 30, the drums 12, so the piano and the melody ring while
 the count-in and the ride stay crisp. The swing ride is accented on 2 and 4
 (velocity 94, with the hi-hat), its skip notes soft (44). In other simple meters the swing ride plays
 groups of 2, 3 or 4 beats, each accented on its second beat (`DrumPart.fit`,
-`SWING_FIT` in `src/styles/index.ts`): 3/4 is 1 2 3 with the accent on 2, 5/4 is 3 + 2,
+`SWING_FIT` in `src/styles/index.ts`, built from `longGroups`): 3/4 is 1 2 3 with the accent on 2, 5/4 is 3 + 2,
 6/4 is 3 + 3, 7/4 is 4 + 3; 6/8, 9/8 and 12/8 keep their own patterns (`src/styles/compound.ts`).
 The chord and bass patterns follow the same groups when a chord lasts longer than 4 beats
 (`longGroups` in `src/engine/meter.ts`): the one-bar pattern starts again on each group, so a

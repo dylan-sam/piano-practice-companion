@@ -285,6 +285,10 @@ Each style starts with its natural bass:
 | Ballad | Ballad Bassline |
 | Straight Pop/Rock | Root-Fifth Bassline |
 
+In other meters the bass follows the drums: a bar of 5/4, 6/4 or 7/4 is played in
+groups of beats (3 + 2, 3 + 3, 4 + 3), the bass pattern starting again on each
+group, and a bar of 6/8, 9/8 or 12/8 gets the compound bass, its eighths straight.
+
 ### Scoring
 
 Each chord must be played while it sounds. It turns **green** as soon as the
