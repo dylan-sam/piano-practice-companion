@@ -246,6 +246,7 @@ playlist, then the other saved playlists, then the catalog's results.
 | New, Playlists, Import | Studio's tune list (above the Progressions filter and the search box) | Playlists makes, shows, renames and deletes playlists; songs are put in playlists with Edit Song > Manage playlists |
 | Edit Song → Manage playlists, Save, Save new song, Delete song | the editor | the song's playlists (no edits yet); the edits saved in place (one's own song) or as a new song into a playlist chosen, then edited on; the song deleted for good (an app song only hidden) |
 | Restore all default songs | main menu, beside Delete all my data | the App Playlist's songs deleted (hidden), the App Playlist itself, and the example exercises deleted, come back |
+| Delete all my data | main menu | everything the app keeps on the device: the app's keys in the browser storage and the song library (`src/library/resetData.ts`); until the page loads again it writes none of the app's keys, so nothing it still holds in memory comes back |
 | Import → iReal Pro (MusicXML on the lead sheet screens) | Studio's tune list | reads iReal Pro links or playlist files, then saves them into the playlists chosen |
 | Import → PPC link export | Studio's tune list | reads one or more Piano Practice Companion links (pasted, or a .txt list from Export), then saves them into a playlist |
 | Import → PPC .json export | Studio's tune list | reads a .json file made by Export; its playlist names are suggested for new playlists |

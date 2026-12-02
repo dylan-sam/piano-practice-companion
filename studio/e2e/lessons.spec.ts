@@ -97,7 +97,12 @@ test('Delete all my data asks once more, then forgets everything', async ({ page
   await page.goto('/lessons')
   await page.getByText('Unit 1. Time, chords and the first song').click()
   await page.locator('#w1-hands1').getByRole('button', { name: 'Mark done' }).click()
-  await page.evaluate(() => localStorage.setItem('other-site', 'kept'))
+  await page.evaluate(() => {
+    localStorage.setItem('other-site', 'kept')
+    // Coins earned before: the home screen holds them in memory when the data is deleted
+    const game = JSON.parse(localStorage.getItem('eartraining:game') ?? '{}')
+    localStorage.setItem('eartraining:game', JSON.stringify({ ...game, coins: 50, earned: 50 }))
+  })
   await page.goto('/')
   await page.getByRole('button', { name: 'Delete all my data' }).click()
   await expect(page.getByRole('alertdialog')).toContainText('deleted forever')
@@ -109,7 +114,12 @@ test('Delete all my data asks once more, then forgets everything', async ({ page
   await page.getByRole('button', { name: 'Yes, delete everything' }).click()
   await page.waitForLoadState('load')
   await expect(page.getByRole('button', { name: 'Delete all my data' })).toBeVisible()
-  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('eartraining')))).toEqual([])
+  // As on a first visit: the home screen may start a fresh game (today's missions, no coins),
+  // and nothing from before comes back, not even what the page still held when it was deleted
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('eartraining')))
+  expect(kept.filter((key) => key !== 'eartraining:game')).toEqual([])
+  const game = await page.evaluate(() => JSON.parse(localStorage.getItem('eartraining:game') ?? '{"earned":0,"days":{}}'))
+  expect([game.earned, Object.keys(game.days)]).toEqual([0, []])
   expect(await page.evaluate(() => localStorage.getItem('other-site'))).toBe('kept')
 })
 
