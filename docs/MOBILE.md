@@ -95,6 +95,11 @@ The Runner and the falling notes need the width of a sideways phone: held uprigh
 keyboard holds only the song's notes on a phone, and says so when the song spans more
 keys than the screen draws clearly.
 
+Menus and panels close on a tap outside them, never on a swipe, so a panel scrolls from
+wherever the finger starts. Practice, Substitutions and the Mixer open in place inside
+the Settings panel (and the ⋯ menu): a tap elsewhere in that panel leaves them open
+(`src/ui/Popover.tsx`).
+
 In the Settings panel (and the ⋯ menu), the **Mixer** has one row per part with a
 horizontal fader: a vertical fader would take a vertical swipe for itself, and held
 sideways the faders filled the panel, so it could not be scrolled. The **Build

@@ -187,3 +187,19 @@ test('the game readers stay with the games unless chosen in a sightreader', asyn
   await expect(page.locator('.runner-canvas')).toBeVisible()
   expect(errors).toEqual([])
 })
+
+// Connect with no keyboard there: Waiting for 10 s, Keyboard not found for a moment, then Connect again
+test('a MIDI keyboard that is not found is looked for 10 seconds, then Connect comes back', async ({ page }) => {
+  await page.clock.install()
+  await fakeMidiKeyboard(page, { pluggedIn: false })
+  await page.goto('/sightreading/chords')
+  await page.getByRole('button', { name: /Connect/ }).first().click()
+  await expect(page.getByRole('button', { name: /Waiting for/ })).toBeVisible()
+  await page.clock.fastForward(10_500)
+  await expect(page.getByRole('button', { name: /Keyboard not found/ })).toBeVisible()
+  await page.clock.fastForward(4500)
+  await expect(page.getByRole('button', { name: /Connect/ }).first()).toBeEnabled()
+  // Plugged in afterwards: found without pressing Connect
+  await plugInMidiKeyboard(page)
+  await expect(page.getByRole('button', { name: 'Test keys' })).toBeVisible()
+})

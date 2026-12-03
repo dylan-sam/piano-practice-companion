@@ -7,6 +7,7 @@ interface MidiKeyboardState {
   supported: boolean
   connected: boolean
   devices: string[]
+  notFound: boolean // looked for a keyboard and found none (shown for a moment, then Connect again)
   held: Set<number>
   error: string
   connect: () => Promise<void>

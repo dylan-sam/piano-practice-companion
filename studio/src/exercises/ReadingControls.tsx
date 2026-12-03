@@ -133,13 +133,14 @@ export function ToneColorsLine({ tones }: { tones: ToneCounts }) {
   )
 }
 
-/** The MIDI keyboard button of the top bar: connect, waiting, or the connected devices. */
+/** The MIDI keyboard button of the top bar: connect, waiting (then not found), or the connected devices. */
 export function MidiButton({ keyboard }: { keyboard: ReturnType<typeof useMidiKeyboard> }) {
   return (
     <button className="topbar-button" onClick={() => void keyboard.connect()} disabled={keyboard.connected}
       aria-label={keyboard.connected ? undefined : 'Connect MIDI keyboard'}>
       {keyboard.connected ? keyboard.devices.length ? keyboard.devices.join(', ')
-        : <>Waiting for<span className="topbar-long"> MIDI</span> keyboard</>
+        : keyboard.notFound ? <><span className="topbar-long">MIDI </span>Keyboard not found</>
+          : <>Waiting for<span className="topbar-long"> MIDI</span> keyboard</>
         : <><span className="topbar-verb">Connect </span>MIDI<span className="topbar-long"> keyboard</span></>}
     </button>
   )

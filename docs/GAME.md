@@ -27,7 +27,9 @@ menu, a reader stays on there, the Runner and the falling notes each on its own
 
 A MIDI keyboard connected on one screen stays connected on the others, games included
 (`src/audio/midiConnection.ts`: the app's one connection, shared by every screen), and one
-plugged in while a game plays is found.
+plugged in while a game plays is found. With none there, Connect looks for one for 10 seconds,
+says "Keyboard not found" for a moment, then offers Connect again; one plugged in later is still
+found.
 
 ## Coins
 

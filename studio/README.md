@@ -379,7 +379,9 @@ A lesson step's link can set them (`subs=addII`, always on).
 The whole bottom bar (its buttons 16 px apart, so a sightreading screen's four
 fit beside its controls on one line) needs about 1760 px: below that (`COMPACT_TRANSPORT_QUERY`
 in `src/ui/useNarrowScreen.ts`), its controls, Chords, Practice and Mixer move
-into the **Settings** panel, as on phones and tablets. The Mixer there has one row per part with
+into the **Settings** panel, as on phones and tablets. Every panel (`src/ui/Popover.tsx`) closes on a
+click outside it, not on a press, so a swipe that scrolls never closes one; one inside another's panel
+(Practice, Substitutions, Mixer in Settings) stays open when that panel is clicked elsewhere. The Mixer there has one row per part with
 horizontal faders (a vertical fader takes a vertical swipe for itself on a touchscreen, so the
 panel could not be scrolled from it). Chords there closes the
 panel (`data-closes-settings`), so the helper shows. On the full bar the helper's bottom is on the
@@ -506,7 +508,7 @@ module of the same folder differ only in case (say `ui/Tone.tsx` and
 |---|---|
 | `src/engine/` | arranges a chart into MIDI: bass (`bass.ts`), piano (`comp.ts`, `pianoPatterns.ts`), drums (`drums.ts`), melody (`melody.ts`: `melodyOccurrences` lists every note as the band plays it, which the melody sightreaders also judge), timeline and count-in (`timeline.ts`) |
 | `src/styles/` | the seven styles (the Jazz Waltz in `jazzWaltz.ts`), compound meters (`compound.ts`) and the Pattern Creator (`lab.ts`) |
-| `src/audio/` | the synthesizer (SpessaSynth, `player.ts`; for 3 s after a start its position never runs ahead of the time gone by, `START_GUARD_MS`, since the sequencer can still read where the song before stopped), playback (`usePlayer.ts`), mixer, MIDI input (`midiConnection.ts`: one connection for the whole app, kept from screen to screen, keyboards plugged in later found, each screen subscribed to the notes; `useMidiKeyboard` a screen's keyboard on it; `nativeMidi.ts`) |
+| `src/audio/` | the synthesizer (SpessaSynth, `player.ts`; for 3 s after a start its position never runs ahead of the time gone by, `START_GUARD_MS`, since the sequencer can still read where the song before stopped), playback (`usePlayer.ts`), mixer, MIDI input (`midiConnection.ts`: one connection for the whole app, kept from screen to screen, keyboards plugged in later found, each screen subscribed to the notes; with no keyboard, Connect looks for one for `SEARCH_MS`, shows Keyboard not found for `NOT_FOUND_MS`, then Connect again; `useMidiKeyboard` a screen's keyboard on it; `nativeMidi.ts`) |
 | `src/music/` | chords (`chords.ts`), charts and tuplets (`chart.ts`), melodies (`melody.ts`) and their ABC notation (`abc.ts`), places on the staff (`staff.ts`), the `lick` record of licks and exercises and their rhythm rule (`licks.ts`), Roman numerals (`roman.ts`), practice settings (`practice.ts`), chart editing (`edit.ts`) |
 | `src/formats/` | iReal Pro import (`ireal.ts`) and export (`irealWrite.ts`), MusicXML import (`musicxml.ts`) and export (`musicxmlWrite.ts`), zip archives (`zip.ts`), share links (`share.ts`) |
 | `src/library/` | the catalog (`catalog.ts`), saved tunes (`db.ts`), playlists (`playlists.ts`, `playlistChoice.ts`, export files in `playlistExport.ts` and `songExport.ts`), imports (`importTunes.ts`), saved styles, browser storage (`storage.ts`, and a screen's settings kept there: `useStoredSettings.ts`) |

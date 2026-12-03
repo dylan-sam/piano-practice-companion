@@ -158,3 +158,30 @@ test('every screen can be scrolled to its last control on a phone', async ({ pag
   }
   expect(found).toEqual([])
 })
+
+// In the Settings panel, Practice, Substitutions and the Mixer open in place: a tap elsewhere in
+// the panel leaves them open (a swipe that scrolls the panel never closes them); a tap outside the
+// panel closes it
+test('a section of the Settings panel stays open when the panel is used elsewhere', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/play-along/chords')
+  await page.getByRole('button', { name: /Songs/ }).first().click()
+  await page.locator('.library-list .tune-title').first().click()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  const mixer = page.getByRole('button', { name: /Mixer/ })
+  await mixer.click()
+  await expect(mixer).toHaveAttribute('aria-expanded', 'true')
+  // A tap on the panel above the Mixer (the Settings title), then the wheel from there
+  const panel = page.locator('.transport-settings > .popover-panel')
+  await panel.getByText('Settings', { exact: true }).first().click()
+  await expect(mixer).toHaveAttribute('aria-expanded', 'true')
+  const box = (await panel.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + 40)
+  const before = await panel.evaluate((el) => el.scrollTop)
+  await page.mouse.wheel(0, 300)
+  await expect.poll(() => panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(before)
+  await expect(mixer).toHaveAttribute('aria-expanded', 'true')
+  // A tap outside the panel closes it
+  await page.mouse.click(box.x + box.width / 2, 20)
+  await expect(panel).toHaveCount(0)
+})
