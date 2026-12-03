@@ -45,27 +45,63 @@ function isDisplay(value: unknown): value is Partial<DisplaySettings> {
     && (v.runner === undefined || typeof v.runner === 'boolean')
 }
 
+// The game readers (falling notes, Runner) chosen in a sightreader's Display menu, each kept on its
+// own. Off until chosen there: the key replaces the readers once kept with the other settings,
+// which a game also turned on.
+type Reader = 'fallingNotes' | 'runner'
+const READERS_KEY = 'eartraining:sightreading-readers'
+const isReaders = (v: unknown): v is Partial<Record<Reader, boolean>> => !!v && typeof v === 'object' && !Array.isArray(v)
+const READERS: Reader[] = ['fallingNotes', 'runner']
+
 // Missing settings take their default (and so does a place of the scale ideas this version does not know)
 const stored = loadJson<Partial<DisplaySettings>>(STORAGE_KEY, DEFAULT_DISPLAY, isDisplay)
-let current: DisplaySettings = { ...DEFAULT_DISPLAY, ...stored,
-  sheetScale: SHEET_SCALES.includes(stored.sheetScale ?? 0) ? stored.sheetScale! : DEFAULT_DISPLAY.sheetScale }
+const storedReaders = loadJson<Partial<Record<Reader, boolean>>>(READERS_KEY, {}, isReaders)
+let saved: DisplaySettings = { ...DEFAULT_DISPLAY, ...stored,
+  sheetScale: SHEET_SCALES.includes(stored.sheetScale ?? 0) ? stored.sheetScale! : DEFAULT_DISPLAY.sheetScale,
+  fallingNotes: storedReaders.fallingNotes === true, runner: storedReaders.runner === true }
+// A page opened from a game (Games menu: ?reader=runner or ?reader=falling) shows its reader for
+// that visit only: turned on or off then, it changes nothing kept
+let visit: Partial<Record<Reader, boolean>> = {}
+let current: DisplaySettings = saved
 const listeners = new Set<() => void>()
 
-/**
- * Turn a game reader on when the page was opened for it (the Games menu's ?reader=runner or
- * ?reader=falling); it then stays on, as if chosen in the Display menu.
- */
-export function readerFromAddress(search: string): void {
-  const reader = new URLSearchParams(search).get(READER_QUERY)
-  if (reader === 'runner' && !current.runner) setDisplay({ runner: true })
-  if (reader === 'falling' && !current.fallingNotes) setDisplay({ fallingNotes: true })
+/** Show the settings kept, with the readers of the visit over them, and redraw every chart. */
+function publish(): void {
+  current = { ...saved, ...visit }
+  for (const listener of listeners) listener()
 }
 
-/** Change some display settings, save them and redraw every chart. */
+/**
+ * Turn a game reader on for this visit when the page was opened for it (the Games menu's
+ * ?reader=runner or ?reader=falling). Returns how to end the visit (when the screen closes): the
+ * sightreader then shows the readers chosen in its own Display menu again.
+ */
+export function readerFromAddress(search: string): () => void {
+  const reader = new URLSearchParams(search).get(READER_QUERY)
+  const key: Reader | null = reader === 'runner' ? 'runner' : reader === 'falling' ? 'fallingNotes' : null
+  if (!key) return () => {}
+  visit = { [key]: true }
+  publish()
+  return () => { visit = {}; publish() }
+}
+
+/**
+ * Change some display settings, save them and redraw every chart. A reader of the visit changes
+ * for the visit only; the readers chosen in a sightreader are kept under their own key.
+ */
 export function setDisplay(change: Partial<DisplaySettings>): void {
-  current = { ...current, ...change }
-  saveJson(STORAGE_KEY, current)
-  for (const listener of listeners) listener()
+  const kept = { ...change }
+  for (const reader of READERS) {
+    if (reader in change && reader in visit) {
+      visit = { ...visit, [reader]: change[reader] }
+      delete kept[reader]
+    }
+  }
+  saved = { ...saved, ...kept }
+  const { fallingNotes, runner, ...others } = saved
+  saveJson(STORAGE_KEY, others)
+  saveJson(READERS_KEY, { fallingNotes, runner })
+  publish()
 }
 
 /** Listen to display changes; returns the function that stops listening. */

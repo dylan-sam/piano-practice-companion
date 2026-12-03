@@ -3,6 +3,7 @@
 // The Sync box also takes a number written in it, kept between -300 and +300 ms.
 
 import { expect, test, type Page } from '@playwright/test'
+import { fakeMidiKeyboard, tapMidiKey } from './helpers'
 
 /** Open the Mixer of the chord play-along once the band is loaded. */
 async function openMixer(page: Page) {
@@ -33,18 +34,9 @@ test('the delay check sets Sync from keys played after the clicks', async ({ pag
 
 test('the delay check hears a MIDI keyboard the screen has not connected', async ({ page }) => {
   test.setTimeout(90_000)
-  await page.addInitScript(() => {
-    const listeners = new Set<(event: { data: Uint8Array }) => void>()
-    const input = {
-      name: 'Test keys', state: 'connected', onmidimessage: null,
-      addEventListener: (_: string, f: (event: { data: Uint8Array }) => void) => listeners.add(f),
-      removeEventListener: (_: string, f: (event: { data: Uint8Array }) => void) => listeners.delete(f),
-    }
-    Object.assign(window, { pressTestKey: () => listeners.forEach((f) => f({ data: new Uint8Array([0x90, 60, 90]) })) })
-    Object.assign(navigator, { requestMIDIAccess: async () => ({ inputs: new Map([['1', input]]), onstatechange: null }) })
-  })
+  await fakeMidiKeyboard(page)
   await openMixer(page)
-  await runCheck(page, () => page.evaluate(() => (window as unknown as { pressTestKey: () => void }).pressTestKey()))
+  await runCheck(page, () => tapMidiKey(page, 60, 20))
 })
 
 test('the Sync box takes a written number and keeps it in range', async ({ page }) => {

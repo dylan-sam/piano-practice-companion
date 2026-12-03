@@ -170,7 +170,9 @@ The **Games** menu on the home screen turns practice into retro arcade games,
 played on a MIDI keyboard (Invaders also with buttons on screen). Each game can
 be slower or faster (enemy speed), its hit effects and sounds turned off, and the
 Runner and the falling notes stay a click away in the Display menu of the
-sightreading screens ([docs/GAME.md](docs/GAME.md)).
+sightreading screens ([docs/GAME.md](docs/GAME.md)): opened from the Games menu they
+are on for the game only, and chosen in a sightreader they stay on there. A MIDI
+keyboard connected once stays connected from game to game.
 
 #### Survival
 
@@ -195,7 +197,7 @@ what reached you before.
 Chord Sightreading as a game: the runner goes through the song with the band, and
 each chord is a crate to break by playing the chord before the runner reaches it.
 The crate arrives just as the chord is due, with the **Sync** setting (for
-Bluetooth or a slow keyboard) right under the game.
+Bluetooth or a slow keyboard) and its **Delay check** right under the game.
 
 #### Falling notes
 

@@ -3,12 +3,6 @@
 // moment each click is heard is the delay it does not report (Bluetooth speakers and headphones):
 // the Sync.
 
-import { midiNoteChange } from './midiInput'
-import { Midi, usesNativeMidi } from './nativeMidi'
-
-/** A window event sent for every key pressed on a connected MIDI keyboard (detail: performance.now()). */
-export const MIDI_KEY_EVENT = 'practice:midi-key'
-
 /** The clicks of a check: how many, how far apart (seconds), and how many at the start are only to find the beat. */
 export const CHECK_CLICKS = 10
 export const CHECK_INTERVAL = 60 / 90
@@ -34,32 +28,4 @@ export function syncFromKeys(heard: readonly number[], keys: readonly number[], 
   late.sort((a, b) => a - b)
   const middle = late.length % 2 ? late[(late.length - 1) / 2] : (late[late.length / 2 - 1] + late[late.length / 2]) / 2
   return Math.max(-range, Math.min(range, Math.round(middle / 10) * 10))
-}
-
-/**
- * Listen to the keys of every MIDI keyboard for a check, whether or not the screen has connected
- * one (a screen's own connection also sends MIDI_KEY_EVENT: a key heard twice still goes with the
- * same click). Web MIDI inputs are listened to beside the screen's own handler; the app's Midi
- * plugin gets one more listener, and is left running for the screen. Returns how to stop.
- */
-export async function listenToMidiKeys(onKey: (time: number) => void): Promise<() => void> {
-  /** A MIDI message: a key pressed is a key played. */
-  const onData = (data: Uint8Array | readonly number[] | null) => {
-    if (data && midiNoteChange(data)?.pressed) onKey(performance.now())
-  }
-  try {
-    if (usesNativeMidi()) {
-      const handle = await Midi.addListener('message', ({ data }) => onData(data))
-      await Midi.start()
-      return () => void handle.remove()
-    }
-    if (!navigator.requestMIDIAccess) return () => {}
-    const access = await navigator.requestMIDIAccess({ sysex: false })
-    const inputs = [...access.inputs.values()]
-    const listener = (event: Event) => onData((event as MIDIMessageEvent).data)
-    for (const input of inputs) input.addEventListener('midimessage', listener)
-    return () => { for (const input of inputs) input.removeEventListener('midimessage', listener) }
-  } catch {
-    return () => {} // no MIDI here: the Tap button and Space still work
-  }
 }

@@ -91,7 +91,15 @@ and the falling notes fill the screen's height when the phone is held sideways,
 and the Survival and Invaders pages scroll down to their settings and Start button
 (`.game-main`).
 The Runner and the falling notes need the width of a sideways phone: held upright
-(below 600 px wide), they ask to be turned (`usePortraitPhone.ts`).
+(below 600 px wide), they ask to be turned (`usePortraitPhone.ts`). The falling notes'
+keyboard holds only the song's notes on a phone, and says so when the song spans more
+keys than the screen draws clearly.
+
+In the Settings panel (and the ⋯ menu), the **Mixer** has one row per part with a
+horizontal fader: a vertical fader would take a vertical swipe for itself, and held
+sideways the faders filled the panel, so it could not be scrolled. The **Build
+exercise** panel of Exercises Sightreading stays open in the song drawer while the
+exercise it writes changes.
 
 On every screen except the desktop, the play bar keeps only play, the position
 and a **Settings** button. The panel it opens holds style, pattern, key, tempo,

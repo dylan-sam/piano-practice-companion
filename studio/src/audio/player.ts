@@ -46,6 +46,11 @@ interface Deck { synth: WorkletSynthesizer; seq: Sequencer }
 // started exactly at the hand-over (`startQueued`) while the first lets its last notes ring.
 // How long after a swap of synthesizers the position is held at least where the band was (ms)
 const SWAP_HOLD_MS = 250
+// For a moment after a song starts, its position never runs ahead of the time gone by since: the
+// sequencer can still read where the song before it stopped until its audio thread answers, which
+// takes a while on a phone (the falling notes then thought the song far ahead and drew nothing)
+const START_GUARD_MS = 3000
+const START_SLACK_S = 0.25 // the audio clock may lead the page's a little
 
 export class Player {
   private ctx: AudioContext
@@ -53,6 +58,7 @@ export class Player {
   private synth: WorkletSynthesizer | null = null // the synthesizer playing now
   private seq: Sequencer | null = null // and its sequencer
   private swapFloor: { position: number; until: number } | null = null // the position held just after a swap
+  private startCeiling: { position: number; at: number } | null = null // where the song started, and when (START_GUARD_MS)
   private live: WorkletSynthesizer | null = null // the synthesizer of the live piano: always the first one
   private spare: Deck | null = null // the second synthesizer, made for the first hand-over
   private spareMaking: Promise<Deck> | null = null
@@ -227,8 +233,12 @@ export class Player {
     await this.load(midi, 'arrangement.mid')
     await resumed
     this.applyVolumes()
-    if (fromSeconds > 0) seq.currentTime = fromSeconds
+    // The start, set on the sequencer's private paused time too (see takeOver), so its clock does
+    // not start from where the song before stopped
+    seq.currentTime = fromSeconds
+    ;(seq as unknown as { pausedTime?: number }).pausedTime = fromSeconds
     this.startedAt = performance.now()
+    this.startCeiling = { position: fromSeconds, at: this.startedAt }
     seq.play()
   }
 
@@ -365,6 +375,7 @@ export class Player {
   stop(): void {
     if (!this.seq || !this.synth) return
     this.swapFloor = null
+    this.startCeiling = null
     this.waiting = false
     this.seq.pause()
     this.seq.currentTime = 0
@@ -407,11 +418,19 @@ export class Player {
     this.seq.play()
   }
 
-  /** A position read during the moment after a swap, raised to where the band was (see takeOver). */
+  /**
+   * A position as read, made sure: during the moment after a swap, raised to where the band was
+   * (see takeOver); during the moment after a start, no further than the time gone by since
+   * (START_GUARD_MS).
+   */
   private held(position: number): number {
+    const now = performance.now()
     const floor = this.swapFloor
-    if (!floor || performance.now() > floor.until) return position
-    return Math.max(position, floor.position)
+    const raised = floor && now <= floor.until ? Math.max(position, floor.position) : position
+    const start = this.startCeiling
+    if (!start || now - start.at > START_GUARD_MS) return raised
+    const gone = ((now - start.at) / 1000) * (this.seq?.playbackRate ?? 1)
+    return Math.min(raised, start.position + gone + START_SLACK_S)
   }
 
   // Position inside the playing MIDI (seconds at the base tempo)
@@ -434,11 +453,9 @@ export class Player {
     const seq = this.seq
     if (!seq) return 0
     const latency = (this.ctx.outputLatency || 0) + (this.ctx.baseLatency || 0) + this.latencyOffset
-    const heard = seq.currentHighResolutionTime - latency * seq.playbackRate
-    const floor = this.swapFloor
-    // Just after a swap, never before where the band was heard then (not a frame of "Count-in")
-    if (floor && performance.now() <= floor.until) return Math.max(0, heard, floor.position - latency * seq.playbackRate)
-    return Math.max(0, heard)
+    // Just after a swap never before where the band was then (not a frame of "Count-in"), just
+    // after a start never ahead of it (held), less what the output has not played yet
+    return Math.max(0, this.held(seq.currentHighResolutionTime) - latency * seq.playbackRate)
   }
 
   setRate(rate: number): void {

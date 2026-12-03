@@ -3,7 +3,8 @@
 // (audio/delayCheck.ts).
 
 import { useEffect, useRef, useState } from 'react'
-import { CHECK_CLICKS, CHECK_INTERVAL, listenToMidiKeys, MIDI_KEY_EVENT, syncFromKeys, WARM_UP_CLICKS } from '../audio/delayCheck'
+import { CHECK_CLICKS, CHECK_INTERVAL, syncFromKeys, WARM_UP_CLICKS } from '../audio/delayCheck'
+import { connectMidi, MIDI_KEY_EVENT } from '../audio/midiConnection'
 import { SYNC_RANGE } from '../audio/useMixer'
 
 type Stage = { kind: 'idle' } | { kind: 'running'; click: number } | { kind: 'done'; sync: number } | { kind: 'failed' }
@@ -21,7 +22,7 @@ export function DelayCheck({ playClicks, onSync }: {
     if (!running) return
     /** A key played: its time. */
     const add = (time: number) => keys.current.push(time)
-    // The screen's own MIDI keyboard, every MIDI keyboard (also on screens that do not use one), and Space
+    // Every MIDI keyboard (connected now if the screen has not done it: it then stays connected), and Space
     const onScreenKey = (event: Event) => add((event as CustomEvent<number>).detail)
     const onKey = (event: KeyboardEvent) => {
       if (event.code !== 'Space') return
@@ -29,14 +30,10 @@ export function DelayCheck({ playClicks, onSync }: {
       event.stopImmediatePropagation() // not Play / Pause
       add(event.timeStamp)
     }
-    let stop = () => {}
-    let left = false
-    void listenToMidiKeys(add).then((stopListening) => { if (left) stopListening(); else stop = stopListening })
+    void connectMidi()
     window.addEventListener(MIDI_KEY_EVENT, onScreenKey)
     window.addEventListener('keydown', onKey, true) // before the screen's shortcuts
     return () => {
-      left = true
-      stop()
       window.removeEventListener(MIDI_KEY_EVENT, onScreenKey)
       window.removeEventListener('keydown', onKey, true)
     }

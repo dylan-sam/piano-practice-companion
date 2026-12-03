@@ -294,13 +294,13 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
   const standSpec = (tune?.chart.lick?.spec && readSpec(tune.chart.lick.spec)) || FAMILY_DEFAULTS.arpeggio
   const builder = kind === 'exercises' && building && <ExerciseBuilder key={openPreset?.id ?? tune?.id ?? 'new'}
     spec={standSpec} preset={openPreset} locked={tune?.id === LESSON_EXERCISE}
-    onChange={(next) => source.open(exerciseTune(DRAFT, next))}
+    onChange={(next) => source.open(exerciseTune(DRAFT, next), { keepList: true })}
     onSaved={(saved) => { const shown = presetTune(saved); if (shown) source.open(shown) }}
     onDeleted={() => setBuilding(false)} onClose={() => setBuilding(false)} />
 
   /** Open or close the builder; opened on an empty stand, it writes its first exercise there. */
   function toggleBuilder() {
-    if (!building && !tune) source.open(exerciseTune(DRAFT, standSpec))
+    if (!building && !tune) source.open(exerciseTune(DRAFT, standSpec), { keepList: true })
     setBuilding(!building)
   }
 
@@ -325,7 +325,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
           </div>}
           {tune && falling.on && <FallingView notes={falling.notes} beat={falling.beat} bars={falling.bars} playing={playing}
             held={keyboard.held} anyOctave={settings.anyOctave} keyListenerRef={keyListenerRef} />}
-          {falling.on && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} />}
+          {falling.on && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} playClicks={mixerProps.playClicks} />}
           {tune && !falling.on && <ReadingSheet chart={shownChart!} style={style} transpose={shownTranspose} position={position} beat={beat}
             playing={playing} loopPicking={loopPicking} loop={practice.loop} feedback={feedback} chordFeedback={chordFeedback} reading={reading}
             bpm={liveBpm} hint={readingHint(reading.checking, 'the melody', leftHandStage(settings))} />}

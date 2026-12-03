@@ -64,7 +64,7 @@ function qualityOf(suffix: string): Quality {
     if (/^(7|9|11|13)/.test(rest)) return 'min7'
     return 'min'
   }
-  if (/^(\^|maj|M7)/.test(s)) return 'maj7'
+  if (/^(\^|maj|M7)/.test(s)) return /sus/.test(s) ? 'sus7' : 'maj7' // C^7sus: a sus chord with a major 7th
   if (/^(\+|aug)/.test(s)) return seventh ? 'dom7' : 'aug'
   if (/^6/.test(s)) return 'maj6'
   if (/^(7|9|11|13)/.test(s)) return /sus/.test(s) ? 'sus7' : 'dom7'
@@ -75,6 +75,9 @@ function qualityOf(suffix: string): Quality {
   if (/^alt/.test(s)) return 'dom7' // a bare alt is an altered dominant (C7alt)
   return 'maj'
 }
+
+/** Whether a 7sus chord has a natural (major) seventh: C^7sus, Csusadd7. */
+const majorSeventhSus = (chord: Chord): boolean => chord.quality === 'sus7' && /add7|\^7|maj7/.test(chord.suffix)
 
 // Read a chord symbol, or null when it is not one
 export function parseChord(symbol: string): Chord | null {
@@ -139,7 +142,7 @@ export function chordTones(chord: Chord): number[] {
   return familyTones(chord).map((interval, index) => {
     if (free && index === 3) return added
     if (interval === 5 && chord.quality === 'sus7' && /sus2/.test(chord.suffix)) return 2 // C7sus2
-    if (interval === 10 && chord.quality === 'sus7' && /add7/.test(chord.suffix)) return 11 // Csusadd7: natural seventh
+    if (interval === 10 && majorSeventhSus(chord)) return 11 // C^7sus, Csusadd7: natural seventh
     if (interval === 7 && alteredFifth) return t.includes('#5') ? 8 : 6
     if (interval === 7 && index > 0 && t.includes('no5')) return 0
     if ((interval === 3 || interval === 4) && index === 1 && t.includes('no3')) return 0
@@ -193,7 +196,9 @@ function familyTones(chord: Chord): number[] {
 export function rootlessVoicings(chord: Chord): [number[], number[]] {
   const t = chord.tensions
   const alteredFifth = chord.quality !== 'dom7' && chord.quality !== 'aug' && (t.includes('#5') || t.includes('b5'))
-  const [a, b] = familyVoicings(chord)
+  const family = familyVoicings(chord)
+  // A 7sus chord with a natural seventh (C^7sus) raises the voicing's seventh
+  const [a, b] = majorSeventhSus(chord) ? family.map((voicing) => voicing.map((interval) => (interval % 12 === 10 ? interval + 1 : interval))) as [number[], number[]] : family
   if (!alteredFifth) return [a, b]
   // Raise or lower the fifth when the symbol alters it
   const fifth = (interval: number) => (interval % 12 === 7 ? interval + (t.includes('#5') ? 1 : -1) : interval)

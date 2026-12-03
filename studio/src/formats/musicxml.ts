@@ -23,6 +23,18 @@ const KINDS: Record<string, string> = {
   power: '5', Neapolitan: '', Italian: '7', French: '7', German: '7', Tristan: '7',
 }
 
+// A triad kind with a seventh added by a <degree>, as chart suffixes by the seventh's size in
+// semitones. MusicXML counts degrees from a dominant chord: degree 7 is the minor seventh (10),
+// with alter 1 the major seventh (11), with alter -1 the diminished one (9). MuseScore writes C7sus
+// as suspended-fourth plus degree 7, and Cm(maj7) as minor plus degree 7 raised.
+const WITH_SEVENTH: Record<string, Partial<Record<number, string>>> = {
+  major: { 10: '7', 11: '^7' },
+  minor: { 10: '-7', 11: '-^7' },
+  augmented: { 10: '+7', 11: '^7#5' },
+  diminished: { 9: 'o7', 10: 'h7', 11: 'o^7' },
+  'suspended-fourth': { 10: '7sus', 11: '^7sus' },
+}
+
 /** The child elements of an element with a tag name. */
 function children(element: Element, name: string): Element[] {
   const out: Element[] = []
@@ -56,19 +68,36 @@ export function harmonySymbol(harmony: Element): string | null | undefined {
   const bass = child(harmony, 'bass')
   const bassName = bass && text(bass, 'bass-step') ? noteName(text(bass, 'bass-step'), Number(text(bass, 'bass-alter') || 0)) : ''
   // The kind's own spelling (kind text="m7") is the fallback for kinds the table lacks
-  const suffix = KINDS[kindValue] ?? kind?.getAttribute('text') ?? ''
-  const degrees = children(harmony, 'degree').map((degree) => {
-    const value = text(degree, 'degree-value')
-    const alter = Number(text(degree, 'degree-alter') || 0)
-    const type = text(degree, 'degree-type')
+  let suffix = KINDS[kindValue] ?? kind?.getAttribute('text') ?? ''
+  let read = children(harmony, 'degree').map((degree) => ({
+    value: text(degree, 'degree-value'),
+    alter: Number(text(degree, 'degree-alter') || 0),
+    type: text(degree, 'degree-type'),
+  }))
+  // A seventh added to a triad makes it a seventh chord (sus + 7 is 7sus); a natural 9th added to
+  // it then makes it a ninth chord (7sus + 9 is 9sus)
+  const seventh = read.find((degree) => degree.value === '7' && degree.type !== 'subtract')
+  const withSeventh = seventh && WITH_SEVENTH[kindValue]?.[10 + seventh.alter]
+  if (withSeventh) {
+    suffix = withSeventh
+    read = read.filter((degree) => degree !== seventh)
+    const ninth = read.find((degree) => degree.value === '9' && degree.alter === 0 && degree.type !== 'subtract')
+    const asNinth = suffix.replace(/7(?!.*7)/, '9')
+    if (ninth && isChartSymbol(`C${asNinth}`)) {
+      suffix = asNinth
+      read = read.filter((degree) => degree !== ninth)
+    }
+  }
+  const degrees = read.map(({ value, alter, type }) => {
     const accidental = alter > 0 ? '#' : alter < 0 ? 'b' : ''
     if (type === 'subtract') return `no${value}`
     return type === 'add' && !accidental ? `add${value}` : `${accidental}${value}`
   }).join('')
   const slash = bassName ? `/${bassName}` : ''
-  // The kind's text, when it says the whole suffix (as this app writes it: m7b5, maj7#11), comes first
+  // The kind's text, when it says the whole suffix (as this app writes it: m7b5, maj7#11) with no
+  // degrees beside it, comes first
   const written = kind?.getAttribute('text')?.trim()
-  const asWritten = written && !degrees ? toChartSymbol(rootName + written + slash) : null
+  const asWritten = written && !children(harmony, 'degree').length ? toChartSymbol(rootName + written + slash) : null
   if (asWritten) return asWritten
   for (const candidate of [rootName + suffix + degrees + slash, rootName + suffix + slash, rootName + suffix]) {
     if (isChartSymbol(candidate)) return candidate

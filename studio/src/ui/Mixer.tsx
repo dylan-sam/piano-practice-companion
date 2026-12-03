@@ -130,8 +130,8 @@ function SyncField({ sync, onSync }: { sync: number; onSync: (ms: number) => voi
 }
 
 const FLOOR = -48 // dBFS at the bottom of the meter
-// Height of a level meter for a level in decibels
-const toHeight = (db: number) => `${Math.max(0, Math.min(1, (db - FLOOR) / -FLOOR)) * 100}%`
+// A level in decibels as the share of a level meter it fills (0% at FLOOR, 100% at 0 dBFS)
+const toShare = (db: number) => `${Math.max(0, Math.min(1, (db - FLOOR) / -FLOOR)) * 100}%`
 
 // Output level: the bar is the average level, the line the recent peak (held, then falling).
 // It turns red when the peak comes within 1 dB of full scale.
@@ -152,9 +152,10 @@ function Meter({ level }: { level: MixerProps['level'] }) {
       } else if (now - heldAt > 800) {
         held = Math.max(p, held - 0.4) // after a moment the peak line falls back
       }
-      if (bar.current) bar.current.style.height = toHeight(rms)
+      // The stylesheet lays them out upright or on their side (--level, --peak: shares of the meter)
+      if (bar.current) bar.current.style.setProperty('--level', toShare(rms))
       if (peak.current) {
-        peak.current.style.bottom = toHeight(held)
+        peak.current.style.setProperty('--peak', toShare(held))
         peak.current.dataset.hot = String(held > -1)
       }
       frame = requestAnimationFrame(tick)

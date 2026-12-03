@@ -134,6 +134,8 @@
 @media (orientation: landscape) and (max-height: 500px) { .runner-canvas { height: calc(100svh - 175px); min-height: 160px; } }
 
 /* The Sync under the game readers */
+/* Above the falling notes on a phone: the song spans more keys than the screen draws clearly */
+.falling-wide { margin: 0 0 6px; font-size: 0.85rem; color: var(--ink-2); }
 .game-sync { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
 .game-sync output { font: 0.72rem var(--pixel); min-width: 64px; text-align: center; }
 .game-sync .sight-hint { flex-basis: 100%; margin: 0; }

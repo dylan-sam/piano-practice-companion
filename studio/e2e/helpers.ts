@@ -39,6 +39,51 @@ export const cutOff = (page: Page) => page.evaluate(() => {
   return out
 })
 
+/**
+ * A fake MIDI keyboard, set up before the page loads: Web MIDI with one input, "Test keys". With
+ * `pluggedIn: false` the keyboard is missing until plugInMidiKeyboard, as one plugged in later.
+ */
+export async function fakeMidiKeyboard(page: Page, { pluggedIn = true } = {}): Promise<void> {
+  await page.addInitScript((pluggedIn) => {
+    type Listener = (event: { data: Uint8Array }) => void
+    const listeners = new Set<Listener>()
+    const stateListeners = new Set<() => void>()
+    const input = {
+      name: 'Test keys', state: 'connected',
+      addEventListener: (_type: string, listener: Listener) => listeners.add(listener),
+      removeEventListener: (_type: string, listener: Listener) => listeners.delete(listener),
+    }
+    const inputs = new Map(pluggedIn ? [['1', input]] : [])
+    const access = {
+      inputs,
+      addEventListener: (_type: string, listener: () => void) => stateListeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) => stateListeners.delete(listener),
+    }
+    Object.assign(window, {
+      testMidi: (bytes: number[]) => listeners.forEach((listener) => listener({ data: new Uint8Array(bytes) })),
+      testPlugIn: () => { inputs.set('1', input); stateListeners.forEach((listener) => listener()) },
+    })
+    Object.assign(navigator, { requestMIDIAccess: async () => access })
+  }, pluggedIn)
+}
+
+type TestMidi = { testMidi: (bytes: number[]) => void; testPlugIn: () => void }
+
+/** Press (on) or release keys of the fake MIDI keyboard together. */
+export const midiKeys = (page: Page, on: boolean, notes: number[]) => page.evaluate(([on, notes]) => {
+  for (const note of notes as number[]) (window as unknown as TestMidi).testMidi([on ? 0x90 : 0x80, note, on ? 90 : 0])
+}, [on, notes] as const)
+
+/** Press a key of the fake MIDI keyboard, hold it a moment and release it. */
+export async function tapMidiKey(page: Page, note: number, holdMs = 100): Promise<void> {
+  await midiKeys(page, true, [note])
+  await page.waitForTimeout(holdMs)
+  await midiKeys(page, false, [note])
+}
+
+/** Plug in the fake MIDI keyboard set up with `pluggedIn: false`. */
+export const plugInMidiKeyboard = (page: Page) => page.evaluate(() => (window as unknown as TestMidi).testPlugIn())
+
 /** The text of the bottom bar's readout ("Bar 3 of 12", "Count-in"...), with plain spaces. */
 export const readout = async (page: Page) => (await page.locator('.readout').innerText()).replace(/ /g, ' ')
 

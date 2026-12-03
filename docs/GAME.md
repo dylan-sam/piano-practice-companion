@@ -20,7 +20,14 @@ Every part can be hidden in **Appearance → Game** on the home screen:
 The **Games** menu of the home screen gathers Survival, the Runner, the falling
 notes and Interval & Chord Invaders. Its Runner and falling notes open Chord and
 Lead Sheet Sightreading with that reader turned on (`?reader=runner`,
-`?reader=falling`), which then stays on in the Display menu.
+`?reader=falling`) for that visit only: turned off or on during the game, it changes nothing kept,
+and the sightreader opened from its own menu shows the sheet. Turned on in a sightreader's Display
+menu, a reader stays on there, the Runner and the falling notes each on its own
+(`src/ui/display.ts`, key `eartraining:sightreading-readers`).
+
+A MIDI keyboard connected on one screen stays connected on the others, games included
+(`src/audio/midiConnection.ts`: the app's one connection, shared by every screen), and one
+plugged in while a game plays is found.
 
 ## Coins
 
@@ -108,7 +115,10 @@ An alternative to the sheet in Lead Sheet, Exercises and Lick Sightreading
 (**Display → Falling notes**), and so in the lessons that open them. Notes fall
 onto a keyboard in time with the band: the right hand in blue, the left in
 orange; a note hit turns green, a note passed without a hit grey, a wrong key
-flashes red. The keyboard spans the notes from C to C (two octaves at least).
+flashes red. The keyboard spans the notes from C to C (two octaves at least); on a phone it
+holds only the song's notes, from the white key below the lowest to the one above the highest
+(ten white keys at least, `fittedRange`), and says so when even those are too many to draw keys
+16 px wide.
 It is offered only where every note to play is known (`fallingNotes.ts`):
 
 | Reading check | What falls |
@@ -177,7 +187,8 @@ the output's delay: the delay the device reports, plus the Mixer's **Sync**
 (Bluetooth). The judging of the keys waits for the same delay, so what is drawn,
 what is heard and what is judged stay together. The Sync is shown under both
 readers (`GameSync.tsx`), the same setting as the Mixer's: if notes reach the
-keyboard before they are heard, raise it; if after, lower it.
+keyboard before they are heard, raise it; if after, lower it. The **Delay check** beside it
+measures it, as under the Mixer's Sync.
 
 ## Survival (`survival/`)
 

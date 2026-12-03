@@ -473,7 +473,7 @@ export function LickSightreading() {
           {reachedGoal && <LessonDone />}
           {shownChart && falling.on && <FallingView notes={falling.notes} beat={falling.beat} bars={falling.bars} playing={playing}
             held={keyboard.held} anyOctave={settings.anyOctave} keyListenerRef={keyListenerRef} />}
-          {falling.on && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} />}
+          {falling.on && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} playClicks={mixerProps.playClicks} />}
           {shownChart && !falling.on && <ReadingSheet chart={shownChart} style={style} transpose={shownTranspose} position={position} beat={beat}
             playing={playing} loopPicking={loopPicking} loop={practice.loop} feedback={feedback} chordFeedback={chordFeedback} reading={reading}
             bpm={liveBpm} hint={readingHint(reading.checking, 'the lick over each chord', leftHandStage(settings))} />}

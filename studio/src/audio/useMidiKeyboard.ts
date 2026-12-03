@@ -1,9 +1,7 @@
-import type { PluginListenerHandle } from '@capacitor/core'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { midiNoteChange } from './midiInput'
-import { Midi, usesNativeMidi } from './nativeMidi'
+import { connectMidi, midiState, midiSupported, onMidiData, subscribeMidiState } from './midiConnection'
 import { markActivity } from '../library/practiceLog'
-import { MIDI_KEY_EVENT } from './delayCheck'
 
 interface MidiKeyboardState {
   supported: boolean
@@ -14,19 +12,19 @@ interface MidiKeyboardState {
   connect: () => Promise<void>
 }
 
-/** Read note-on and note-off messages from connected MIDI keyboards (Web MIDI, or the app's Midi plugin). */
+/**
+ * A screen's MIDI keyboard: the app's one connection (midiConnection.ts), so a keyboard connected
+ * on another screen is already connected here, with the notes this screen holds and its note-on and
+ * note-off callbacks.
+ */
 export function useMidiKeyboard(
   onNoteOn: (note: number, held: Set<number>, velocity: number) => void,
   onNoteOff: (note: number) => void,
 ): MidiKeyboardState {
-  const [connected, setConnected] = useState(false)
-  const [devices, setDevices] = useState<string[]>([])
+  const connection = useSyncExternalStore(subscribeMidiState, midiState, midiState)
   const [held, setHeld] = useState(new Set<number>())
-  const [error, setError] = useState('')
-  const accessRef = useRef<MIDIAccess | null>(null)
   const heldRef = useRef(new Set<number>())
   const callbackRef = useRef({ onNoteOn, onNoteOff })
-  const nativeHandlesRef = useRef<PluginListenerHandle[]>([])
 
   useEffect(() => { callbackRef.current = { onNoteOn, onNoteOff } }, [onNoteOn, onNoteOff])
 
@@ -40,77 +38,21 @@ export function useMidiKeyboard(
     else next.delete(change.note)
     heldRef.current = next
     setHeld(next)
-    if (change.pressed) {
-      window.dispatchEvent(new CustomEvent(MIDI_KEY_EVENT, { detail: performance.now() })) // the delay check listens
-      callbackRef.current.onNoteOn(change.note, next, change.velocity)
-    }
+    if (change.pressed) callbackRef.current.onNoteOn(change.note, next, change.velocity)
     else callbackRef.current.onNoteOff(change.note)
   }, [])
 
-  /** Release every held note when the last keyboard goes away. */
-  const releaseAll = useCallback(() => {
+  // This screen's notes, for as long as it is open
+  useEffect(() => onMidiData(handleMessage), [handleMessage])
+
+  // Release every held note when the last keyboard goes away
+  const noKeyboard = connection.connected && !connection.devices.length
+  useEffect(() => {
+    if (!noKeyboard || !heldRef.current.size) return
     for (const note of heldRef.current) callbackRef.current.onNoteOff(note)
     heldRef.current = new Set()
     setHeld(new Set())
-  }, [])
+  }, [noKeyboard])
 
-  /** Attach every active input and update names after a device changes state. */
-  const refresh = useCallback(() => {
-    const access = accessRef.current
-    if (!access) return
-    const inputs = [...access.inputs.values()].filter((input) => input.state === 'connected')
-    setDevices(inputs.map((input) => input.name ?? 'MIDI keyboard'))
-    if (!inputs.length) releaseAll()
-    for (const input of inputs) {
-      input.onmidimessage = (event) => { if (event.data) handleMessage(event.data) }
-    }
-  }, [handleMessage, releaseAll])
-
-  /** Request MIDI permission only after the player presses Connect. */
-  const connect = useCallback(async () => {
-    if (usesNativeMidi()) {
-      try {
-        const handles = await Promise.all([
-          Midi.addListener('message', ({ data }) => handleMessage(data)),
-          Midi.addListener('devices', ({ devices: names }) => { setDevices(names); if (!names.length) releaseAll() }),
-        ])
-        nativeHandlesRef.current = handles
-        const { devices: names } = await Midi.start()
-        setDevices(names)
-        setConnected(true)
-        setError('')
-      } catch (cause) {
-        setError(`MIDI access failed: ${String(cause)}`)
-      }
-      return
-    }
-    if (!navigator.requestMIDIAccess) {
-      setError('Web MIDI is unavailable in this browser. Use a browser with MIDI support or a native app.')
-      return
-    }
-    try {
-      const access = await navigator.requestMIDIAccess({ sysex: false })
-      accessRef.current = access
-      access.onstatechange = refresh
-      setConnected(true)
-      setError('')
-      refresh()
-    } catch (cause) {
-      setError(`MIDI access failed: ${String(cause)}`)
-    }
-  }, [refresh, handleMessage, releaseAll])
-
-  useEffect(() => () => {
-    for (const handle of nativeHandlesRef.current) void handle.remove()
-    if (nativeHandlesRef.current.length) void Midi.stop()
-    const access = accessRef.current
-    if (!access) return
-    access.onstatechange = null
-    for (const input of access.inputs.values()) input.onmidimessage = null
-  }, [])
-
-  return {
-    supported: usesNativeMidi() || (typeof navigator !== 'undefined' && typeof navigator.requestMIDIAccess === 'function'),
-    connected, devices, held, error, connect,
-  }
+  return { supported: midiSupported(), ...connection, held, connect: connectMidi }
 }

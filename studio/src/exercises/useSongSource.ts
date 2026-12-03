@@ -41,11 +41,15 @@ export function useSongSource({ playing, onOpen, onLeave, onError }: SourceEvent
   const drawer = useDrawerScreen()
   useBackClose(drawer && shown === 'pick' && libraryOpen, () => setLibraryOpen(false))
 
-  /** Put a song on the stand; chosen from a menu opened over an endless line, its source becomes the mode. */
-  const open = (next: Tune) => {
+  /**
+   * Put a song on the stand; chosen from a menu opened over an endless line, its source becomes the
+   * mode. The song list (a drawer on phones) closes, unless `keepList`: the exercise builder, which
+   * sits in the list, writes its exercise on the stand as it changes.
+   */
+  const open = (next: Tune, { keepList = false } = {}) => {
     onOpen(next)
     setTune(next)
-    setLibraryOpen(false)
+    if (!keepList) setLibraryOpen(false)
     onError('')
     if (menu) {
       setMode(menu)

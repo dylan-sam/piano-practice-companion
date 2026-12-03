@@ -3,7 +3,7 @@
 // Progress is kept on this device. Free Improvisation writes out the keys played (a fake MIDI keyboard).
 
 import { expect, test } from '@playwright/test'
-import { collectErrors } from './helpers'
+import { collectErrors, fakeMidiKeyboard, tapMidiKey } from './helpers'
 
 test('a lesson step opens Lead Sheet Sightreading with its song and left-hand stage', async ({ page }) => {
   const errors = collectErrors(page)
@@ -62,19 +62,13 @@ test('a lesson step opens Lead Sheet Sightreading with its song and left-hand st
 })
 
 test('Free Improvisation writes out and colours the keys played', async ({ page }) => {
-  await page.addInitScript(() => {
-    const input = { name: 'Test keys', state: 'connected', onmidimessage: null as null | ((event: { data: Uint8Array }) => void) }
-    Object.assign(window, { testKeys: input })
-    Object.assign(navigator, { requestMIDIAccess: async () => ({ inputs: new Map([['1', input]]), onstatechange: null }) })
-  })
+  await fakeMidiKeyboard(page)
   await page.goto('/improvisation/free?song=Avalon&bpm=120')
   await page.getByRole('button', { name: /Connect/ }).first().click()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect.poll(() => page.locator('.readout').innerText(), { timeout: 60_000 }).toMatch(/Bar/)
   for (const note of [64, 66, 67, 61]) {
-    await page.evaluate((n) => (window as unknown as { testKeys: { onmidimessage: (e: { data: Uint8Array }) => void } }).testKeys.onmidimessage({ data: new Uint8Array([0x90, n, 90]) }), note)
-    await page.waitForTimeout(250)
-    await page.evaluate((n) => (window as unknown as { testKeys: { onmidimessage: (e: { data: Uint8Array }) => void } }).testKeys.onmidimessage({ data: new Uint8Array([0x80, n, 0]) }), note)
+    await tapMidiKey(page, note, 250)
   }
   await expect.poll(() => page.locator('[class*="tone-note-"], .abcjs-note').count()).toBeGreaterThan(0)
   await expect(page.getByRole('status', { name: 'Note colours' })).toContainText('chord tones')

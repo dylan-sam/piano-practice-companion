@@ -2,21 +2,24 @@
 // onto a keyboard in time with the band, the right hand in blue and the left in orange, and turn
 // green when hit. With hit effects on, each hit shows Perfect or Good with a burst of pixels, and
 // a combo counts the hits in a row. Drawn on a canvas in the game palette; on a phone held upright
-// it asks to be turned sideways.
+// it asks to be turned sideways. On a phone the keyboard holds only the song's notes, and says so
+// when even those are too many to draw keys that can be told apart.
 
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { recordGame } from '../gameCheck'
 import { useGame } from '../gameState'
 import { PALETTE } from '../pixels'
 import { usePortraitPhone } from '../usePortraitPhone'
 import type { JudgedKey } from '../../exercises/useMelodyJudging'
-import { GOOD_WITHIN, gradeHit, isBlack, keyboardRange, type FallingNote, type HitGrade } from './fallingNotes'
+import { useDrawerScreen } from '../../ui/useNarrowScreen'
+import { fittedRange, GOOD_WITHIN, gradeHit, isBlack, keyboardRange, whiteKeys, type FallingNote, type HitGrade } from './fallingNotes'
 import '../game.css'
 
 const LOOKAHEAD_BEATS = 6 // beats of notes shown above the keyboard
 const KEYBOARD_SHARE = 0.2 // of the canvas height
 const EFFECT_MS = 700
 const FLUSH_MS = 4000 // grades are written to the game every few seconds
+const MIN_WHITE_PX = 16 // narrower white keys (CSS pixels) cannot be told apart on a phone
 
 interface Effect { x: number; y: number; grade: HitGrade; born: number; seed: number }
 
@@ -55,11 +58,17 @@ export function FallingView({ notes, beat, bars, playing, held, anyOctave, keyLi
   const game = useGame()
   const effectsOn = game.settings.effects
   const portrait = usePortraitPhone()
+  // The keys drawn: on a phone only the song's notes, elsewhere whole octaves
+  const phone = useDrawerScreen()
+  const range = useMemo(() => (phone ? fittedRange(notes) : keyboardRange(notes)), [phone, notes])
+  const width = useCanvasWidth(canvasRef, !portrait)
+  const whites = whiteKeys(range[0], range[1])
+  const tooWide = phone && width > 0 && whites * MIN_WHITE_PX > width
   // What changes every frame lives in refs, so the drawing loop never restarts
   const state = useRef({ hit: new Set<FallingNote>(), missed: new Set<FallingNote>(), wrong: new Map<number, number>(),
-    effects: [] as Effect[], combo: 0, best: 0, perfect: 0, good: 0, lastFlush: 0, notes, held, effectsOn, anyOctave, beat, bars })
+    effects: [] as Effect[], combo: 0, best: 0, perfect: 0, good: 0, lastFlush: 0, notes, held, effectsOn, anyOctave, beat, bars, range })
   // The latest props for the drawing loop, after each render
-  useEffect(() => { Object.assign(state.current, { notes, held, effectsOn, anyOctave, beat, bars }) })
+  useEffect(() => { Object.assign(state.current, { notes, held, effectsOn, anyOctave, beat, bars, range }) })
 
   // A new piece starts with nothing hit
   useEffect(() => {
@@ -122,7 +131,24 @@ export function FallingView({ notes, beat, bars, playing, held, anyOctave, keyLi
     return <div className="falling-turn pixel-panel"><strong className="pixel-font">Turn your phone sideways</strong>
       <span>The falling notes need the width of the screen. Or turn them off in Display to read the sheet.</span></div>
   }
-  return <canvas ref={canvasRef} className="falling-canvas" aria-label="Falling notes: play each note as it reaches the keyboard" />
+  return <>
+    {tooWide && <p className="falling-wide" role="status">This song spans {whites} white keys, more than this screen can draw
+      clearly: its keys are narrow. A tablet or a computer shows it better, or turn the falling notes off in Display to read the sheet.</p>}
+    <canvas ref={canvasRef} className="falling-canvas" aria-label="Falling notes: play each note as it reaches the keyboard" />
+  </>
+}
+
+/** The width of a canvas in CSS pixels, followed as it changes while `shown` (0 before it is drawn). */
+function useCanvasWidth(canvasRef: RefObject<HTMLCanvasElement | null>, shown: boolean): number {
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas || !shown) return
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)))
+    observer.observe(canvas)
+    return () => observer.disconnect()
+  }, [canvasRef, shown])
+  return width
 }
 
 /** Write the grades counted since the last write to the game (Perfect and Good hits). */
@@ -140,7 +166,7 @@ const color = (key: string) => PALETTE[key]
 /** Draw one frame. */
 function paint(canvas: HTMLCanvasElement, s: {
   notes: FallingNote[]; hit: Set<FallingNote>; missed: Set<FallingNote>; wrong: Map<number, number>; effects: Effect[]
-  combo: number; held: ReadonlySet<number>; effectsOn: boolean; beat: () => number; bars: number[]
+  combo: number; held: ReadonlySet<number>; effectsOn: boolean; beat: () => number; bars: number[]; range: [number, number]
 }): void {
   const ratio = window.devicePixelRatio || 1
   const width = Math.round(canvas.clientWidth * ratio)
@@ -151,7 +177,7 @@ function paint(canvas: HTMLCanvasElement, s: {
   if (!g) return
   const now = performance.now()
   const beat = s.beat()
-  const [low, high] = keyboardRange(s.notes)
+  const [low, high] = s.range
   const keys = keyLayout(low, high, width)
   const keyboardH = Math.max(48 * ratio, Math.round(height * KEYBOARD_SHARE))
   const hitY = height - keyboardH

@@ -58,6 +58,38 @@ export function fallingNotes(melody: readonly MelodyOccurrence[], check: CheckMo
   return notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch)
 }
 
+/** The white key below a key (going down from it), or above it (going up). */
+function nextWhite(pitch: number, step: -1 | 1): number {
+  let key = pitch + step
+  while (isBlack(key)) key += step
+  return key
+}
+
+/** How many white keys a range of keys has. */
+export function whiteKeys(low: number, high: number): number {
+  let count = 0
+  for (let pitch = low; pitch <= high; pitch++) if (!isBlack(pitch)) count++
+  return count
+}
+
+// A phone's keyboard shows this many white keys at least, so a song of a few notes is not drawn huge
+const MIN_FITTED_WHITES = 10
+
+/**
+ * The keyboard of a phone: only the song's notes, from the white key below the lowest to the one
+ * above the highest (MIN_FITTED_WHITES at least), so its keys are as wide as the screen allows.
+ */
+export function fittedRange(notes: readonly FallingNote[]): [low: number, high: number] {
+  if (!notes.length) return [48, 72]
+  let low = nextWhite(Math.min(...notes.map((n) => n.pitch)), -1)
+  let high = nextWhite(Math.max(...notes.map((n) => n.pitch)), 1)
+  while (whiteKeys(low, high) < MIN_FITTED_WHITES) {
+    if (low > 21 && (high >= 108 || whiteKeys(low, 60) <= whiteKeys(60, high))) low = nextWhite(low, -1)
+    else high = nextWhite(high, 1)
+  }
+  return [Math.max(21, low), Math.min(108, high)]
+}
+
 /** The keyboard's lowest and highest keys: the notes' range from C to C, two octaves at least. */
 export function keyboardRange(notes: readonly FallingNote[]): [low: number, high: number] {
   if (!notes.length) return [48, 72]

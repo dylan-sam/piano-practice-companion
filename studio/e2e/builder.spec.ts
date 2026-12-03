@@ -69,3 +69,19 @@ test('a lesson step builds its exercise, and its settings are locked', async ({ 
   await expect(builder.getByRole('combobox', { name: 'Kind', exact: true })).toBeDisabled()
   await expect(builder.getByRole('button', { name: 'Save as a new preset' })).toHaveCount(0)
 })
+
+// On a phone the builder sits in the song drawer: opening it, and changing it, keeps the drawer open
+test('on a phone, the builder stays open from the first tap and while it changes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/sightreading/exercises')
+  await expect.poll(async () => (await titles(page)).length).toBeGreaterThan(100)
+  const builder = await openBuilder(page)
+  // On screen, not slid away with a closed drawer
+  const kind = builder.getByRole('combobox', { name: 'Kind', exact: true })
+  await page.waitForTimeout(600) // the drawer's slide
+  await expect(kind).toBeInViewport()
+  await kind.selectOption('scale')
+  await expect(page.locator('.readout')).toContainText('scale', { timeout: 30_000 })
+  await page.waitForTimeout(600)
+  await expect(kind).toBeInViewport()
+})

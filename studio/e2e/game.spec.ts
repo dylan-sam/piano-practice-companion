@@ -1,7 +1,7 @@
 // The game: the home screen's panel, buying for the studio room, and hiding the game's parts.
 
 import { expect, test } from '@playwright/test'
-import { collectErrors } from './helpers'
+import { collectErrors, fakeMidiKeyboard, midiKeys, plugInMidiKeyboard } from './helpers'
 
 test('coins buy a thing for the studio room, and each part of the game can be hidden', async ({ page }) => {
   const errors = collectErrors(page)
@@ -42,6 +42,8 @@ test('the falling notes and the Runner take the sheet\'s place, from the Display
   await page.getByRole('button', { name: /Falling notes Off/ }).click()
   await expect(page.locator('.falling-canvas')).toBeVisible()
   await expect(page.locator('.lead-sheet')).toHaveCount(0)
+  // Its Sync, with the Delay check beside it
+  await expect(page.getByRole('group', { name: 'Sync' }).getByRole('button', { name: 'Delay check' })).toBeVisible()
   await page.goto('/sightreading/chords')
   await page.locator('.library-list .tune-title').first().click()
   await page.getByRole('button', { name: 'Display' }).click()
@@ -79,19 +81,12 @@ test('Interval & Chord Invaders: a wrong answer costs a shield and shows the rig
 
 test('Survival: chords played round the cycle of fifths set off a combo', async ({ page }) => {
   const errors = collectErrors(page)
-  await page.addInitScript(() => {
-    const input = { name: 'Test keys', state: 'connected', onmidimessage: null as null | ((event: { data: Uint8Array }) => void) }
-    Object.assign(window, { testKeys: input })
-    Object.assign(navigator, { requestMIDIAccess: async () => ({ inputs: new Map([['1', input]]), onstatechange: null }) })
-  })
+  await fakeMidiKeyboard(page)
   await page.goto('/games')
   await page.getByRole('link', { name: /Survival/ }).click()
   await page.getByRole('button', { name: /Connect/ }).first().click()
   await page.getByRole('button', { name: 'Start' }).click()
-  const keys = (on: boolean, notes: number[]) => page.evaluate(([on, notes]) => {
-    for (const n of notes as number[]) (window as unknown as { testKeys: { onmidimessage: (e: { data: Uint8Array }) => void } }).testKeys
-      .onmidimessage({ data: new Uint8Array([on ? 0x90 : 0x80, n, on ? 90 : 0]) })
-  }, [on, notes] as const)
+  const keys = (on: boolean, notes: number[]) => midiKeys(page, on, notes)
   for (const chord of [[62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71]]) {
     await keys(true, chord)
     await page.waitForTimeout(200)
@@ -128,5 +123,67 @@ test('the Start button of Survival and Invaders can be scrolled to on any screen
       await expect(start, `${path} at ${size.width}x${size.height}`).toBeInViewport()
     }
   }
+  expect(errors).toEqual([])
+})
+
+// The app keeps one MIDI connection: connected in one game, the keyboard is connected in the next
+// screens too, and one plugged in while a game is playing is found and heard
+test('a MIDI keyboard stays connected from screen to screen, and one plugged in later is found', async ({ page }) => {
+  const errors = collectErrors(page)
+  await fakeMidiKeyboard(page, { pluggedIn: false })
+  await page.goto('/games')
+  await page.getByRole('link', { name: /Survival/ }).click()
+  await page.getByRole('button', { name: /Connect/ }).first().click()
+  await expect(page.getByRole('button', { name: /Waiting for/ })).toBeVisible()
+  await page.getByRole('checkbox', { name: /Practice/ }).check()
+  await page.getByRole('button', { name: 'Start' }).click()
+  await page.waitForTimeout(1500)
+  await plugInMidiKeyboard(page)
+  await expect(page.getByRole('button', { name: 'Test keys' })).toBeVisible()
+  // In the app (no reload): another game, then a sightreader, connected without a click
+  const back = page.getByRole('link', { name: /^Back to the menu/ })
+  await back.click()
+  await page.getByRole('link', { name: /Invaders/ }).click()
+  await expect(page.getByRole('button', { name: 'Test keys' })).toBeVisible()
+  await back.click()
+  await page.getByRole('link', { name: /^Runner/ }).click() // Chord Sightreading
+  await expect(page.getByRole('button', { name: 'Test keys' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+// A game's reader is for the game: opened from the Games menu, the Runner shows, but Chord
+// Sightreading opened from its own menu shows the chart. Turned on in a sightreader's Display menu,
+// a reader stays on there, and the Runner and the falling notes are kept apart
+test('the game readers stay with the games unless chosen in a sightreader', async ({ page }) => {
+  const errors = collectErrors(page)
+  await page.goto('/games')
+  await page.getByRole('link', { name: /^Runner/ }).click()
+  await page.locator('.library-list .tune-title').first().click()
+  await expect(page.locator('.runner-canvas')).toBeVisible()
+  // Turned off and on again during the game: still for the game only
+  await page.getByRole('button', { name: 'Display' }).click()
+  await page.getByRole('button', { name: /Runner On/ }).click()
+  await page.getByRole('button', { name: /Runner Off/ }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('link', { name: /^Back to the menu/ }).click()
+  await page.getByRole('link', { name: 'Back to the main menu' }).click()
+  await page.getByRole('link', { name: /^Sightreading/ }).first().click()
+  await page.getByRole('link', { name: /^Chord Sightreading/ }).click()
+  await page.locator('.library-list .tune-title').first().click()
+  await expect(page.locator('.runner-canvas')).toHaveCount(0)
+  // Chosen here: kept when coming back; the falling notes stay off
+  await page.getByRole('button', { name: 'Display' }).click()
+  await page.getByRole('button', { name: /Runner Off/ }).click()
+  await expect(page.locator('.runner-canvas')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('link', { name: /^Back to the menu/ }).click()
+  await page.getByRole('link', { name: /^Lead Sheet Sightreading/ }).click()
+  await page.locator('.library-list .tune-title').first().click()
+  await expect(page.locator('.lead-sheet').first()).toBeVisible({ timeout: 60_000 })
+  await expect(page.locator('.falling-canvas')).toHaveCount(0)
+  await page.getByRole('link', { name: /^Back to the menu/ }).click()
+  await page.getByRole('link', { name: /^Chord Sightreading/ }).click()
+  await page.locator('.library-list .tune-title').first().click()
+  await expect(page.locator('.runner-canvas')).toBeVisible()
   expect(errors).toEqual([])
 })

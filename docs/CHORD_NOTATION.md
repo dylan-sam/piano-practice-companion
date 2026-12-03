@@ -261,6 +261,7 @@ not contain:
 | `Csus` | sus | C F G |
 | `Csus2`, `C2` | sus2 | C D G |
 | `C7sus`, `C9sus`, `C13sus` | sus7 | C F G B♭ |
+| `C^7sus`, `Csusadd7` | sus7 with a major seventh | C F G B |
 | `C5` | power | C G |
 | `C1` | root | C |
 

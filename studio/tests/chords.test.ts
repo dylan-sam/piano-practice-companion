@@ -68,6 +68,18 @@ describe('written alterations', () => {
     expect(parseChord('A#/C##')!.bass).toBe(2)
     expect(parseChord('Ab#11')!.root).toBe(8) // the # belongs to the 11
   })
+  it('a sus chord with a major seventh keeps its 4th and its natural 7th (C^7sus, Csusadd7)', () => {
+    expect(tones('C^7sus')).toEqual([0, 5, 7, 11])
+    expect(tones('Csusadd7')).toEqual([0, 5, 7, 11])
+    expect(tones('C7sus')).toEqual([0, 5, 7, 10])
+    // The rootless voicings too: the 4th, never a 3rd, and the major 7th
+    for (const voicing of rootlessVoicings(parseChord('C^7sus')!)) {
+      const pcs = voicing.map((interval) => interval % 12)
+      expect(pcs).toContain(11)
+      expect(pcs).not.toContain(10)
+      expect(pcs).not.toContain(4)
+    }
+  })
 })
 
 describe('note spelling', () => {

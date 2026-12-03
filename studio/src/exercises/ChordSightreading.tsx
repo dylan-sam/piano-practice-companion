@@ -494,7 +494,7 @@ export function ChordSightreading() {
             <span className="sight-hint">{mistakeCount} missed chords remembered on this device</span>
           </div>}
           {runner && <RunnerView slots={runnerSlots} label={runnerLabel} beat={runnerBeat} playing={playing} eventsRef={runnerRef} />}
-          {runner && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} />}
+          {runner && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} playClicks={mixerProps.playClicks} />}
           {!runner && mode === 'infinite' && line && <section className="sight-scroll" aria-label="Scrolling chord progression">
             <div className="sight-lane" style={laneStyle}>
               {line.steps.slice(visibleStart, activeIndex + 10).map((step, offset) => {

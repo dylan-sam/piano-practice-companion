@@ -40,7 +40,7 @@ OpenStand's example songs, telemetry and submission action.
 | Lessons, a step's page | `/lessons`, `/lessons/step?id=` | `src/lessons/`: the program (`program.ts`), a step's page (`LessonStepPage.tsx`, its theory cards in `theory.ts` drawn by `TheoryPictures.tsx` in the key chosen or as Roman numerals with `theoryMusic.ts`, heard with `listen.ts`, the engraver shared in `src/ui/abcjsLoad.ts`; chord symbols in the texts written for reading by `src/music/chordText.ts`), the links that set screens up (`lessonLink.ts`, `useLessonSong.ts`, `useLessonOverride.ts`), the intros and endings added to a song for a step (`introEndings.ts`), targets that tick a step (`useLessonGoal.ts`), progress (`useLessonProgress.ts`), the songs' scale maps (`scaleMaps.ts`, shown by `ScaleMap.tsx`), the screen (`Lessons.tsx`) |
 | Survival | `/games/survival` | `src/game/survival/` (`survival.ts` the rules, `SurvivalGame.tsx` the screen, `survivalArt.ts`); [docs/GAME.md](../docs/GAME.md#survival-survival) |
 | Interval & Chord Invaders | `/ear-training/invaders` | `src/game/invaders/` (`invaders.ts` the rules, `InvadersGame.tsx` the screen) |
-| Runner, falling notes | `/sightreading/chords?reader=runner`, `/sightreading/lead-sheets?reader=falling` | Chord and Lead Sheet Sightreading with a game reader: `src/game/runner/RunnerView.tsx`, `src/game/falling/` (`FallingView.tsx`, `useFallingReader.ts`), the Sync under them in `src/game/GameSync.tsx` |
+| Runner, falling notes | `/sightreading/chords?reader=runner`, `/sightreading/lead-sheets?reader=falling` | Chord and Lead Sheet Sightreading with a game reader: `src/game/runner/RunnerView.tsx`, `src/game/falling/` (`FallingView.tsx`, `useFallingReader.ts`), the Sync and its Delay check under them in `src/game/GameSync.tsx`; opened from the Games menu, the reader is on for that visit only (`readerFromAddress` in `src/ui/display.ts`) |
 | My studio, achievements | `/studio-room`, `/achievements` | `src/game/StudioRoom.tsx` (the shop in `shop.ts`, the room drawn by `roomLayout.ts`), `src/game/AchievementsPage.tsx` |
 
 **Themes** (`src/ui/theme.ts`): `index.css` holds Dark mode (the root's
@@ -56,7 +56,7 @@ theme's `--accent`, `--accent-2`, `--on-accent`, `--display` (titles) and
 day and area (play along, sightreading, ear training, improvisation).
 `usePracticeClock` (in `Root.tsx`) counts PRACTICE_TICK seconds at a time while
 a practice screen is in view and in use: clicks and keys are seen there, MIDI
-notes (`useMidiKeyboard`) and the band playing (`usePlayer`) call
+notes (`useMidiKeyboard`, on the app's one MIDI connection `midiConnection.ts`) and the band playing (`usePlayer`) call
 `markActivity`. Answers are counted by `countAnswer` (Name the progression, Melodic Dictation,
 and each chord or note judged on the reading screens), and written every tick.
 
@@ -201,7 +201,7 @@ Charts with a melody are imported as MusicXML (**Import > MusicXML**,
 | MusicXML | Chart |
 |---|---|
 | first part, first voice (the top note of a chord); ties joined, grace notes left out | the melody |
-| `<harmony>` (root, kind, alterations, bass), or a short text above the staff that reads as a chord | chord symbols: `dominant` + flat 9 is `C7b9`, `half-diminished` is `Bh7`; a kind's `text` that spells the whole suffix (`m7b5`, `maj7#11`, as Export writes it) comes first when there are no alterations |
+| `<harmony>` (root, kind, alterations, bass), or a short text above the staff that reads as a chord | chord symbols: `dominant` + flat 9 is `C7b9`, `half-diminished` is `Bh7`; a kind's `text` that spells the whole suffix (`m7b5`, `maj7#11`, as Export writes it) comes first when there are no alterations. A 7th added to a triad (`<degree>` 7, counted from a dominant as MusicXML defines it: the minor 7th, raised the major 7th) makes it a seventh chord, as MuseScore writes them: `suspended-fourth` + 7 is `C7sus` (+ 9 is `C9sus`), + 7 raised is `C^7sus`, `minor` + 7 raised is `C-^7` (`WITH_SEVENTH`) |
 | `<key>`, `<time>`, `<sound tempo>` | key and mode, meter and its changes, tempo |
 | repeats, endings, double and final bar lines, segno, coda, `<rehearsal>`, D.C./D.S. texts | the chart's marks |
 | a first bar shorter than its meter (a pickup) | a whole bar with its notes at the end |
@@ -379,7 +379,9 @@ A lesson step's link can set them (`subs=addII`, always on).
 The whole bottom bar (its buttons 16 px apart, so a sightreading screen's four
 fit beside its controls on one line) needs about 1760 px: below that (`COMPACT_TRANSPORT_QUERY`
 in `src/ui/useNarrowScreen.ts`), its controls, Chords, Practice and Mixer move
-into the **Settings** panel, as on phones and tablets. Chords there closes the
+into the **Settings** panel, as on phones and tablets. The Mixer there has one row per part with
+horizontal faders (a vertical fader takes a vertical swipe for itself on a touchscreen, so the
+panel could not be scrolled from it). Chords there closes the
 panel (`data-closes-settings`), so the helper shows. On the full bar the helper's bottom is on the
 bottom of the other panels (Practice, Substitutions, Mixer). The browser tests run in a
 1760 px wide window, the full desktop bar. A lesson song's **scale ideas** sit under the sheet of
@@ -504,7 +506,7 @@ module of the same folder differ only in case (say `ui/Tone.tsx` and
 |---|---|
 | `src/engine/` | arranges a chart into MIDI: bass (`bass.ts`), piano (`comp.ts`, `pianoPatterns.ts`), drums (`drums.ts`), melody (`melody.ts`: `melodyOccurrences` lists every note as the band plays it, which the melody sightreaders also judge), timeline and count-in (`timeline.ts`) |
 | `src/styles/` | the seven styles (the Jazz Waltz in `jazzWaltz.ts`), compound meters (`compound.ts`) and the Pattern Creator (`lab.ts`) |
-| `src/audio/` | the synthesizer (SpessaSynth, `player.ts`), playback (`usePlayer.ts`), mixer, MIDI input (`useMidiKeyboard`, `nativeMidi.ts`) |
+| `src/audio/` | the synthesizer (SpessaSynth, `player.ts`; for 3 s after a start its position never runs ahead of the time gone by, `START_GUARD_MS`, since the sequencer can still read where the song before stopped), playback (`usePlayer.ts`), mixer, MIDI input (`midiConnection.ts`: one connection for the whole app, kept from screen to screen, keyboards plugged in later found, each screen subscribed to the notes; `useMidiKeyboard` a screen's keyboard on it; `nativeMidi.ts`) |
 | `src/music/` | chords (`chords.ts`), charts and tuplets (`chart.ts`), melodies (`melody.ts`) and their ABC notation (`abc.ts`), places on the staff (`staff.ts`), the `lick` record of licks and exercises and their rhythm rule (`licks.ts`), Roman numerals (`roman.ts`), practice settings (`practice.ts`), chart editing (`edit.ts`) |
 | `src/formats/` | iReal Pro import (`ireal.ts`) and export (`irealWrite.ts`), MusicXML import (`musicxml.ts`) and export (`musicxmlWrite.ts`), zip archives (`zip.ts`), share links (`share.ts`) |
 | `src/library/` | the catalog (`catalog.ts`), saved tunes (`db.ts`), playlists (`playlists.ts`, `playlistChoice.ts`, export files in `playlistExport.ts` and `songExport.ts`), imports (`importTunes.ts`), saved styles, browser storage (`storage.ts`, and a screen's settings kept there: `useStoredSettings.ts`) |

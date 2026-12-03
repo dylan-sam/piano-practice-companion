@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { parseChord } from '../src/music/chords'
 import { keyChange, romanRoot } from '../src/music/roman'
 import { ChordSymbol } from '../src/ui/ChordSymbol'
@@ -92,4 +92,39 @@ describe('sheet auto-scroller setting', () => {
 test('a slash chord\'s label names its bass, with signs for accidentals', () => {
   expect(label('C/E', 0, {})).toBe('C/E')
   expect(label('Ab7/Eb', 8, {})).toBe('A♭7/E♭')
+})
+
+describe('the game readers (falling notes, Runner)', () => {
+  test('a page opened from a game shows its reader for that visit only; a sightreader keeps its own choice', async () => {
+    const store = new Map<string, string>([['openstand.display', JSON.stringify({ ...DEFAULT_DISPLAY, runner: true, fallingNotes: true })]])
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) })
+    vi.resetModules()
+    const display = await import('../src/ui/display')
+    /** The readers shown now, as a screen reads them. */
+    function Readers() {
+      const { fallingNotes, runner } = display.useDisplay()
+      return createElement('i', null, `${fallingNotes} ${runner}`)
+    }
+    const readers = () => renderToStaticMarkup(createElement(Readers)).replace(/<\/?i>/g, '')
+    // Off at first: readers once kept with the other settings (a game turned them on) are not read
+    expect(readers()).toBe('false false')
+    // Opened from the Games menu's Runner: on for the visit, turned off and on again there, then gone
+    const endVisit = display.readerFromAddress('?reader=runner')
+    expect(readers()).toBe('false true')
+    display.setDisplay({ runner: false })
+    display.setDisplay({ runner: true })
+    endVisit()
+    expect(readers()).toBe('false false')
+    // Chosen in a sightreader's Display menu: kept, the Runner apart from the falling notes
+    display.setDisplay({ fallingNotes: true })
+    expect(readers()).toBe('true false')
+    expect(JSON.parse(store.get('eartraining:sightreading-readers')!)).toEqual({ fallingNotes: true, runner: false })
+    // A game visit over it changes nothing kept
+    const endFalling = display.readerFromAddress('?reader=falling')
+    display.setDisplay({ fallingNotes: false })
+    expect(readers()).toBe('false false')
+    endFalling()
+    expect(readers()).toBe('true false')
+    vi.unstubAllGlobals()
+  })
 })

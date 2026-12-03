@@ -1625,7 +1625,7 @@ input.fader::-moz-range-thumb {
 .meter-bar {
   position: absolute;
   inset: auto 0 0;
-  height: 0;
+  height: var(--level, 0);
   background: var(--ink-2);
 }
 
@@ -1633,7 +1633,7 @@ input.fader::-moz-range-thumb {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: var(--peak, 0);
   height: 2px;
   background: var(--ink);
 }
@@ -3341,6 +3341,61 @@ input.fader::-moz-range-thumb {
     flex-wrap: wrap;
     margin-left: 0;
   }
+
+  /* The Mixer in the Settings sheet or the More menu: one row per part (name, fader, value, Mute)
+     with horizontal faders. A vertical fader takes a vertical swipe for itself on a touchscreen,
+     and held sideways the faders filled the sheet, so it could not be scrolled */
+  .settings-sheet .mixer,
+  .topbar-menu-items .mixer {
+    display: grid;
+    gap: 6px;
+  }
+
+  .settings-sheet .strip,
+  .settings-sheet .strip-master,
+  .topbar-menu-items .strip,
+  .topbar-menu-items .strip-master {
+    grid-template-columns: 72px minmax(0, 1fr) 32px 64px;
+    align-items: center;
+    gap: 10px;
+    width: auto;
+  }
+
+  .settings-sheet .strip .label,
+  .topbar-menu-items .strip .label { justify-self: start; }
+
+  .settings-sheet input.fader,
+  .topbar-menu-items input.fader {
+    writing-mode: horizontal-tb;
+    direction: ltr;
+    width: 100%;
+    height: 28px;
+  }
+
+  .settings-sheet input.fader::-webkit-slider-runnable-track,
+  .topbar-menu-items input.fader::-webkit-slider-runnable-track { width: auto; height: 2px; }
+
+  .settings-sheet input.fader::-webkit-slider-thumb,
+  .topbar-menu-items input.fader::-webkit-slider-thumb { width: 12px; height: 18px; margin-top: -8px; margin-left: 0; }
+
+  .settings-sheet input.fader::-moz-range-thumb,
+  .topbar-menu-items input.fader::-moz-range-thumb { width: 8px; height: 14px; }
+
+  /* The master fader with its level meter laid on its side under it */
+  .settings-sheet .master-controls,
+  .topbar-menu-items .master-controls { display: grid; gap: 2px; }
+
+  .settings-sheet .meter,
+  .topbar-menu-items .meter { width: 100%; height: 6px; }
+
+  .settings-sheet .meter-bar,
+  .topbar-menu-items .meter-bar { inset: 0 auto 0 0; width: var(--level, 0); height: auto; }
+
+  .settings-sheet .meter-peak,
+  .topbar-menu-items .meter-peak { inset: 0 auto 0 var(--peak, 0); width: 2px; height: auto; }
+
+  .settings-sheet .mixer-divider,
+  .topbar-menu-items .mixer-divider { width: auto; height: 1px; margin: 4px 0; }
 }
 
 /* Tablets and narrow desktop windows: the Settings sheet is a panel at the bottom right, not the full width */

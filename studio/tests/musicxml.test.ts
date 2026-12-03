@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { DOMParser } from '@xmldom/xmldom'
 import { harmonySymbol, parseMusicXml } from '../src/formats/musicxml'
+import { chordTones, parseChord } from '../src/music/chords'
 import { isChart } from '../src/music/chart'
 
 /** Parse XML text without a browser. */
@@ -76,6 +77,30 @@ describe('MusicXML import', () => {
     expect(h(harmony('B', 'half-diminished'))).toBe('Bh7')
     expect(h('<harmony><root><root-step>E</root-step><root-alter>-1</root-alter></root><kind>major</kind><bass><bass-step>G</bass-step></bass></harmony>')).toBe('Eb/G')
     expect(h(harmony('C', 'none'))).toBeNull()
+  })
+
+  // MuseScore writes many seventh chords as a triad plus a <degree>; MusicXML counts degrees from
+  // a dominant chord, so degree 7 is the minor seventh and degree 7 raised the major one
+  test('a seventh added to a triad, as MuseScore writes it', () => {
+    const h = (xml: string) => harmonySymbol(parse(xml).documentElement as unknown as Element)
+    const root = (step: string, alter = 0) => `<root><root-step>${step}</root-step>${alter ? `<root-alter>${alter}</root-alter>` : ''}</root>`
+    const degree = (value: number, alter: number, type = 'add') =>
+      `<degree><degree-value>${value}</degree-value><degree-alter>${alter}</degree-alter><degree-type>${type}</degree-type></degree>`
+    const chordOf = (inner: string) => `<harmony>${inner}</harmony>`
+    expect(h(chordOf(root('C') + '<kind text="sus">suspended-fourth</kind>' + degree(7, 0)))).toBe('C7sus')
+    expect(h(chordOf(root('E', -1) + '<kind>suspended-fourth</kind>' + degree(7, 0) + degree(9, 0)))).toBe('Eb9sus')
+    expect(h(chordOf(root('G') + '<kind>suspended-fourth</kind>' + degree(7, 1)))).toBe('G^7sus')
+    expect(h(chordOf(root('E') + '<kind>minor</kind>' + degree(7, 1)))).toBe('E-^7')
+    expect(h(chordOf(root('B') + '<kind>diminished</kind>' + degree(7, -1)))).toBe('Bo7')
+    expect(h(chordOf(root('G') + '<kind>major</kind>' + degree(7, 0) + degree(9, -1)))).toBe('G7b9')
+    // Degrees on a kind that has its seventh already are kept as they were read
+    expect(h(chordOf(root('C') + '<kind text="Maj7">major-seventh</kind>' + degree(5, 1, 'alter')))).toBe('C^7#5')
+    expect(h(chordOf(root('D') + '<kind text="6">major-sixth</kind><bass><bass-step>F</bass-step></bass>' + degree(9, -1)))).toBe('D6b9/F')
+    expect(h(chordOf(root('E', -1) + '<kind text="m">minor</kind>' + degree(9, 0)))).toBe('Eb-add9')
+    // And they sound as written: C7sus with its minor seventh, G^7sus with its major one
+    const pcs = (symbol: string) => chordTones(parseChord(symbol)!).map((t) => t % 12)
+    expect(pcs(h(chordOf(root('C') + '<kind>suspended-fourth</kind>' + degree(7, 0)))!)).toEqual([0, 5, 7, 10])
+    expect(pcs(h(chordOf(root('G') + '<kind>suspended-fourth</kind>' + degree(7, 1)))!)).toEqual([0, 5, 7, 11])
   })
 
   test('not a score', () => {
