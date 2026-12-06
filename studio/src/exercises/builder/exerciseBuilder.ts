@@ -9,6 +9,8 @@
 //   approach   approach notes and enclosures into each note of a chord
 //   interval   an interval moved through the keys
 //   rhythm     a rhythm figure on a vamp
+//   prelude    a section of a Baroque prelude (baroque.ts): its chords a bar each, the right hand's
+//              three voices in block chords (the top voice written) or a figuration
 //
 // Every family can start in any key and repeat in other keys, the key moving by a step chosen.
 // A spec is written as text for links and saved presets ("arpeggio;chord=dom7;notes=3-5-7-9"):
@@ -23,8 +25,9 @@ import {
   stepOf, tonesOf, TRIADS, nearest, type ChordType,
 } from './exerciseMusic'
 import { line, makeLickChart, nameInC, parseChords, transposeSymbol, type ChordSpan, type TimedNote } from './lickCharts'
+import { MODES, neighbourKey, PATHS, preludeUnit, SECTIONS, TARGETS, TEXTURES, tonicName, type Mode, type Path, type Section, type Target, type Texture } from './baroque'
 
-export type Family = 'arpeggio' | 'scale' | 'line' | 'approach' | 'interval' | 'rhythm'
+export type Family = 'arpeggio' | 'scale' | 'line' | 'approach' | 'interval' | 'rhythm' | 'prelude'
 export type Move = 'none' | 'halfUp' | 'halfDown' | 'wholeUp' | 'minorThirdUp' | 'fourthUp' | 'fifthUp' | 'diatonic'
 export type Rhythm = 'quarter' | 'eighth' | 'triplet'
 export type Direction = 'up' | 'down' | 'updown' | 'alternate'
@@ -49,12 +52,18 @@ export interface ExerciseSpec {
   interval: number // interval: half steps
   order: string // interval: ORDERS
   figure: string // rhythm: FIGURES
+  section: Section // prelude: baroque.ts SECTIONS
+  mode: Mode // prelude: major or minor (the key is the tonic: 9 with minor is A minor)
+  texture: Texture // prelude: block chords, a figuration or two voices (baroque.ts TEXTURES)
+  target: Target // prelude, a path to a key: the neighbouring key it goes to (baroque.ts TARGETS)
+  path: Path // prelude, a path or a journey: a ii-V-I of each new key, or the march in fifths
 }
 
 // ---------- The choices of each setting, with their words ----------
 
 export const FAMILIES: Record<Family, string> = {
   arpeggio: 'Arpeggios', scale: 'Scales', line: 'Lines through a progression', approach: 'Approach notes', interval: 'Intervals', rhythm: 'Rhythm',
+  prelude: 'Baroque preludes',
 }
 
 /** Each move: its half steps, and how a title says it. */
@@ -187,7 +196,8 @@ function groups(size: number): [number, number][] {
 const BASE: ExerciseSpec = {
   family: 'arpeggio', key: 0, move: 'none', keys: 1, rhythm: 'eighth', direction: 'up', chord: 'major', notes: '1-3-5-8', start: 0,
   scale: 'Mixolydian', pattern: 'straight', octaves: 1, progression: 'ii-V-I', line: 'guide3', approach: 'chromaticBelow',
-  interval: 4, order: 'lower', figure: 'offbeat',
+  interval: 4, order: 'lower', figure: 'offbeat', section: 'opener', mode: 'major', texture: 'block',
+  target: 'dominant', path: 'cadence',
 }
 
 /** Each family's starting settings. */
@@ -198,6 +208,7 @@ export const FAMILY_DEFAULTS: Record<Family, ExerciseSpec> = {
   approach: { ...BASE, family: 'approach', chord: 'maj7' },
   interval: { ...BASE, family: 'interval', move: 'halfUp', keys: 12 },
   rhythm: { ...BASE, family: 'rhythm' },
+  prelude: { ...BASE, family: 'prelude' },
 }
 
 const FIELDS = Object.keys(BASE).filter((field) => field !== 'family') as (keyof Omit<ExerciseSpec, 'family'>)[]
@@ -229,6 +240,11 @@ function known(field: string, value: string | number): boolean {
     case 'approach': return String(value) in APPROACHES
     case 'order': return String(value) in ORDERS
     case 'figure': return String(value) in FIGURES
+    case 'section': return String(value) in SECTIONS
+    case 'mode': return String(value) in MODES
+    case 'texture': return String(value) in TEXTURES
+    case 'target': return String(value) in TARGETS
+    case 'path': return String(value) in PATHS
     default: return false
   }
 }
@@ -339,6 +355,20 @@ export function exerciseTitle(spec: ExerciseSpec): string {
       }
       case 'rhythm':
         return `Rhythm on ${nameInC(spec.key)}7${keysWords(spec, ` ${MOVES[spec.move].words}`)}: ${FIGURES[spec.figure].label}`
+      case 'prelude': {
+        // " in A minor", " in A and D minor", " in 4 minor keys in fourths", " in all minor keys"
+        const words = keysWords(spec, ` in all ${spec.mode} keys`)
+        const moving = spec.mode === 'major' ? words : spec.keys === 2 ? `${words} minor` : words.replace(/ (\d+) keys/, ' $1 minor keys')
+        const home = `${prettyChordText(tonicName(spec.key, spec.mode))} ${spec.mode}`
+        const texture = TEXTURES[spec.texture].label
+        if (spec.section === 'toKey') {
+          const to = neighbourKey(spec.key, spec.mode, spec.target)
+          return moving ? `To ${TARGETS[spec.target]}${moving} ${PATHS[spec.path]}: ${texture}`
+            : `From ${home} to ${prettyChordText(to.name)} ${to.mode} ${PATHS[spec.path]}: ${texture}`
+        }
+        if (spec.section === 'route') return `Journey round the neighbouring keys ${moving ? moving.trim() : `of ${home}`} ${PATHS[spec.path]}: ${texture}`
+        return `${capital(SECTIONS[spec.section].label)}${moving || ` in ${home}`}: ${texture}`
+      }
     }
   })()
   return prettyChordText(title)
@@ -353,6 +383,7 @@ export function exerciseCategory(spec: ExerciseSpec): string {
     case 'approach': return 'Approach notes and enclosures'
     case 'interval': return 'Intervals'
     case 'rhythm': return 'Rhythm'
+    case 'prelude': return 'Baroque preludes'
   }
 }
 
@@ -574,6 +605,7 @@ function levelOf(spec: ExerciseSpec): number {
     case 'line': return Math.max(PROGRESSIONS[spec.progression].level, spec.line === 'chordTones' || spec.line === 'chordScales' || spec.line === 'enclose3' ? 2 : 1)
     case 'approach': return 2
     case 'rhythm': return FIGURES[spec.figure].level
+    case 'prelude': return Math.max(SECTIONS[spec.section].level, TEXTURES[spec.texture].level)
     case 'scale': return spec.pattern === 'straight' && !triplets ? 1 : 2
     case 'interval': return spec.interval > 7 || triplets ? 2 : 1
     default: return triplets || spec.notes.length > 8 ? 2 : 1
@@ -591,6 +623,7 @@ export function buildExercise(spec: ExerciseSpec): Chart {
       case 'rhythm': return chain(fitted, rhythmUnit)
       case 'interval': return intervals(fitted)
       case 'line': return progressionLine(fitted)
+      case 'prelude': return chain(fitted, (spec, root) => preludeUnit(spec.section, spec.mode, root, spec.texture, { target: spec.target, path: spec.path }))
     }
   })()
   const category = exerciseCategory(fitted)
@@ -601,7 +634,9 @@ export function buildExercise(spec: ExerciseSpec): Chart {
   // An exercise in one key is written in it (its key signature, G♯ rather than A♭ in E); one going
   // through keys is written in C, each key's notes spelled by its chords
   const oneKey = fitted.move === 'none' || fitted.move === 'diatonic'
-  return makeLickChart({ title: exerciseTitle(fitted), chords, notes, info, key: oneKey ? fitted.key : 0 })
+  // A prelude is played straight, slowly, by the Baroque band (a minor one in one key with its own key signature)
+  const prelude = fitted.family === 'prelude' ? { style: 'baroque', bpm: 60, minor: oneKey && fitted.mode === 'minor' } : {}
+  return makeLickChart({ title: exerciseTitle(fitted), chords, notes, info, key: oneKey ? fitted.key : 0, ...prelude })
 }
 
 // ---------- The example presets ----------

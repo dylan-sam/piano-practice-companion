@@ -15,11 +15,12 @@ interface PracticeProps {
   waits?: 'with' | 'only' // the screen judges a MIDI keyboard: wait mode is offered (alone, on an endless line)
 }
 
-// The Practice panel: loop, going round the keys, tempo ramp, and wait mode on the screens that judge
+// The Practice panel: loop, going round the keys, tempo ramp, and wait mode and adaptive tempo on the
+// screens that judge
 export function Practice({ chart, settings, onChange, onPickLoop, waits }: PracticeProps) {
   const [wait, setWait] = useWaitMode()
   const offersWait = !!waits && wait
-  const active = (waits !== 'only' && (settings.loop !== null || changesKeys(settings) || settings.ramp !== 0)) || offersWait
+  const active = (waits !== 'only' && (settings.loop !== null || changesKeys(settings) || settings.ramp !== 0 || (!!waits && !!settings.adaptive))) || offersWait
   const marks = sections(chart)
 
   return (
@@ -123,6 +124,13 @@ export function Practice({ chart, settings, onChange, onPickLoop, waits }: Pract
               <span className="practice-unit">bpm each chorus</span>
             </div>
           </div>
+          {waits && <label className="practice-row">
+            <span className="label">Adapt the tempo</span>
+            <span className="check">
+              <input type="checkbox" checked={!!settings.adaptive} onChange={(e) => onChange({ ...settings, adaptive: e.target.checked })} />
+              After each chorus, 5% faster when you played 92% of it right or more, 5% slower under 70%
+            </span>
+          </label>}
           </>}
         </div>
       )}

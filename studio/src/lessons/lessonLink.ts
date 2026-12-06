@@ -30,7 +30,7 @@ export interface LessonLink {
   timing?: number // ... and notes on time within this many milliseconds on average
   subs?: SubstitutionId[] // chord substitutions the band plays (and the sheet shows), every chorus
   frame?: string // Lead Sheet Sightreading: bars added for an intro and an ending (introEndings.ts FRAMES), this visit only
-  exercise?: string // Exercises Sightreading: the settings of the exercise built for the step (exerciseBuilder.ts specText), locked
+  exercise?: string // Exercises Sightreading: the settings of the exercise built for the step (exerciseBuilder.ts specText), locked; Free Improvisation: its chords to improvise over
   choruses?: number // Lead Sheet and Exercises Sightreading: how many times through (a short exercise played several times)
   keyStep?: number // ... and the key moving by this many semitones each time (Practice > Keys; 5: up a fourth)
   level?: string // Name the progression: the level its questions come from (nameProgression.ts LEVELS: '1.2', '14')

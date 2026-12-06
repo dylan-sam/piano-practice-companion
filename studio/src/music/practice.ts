@@ -10,6 +10,7 @@ export interface PracticeSettings {
   randomKeys?: { seed: number } // instead of the step: the twelve keys in a random order
   subs?: SubstitutionSettings // chord substitutions (the Substitutions menu)
   ramp: number // bpm added per chorus
+  adaptive?: boolean // the tempo follows how each chorus was played (screens that judge a MIDI keyboard)
 }
 
 export const NO_PRACTICE: PracticeSettings = { loop: null, keyStep: 0, ramp: 0 }

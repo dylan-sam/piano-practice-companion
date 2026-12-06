@@ -185,3 +185,24 @@ test('a section of the Settings panel stays open when the panel is used elsewher
   await page.mouse.click(box.x + box.width / 2, 20)
   await expect(panel).toHaveCount(0)
 })
+
+// A practice screen keeps the screen on while in use (Screen Wake Lock) and lets it go on the menus
+test('the screen stays on while practising, not on the menus', async ({ page }) => {
+  await page.addInitScript(() => {
+    const log: string[] = []
+    Object.assign(window, { wakeLog: log })
+    Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => {
+      log.push('on')
+      const listeners: (() => void)[] = []
+      return { addEventListener: (_: string, f: () => void) => listeners.push(f), release: async () => { log.push('off'); listeners.forEach((f) => f()) } }
+    } } })
+  })
+  const log = () => page.evaluate(() => (window as unknown as { wakeLog: string[] }).wakeLog.join(' '))
+  await page.goto('/')
+  expect(await log()).toBe('')
+  await page.getByRole('link', { name: /^Sightreading/ }).first().click()
+  await page.getByRole('link', { name: /^Chord Sightreading/ }).click()
+  await expect.poll(log).toBe('on')
+  await page.getByRole('link', { name: /^Back to the menu/ }).click()
+  await expect.poll(log).toBe('on off')
+})

@@ -43,6 +43,7 @@ describe('sight-reading bass patterns', () => {
       ['latin', 'latin_bassline'],
       ['straight pop/rock', 'root_fifth_bassline'],
       ['ballad', 'ballad_bassline'],
+      ['baroque', 'baroque_bassline'],
     ])
   })
 

@@ -1,4 +1,4 @@
-// The Lessons tab: a 46-week program for pianists new to jazz (program.ts), drawn as a path: each
+// The Lessons tab: a 51-week program for pianists new to jazz (program.ts), drawn as a path: each
 // unit a row of week circles (done, the current one, started, to come), a week opened showing its
 // steps as cards. Each step card has a title and one sentence; its Start button opens the step's
 // page (LessonStepPage.tsx: what to do, why, the theory), whose "Understood, start" opens the
@@ -14,6 +14,9 @@ import { ALL_STEPS, placeOf, PROGRAM, type LessonStep, type LessonUnit, type Les
 import { KIND_ICONS, KIND_LABELS } from './stepKinds'
 import { summaryOf } from './theory'
 import { nextStep, takeRememberedStep, useLessonProgress, type LessonProgress } from './useLessonProgress'
+
+// The number of weeks of the program, as the heading says it
+const WEEKS = PROGRAM.reduce((count, unit) => count + unit.weekList.length, 0)
 
 /** What is open on the page: the units opened and the week shown in each, kept for this visit (back from a step). */
 interface LessonsView { open: string[]; weeks: Record<string, number> }
@@ -171,11 +174,12 @@ export function Lessons() {
       </header>
       <main className="lessons-page">
         <section className="lessons-intro">
-          <h1>Jazz piano in 46 weeks</h1>
+          <h1>Jazz piano in {WEEKS} weeks</h1>
           <p>
-            About 11 months at 20 to 30 minutes a day, 5 days a week, with a MIDI keyboard. Every session has four parts:
+            About 13 months at 20 to 30 minutes a day, 5 days a week, with a MIDI keyboard. Every session has four parts:
             hands together, the song, improvising and ear training. Every song is learnt with a left hand that grows in
-            stages (bass, chords, then the song's pattern).
+            stages (bass, chords, then the song's pattern). Unit 10 then takes the ii-V-I back to J. S. Bach, to improvise
+            preludes in the Baroque style: in one key, through the neighbouring keys, then in two voices.
           </p>
           <details className="lessons-how">
             <summary>How the lessons work</summary>

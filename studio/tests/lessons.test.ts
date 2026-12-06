@@ -4,7 +4,7 @@ import lessonSongs from '../public/leadsheets/lessons.json'
 import licks from '../public/licks/licks.json'
 import { PIANO_PATTERNS, patternsForStyle } from '../src/engine/pianoPatterns'
 import { findByTitle, lessonUrl, readLessonLink, transposeTo } from '../src/lessons/lessonLink'
-import { ALL_STEPS, PROGRAM } from '../src/lessons/program'
+import { ALL_STEPS, PROGRAM, type LessonStep } from '../src/lessons/program'
 import { isLessonProgress, nextStep } from '../src/lessons/useLessonProgress'
 import { reachesGoal } from '../src/lessons/useLessonGoal'
 import { parseChord } from '../src/music/chords'
@@ -39,8 +39,8 @@ describe('lesson links', () => {
 })
 
 describe('the program', () => {
-  test('46 weeks in order, with unique step ids', () => {
-    expect(PROGRAM.flatMap((unit) => unit.weekList.map((week) => week.week))).toEqual(Array.from({ length: 46 }, (_, i) => i + 1))
+  test('57 weeks in order, with unique step ids', () => {
+    expect(PROGRAM.flatMap((unit) => unit.weekList.map((week) => week.week))).toEqual(Array.from({ length: 57 }, (_, i) => i + 1))
     expect(new Set(ALL_STEPS.map((item) => item.id)).size).toBe(ALL_STEPS.length)
   })
 
@@ -55,7 +55,8 @@ describe('the program', () => {
       const link = item.link
       if (!link) continue
       const lickCharts = licks.playlists.flatMap((list) => list.charts.map((chart) => ({ chart, list: list.name })))
-      if (link.route === ROUTES.exerciseSightreading && link.exercise) {
+      // An exercise built for the step (Exercises Sightreading, or its chords in Free Improvisation)
+      if (link.exercise) {
         const spec = readSpec(link.exercise)
         expect(spec, `${item.id} ${link.exercise}`).toBeTruthy()
         expect(link.song).toBe(exerciseTitle(spec!))
@@ -77,7 +78,7 @@ describe('the program', () => {
     const ending = (id: string) => PROGRAM.find((unit) => unit.id === id)!.weekList.at(-1)!.steps.every((item) => item.id.startsWith('sub'))
     expect(['u1', 'u2', 'u3', 'u4'].map(ending)).toEqual([true, true, true, true])
     expect(PROGRAM.map((unit) => `${unit.number} ${unit.weeks}`)).toEqual(['1 Weeks 1 to 5', '2 Weeks 6 to 12', '3 Weeks 13 to 19',
-      '4 Weeks 20 to 23', '5 Weeks 24 to 30', '6 Weeks 31 to 34', '7 Weeks 35 to 38', '8 Weeks 39 to 42', '9 Weeks 43 to 45', '0 Week 46'])
+      '4 Weeks 20 to 23', '5 Weeks 24 to 30', '6 Weeks 31 to 34', '7 Weeks 35 to 38', '8 Weeks 39 to 42', '9 Weeks 43 to 45', '10 Weeks 46 to 56', '0 Week 57'])
     // Steps written before keep their ids (the progress kept by id stays)
     expect(ALL_STEPS.some((item) => item.id === 'w23-embraceable2')).toBe(true)
     const avalon = ALL_STEPS.find((item) => item.id === 'sub1-avalon3')!
@@ -146,7 +147,7 @@ describe('the lesson tunes', () => {
   })
 
   test('the minor ii-V-i, altered dominants and minor blues units, their songs and exercises', () => {
-    expect(PROGRAM.map((unit) => unit.id)).toEqual(['u1', 'u2', 'u3', 'uMinor', 'u4', 'uAltered', 'uMinorBlues', 'u5', 'u6', 'review'])
+    expect(PROGRAM.map((unit) => unit.id)).toEqual(['u1', 'u2', 'u3', 'uMinor', 'u4', 'uAltered', 'uMinorBlues', 'u5', 'u6', 'baroque', 'review'])
     const songs = (id: string) => new Set(PROGRAM.find((unit) => unit.id === id)!.weekList.flatMap((week) => week.steps)
       .map((item) => item.link?.song).filter(Boolean))
     expect(songs('uMinor').has('Love Me Or Leave Me')).toBe(true)
@@ -160,6 +161,65 @@ describe('the lesson tunes', () => {
     const intros = ALL_STEPS.filter((item) => item.id.includes('-intro-'))
     expect(new Set(intros.map((item) => item.link?.song)).size).toBe(8)
     expect(intros.every((item) => item.link?.frame && item.what.includes('bars added before the head'))).toBe(true)
+  })
+})
+
+describe('Baroque improvisation (Unit 10)', () => {
+  const unit = PROGRAM.find((item) => item.id === 'baroque')!
+  const steps = unit.weekList.flatMap((week) => week.steps)
+  const specOf = (step: LessonStep) => readSpec(step.link!.exercise!)!
+  const played = steps.filter((step) => step.link?.exercise)
+
+  test('is Unit 10, its steps keeping ids of their own, every prelude played by the Baroque band', () => {
+    expect([unit.number, unit.title]).toEqual([10, 'Baroque Improvisation'])
+    expect(steps.every((step) => step.id.startsWith('baroque'))).toBe(true)
+    for (const step of played) {
+      expect(specOf(step).family, step.id).toBe('prelude')
+      expect(step.link?.style, step.id).toBe('baroque')
+      expect([ROUTES.exerciseSightreading, ROUTES.freeImprovisation], step.id).toContain(step.link?.route)
+    }
+  })
+
+  test('judges each way of playing: chords by the chords, a written line note by note, two voices of your own by yourself', () => {
+    for (const step of played) {
+      const { check, leftHand, mute, route } = step.link!
+      const { texture } = specOf(step)
+      if (route === ROUTES.freeImprovisation) {
+        // Two voices of your own, over the chords alone: every key written out and coloured, ticked by its self-check
+        expect([check, mute, !!step.selfCheck, step.goal], step.id).toEqual([undefined, ['comp', 'bass'], true, undefined])
+        continue
+      }
+      if (step.kind === 'listen') expect([check, mute], step.id).toEqual(['melody', ['comp']])
+      else if (texture === 'block') expect([check, leftHand], step.id).toEqual(['chords', step.kind === 'hands' ? 'chord' : 'beats'])
+      else expect([check, leftHand], step.id).toEqual(['both', 'bass'])
+      if (step.kind !== 'listen') expect(mute).toEqual(['comp', 'bass', 'melody'])
+    }
+  })
+
+  test('grows week by week: block chords before figurations, a part before the whole, major before minor', () => {
+    const first = (predicate: (step: LessonStep) => boolean) => steps.findIndex((step) => !!step.link?.exercise && predicate(step))
+    expect(first((step) => specOf(step).texture === 'block')).toBeLessThan(first((step) => specOf(step).texture !== 'block'))
+    expect(first((step) => specOf(step).texture === 'broken')).toBeLessThan(first((step) => step.kind === 'song' && specOf(step).texture === 'bach'))
+    expect(first((step) => step.kind === 'song' && specOf(step).texture === 'bach')).toBeLessThan(first((step) => specOf(step).texture === 'neighbour'))
+    expect(first((step) => specOf(step).mode === 'major')).toBeLessThan(first((step) => specOf(step).mode === 'minor'))
+    for (const section of ['opener', 'march', 'cadence', 'ending'] as const) {
+      expect(first((step) => specOf(step).section === section), section).toBeLessThan(first((step) => specOf(step).section === 'prelude'))
+    }
+    // Part B: a ii-V-I before the march, one key before the journey round them all; Part C: two voices after the
+    // figurations, the 3rd and 6th before passing notes, passing notes before four notes to a chord
+    const onKey = (path: string) => first((step) => specOf(step).section === 'toKey' && specOf(step).path === path)
+    expect(first((step) => specOf(step).section === 'prelude')).toBeLessThan(onKey('cadence'))
+    expect(onKey('cadence')).toBeLessThan(onKey('march'))
+    expect(onKey('march')).toBeLessThan(first((step) => specOf(step).section === 'route'))
+    const voices = (texture: string) => first((step) => specOf(step).texture === texture)
+    expect(first((step) => specOf(step).section === 'route')).toBeLessThan(voices('swap'))
+    expect(voices('swap')).toBeLessThan(voices('passing'))
+    expect(voices('passing')).toBeLessThan(voices('four'))
+    // Each section is played in block chords before it is played in a figuration
+    for (const section of ['opener', 'march', 'cadence', 'ending', 'prelude', 'toKey', 'falling', 'rising', 'route'] as const) {
+      const block = first((step) => step.kind === 'hands' && [section, 'close'].includes(specOf(step).section) && specOf(step).texture === 'block')
+      expect(block, section).toBeGreaterThanOrEqual(0)
+    }
   })
 })
 

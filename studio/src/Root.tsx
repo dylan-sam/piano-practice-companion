@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { Menu } from './Home'
 import { isKnownRoute, replaceRoute, routeUrl, ROUTES, screenTitle, usePath } from './router'
 import { CrashCatch } from './ui/CrashScreen'
-import { usePracticeClock } from './library/practiceLog'
+import { areaOf, usePracticeClock } from './library/practiceLog'
+import { useScreenAwake } from './library/wakeLock'
 
 // Each screen is its own download, fetched when it is opened: the menu (the first screen) shows
 // without waiting for the band, the sheet engraver or the exercises
@@ -45,6 +46,7 @@ export default function Root() {
 function Screen() {
   const path = usePath()
   usePracticeClock(path)
+  useScreenAwake(areaOf(path) !== null) // the screen stays on while practising
   useEffect(() => {
     if (!isKnownRoute(path)) replaceRoute(ROUTES.home)
     document.title = screenTitle(path)

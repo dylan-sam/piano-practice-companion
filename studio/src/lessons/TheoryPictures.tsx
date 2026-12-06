@@ -1,7 +1,8 @@
 // The pictures of a lesson step's theory cards (theory.ts): a staff engraved by abcjs from ABC
 // notation, and a progression drawn as chord boxes with their Roman numerals under them. Both are
-// written in C and drawn in the key chosen on the page, with chord names or Roman numerals, and
-// both can be heard (Listen).
+// written in C and drawn in the key chosen on the page (a card's `abcIn` writes its staff straight
+// in that key instead, with its own spelling), with chord names or Roman numerals, and both can be
+// heard (Listen).
 
 import { useEffect, useRef, useState } from 'react'
 import { loadAbcjs } from '../ui/abcjsLoad'
@@ -16,14 +17,17 @@ const STAFF_WIDTH = 520 // abcjs layout width (narrower on a phone, so the notes
 /** How the pictures are drawn: moved from C by `transpose` semitones into `keyPc`, with chord names or Roman numerals. */
 export interface PictureKey { keyPc: number; transpose: number; roman: boolean }
 
-/** A short staff, in the text colour of the theme; it scales with the card (laid out for its width when drawn). */
-export function Staff({ abc, label, view }: { abc: string; label: string; view: PictureKey }) {
+/**
+ * A short staff, in the text colour of the theme; it scales with the card (laid out for its width
+ * when drawn). `writtenIn`: the key the ABC is written in, for its Roman numerals (C unless said).
+ */
+export function Staff({ abc, label, view, writtenIn = 0 }: { abc: string; label: string; view: PictureKey; writtenIn?: number }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let cancelled = false
     void loadAbcjs().then((abcjs) => {
       if (cancelled || !ref.current) return
-      abcjs.renderAbc(ref.current, view.roman ? romanAbc(abc) : abc, {
+      abcjs.renderAbc(ref.current, view.roman ? romanAbc(abc, writtenIn) : abc, {
         responsive: 'resize',
         staffwidth: Math.min(STAFF_WIDTH, ref.current.clientWidth || STAFF_WIDTH),
         visualTranspose: view.transpose,
@@ -40,7 +44,7 @@ export function Staff({ abc, label, view }: { abc: string; label: string; view: 
     return () => {
       cancelled = true
     }
-  }, [abc, label, view.roman, view.transpose])
+  }, [abc, label, view.roman, view.transpose, writtenIn])
   // abcjs sizes its own box from the width of its parent: the outer box sets that width
   return <div className="theory-staff"><div ref={ref} /></div>
 }
@@ -100,7 +104,11 @@ export function TheoryCardView({ card, view }: { card: TheoryCard; view: Picture
         <Progression picture={card.progression} label={`${card.title}: the chords`} view={view} />
         <ListenButton abc={progressionAbc(card.progression.chords, view.transpose)} transpose={0} what={`the chords of ${card.title}`} />
       </>}
-      {card.abc && <>
+      {card.abcIn && <>
+        <Staff abc={card.abcIn(view.keyPc)} label={`${card.title}, written on a staff`} view={{ ...view, transpose: 0 }} writtenIn={view.keyPc} />
+        <ListenButton abc={card.abcIn(view.keyPc)} transpose={0} what={`the staff of ${card.title}`} />
+      </>}
+      {card.abc && !card.abcIn && <>
         <Staff abc={card.abc} label={`${card.title}, written on a staff`} view={card.inKey ? { ...view, transpose: 0, roman: false } : view} />
         <ListenButton abc={card.abc} transpose={card.inKey ? 0 : view.transpose} what={`the staff of ${card.title}`} />
       </>}

@@ -24,6 +24,7 @@ import { Substitutions } from '../ui/Substitutions'
 import { useSubstitutedChart } from '../ui/useSubstitutedChart'
 import { Transport } from '../ui/Transport'
 import { useLoopPicking } from '../ui/useLoopPicking'
+import { useAdaptiveTempo } from './useAdaptiveTempo'
 import { ExerciseStatus, HeldNotes, KeyChoiceControl } from './ExerciseControls'
 import { transposeFor, type KeyChoice } from './nameProgression'
 import { MidiButton, ReadingPopover, ReadingSheet } from './ReadingControls'
@@ -95,7 +96,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
   const band = useBand<string | null>(defaultPatternForStyle, BPM_RANGE)
   const { styleId, patternId, keyChoice, setKeyChoice, transpose, bpm, setBpm, choruses, setChoruses, practice, setPractice } = band
 
-  const { keyboard, feedback, chordFeedback, settleThrough, begin, resume, clear, keyListenerRef, ...reading } = useMelodyJudging(playerRef)
+  const { keyboard, feedback, chordFeedback, barMistakes, settleThrough, begin, resume, clear, keyListenerRef, ...reading } = useMelodyJudging(playerRef)
   // The notes of the arrangement playing, for the falling notes
   const [melodyNotes, setMelodyNotes] = useState<MelodyOccurrence[]>([])
   const source = useSongSource({
@@ -113,7 +114,9 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
   const [building, setBuilding] = useState(false) // the exercise builder is open
   const [editedPreset, setEditedPreset] = useState<string | null>(null) // the preset the builder's draft comes from
   // A Practice loop picked on the sheet: tap its first bar, then its last
-  const loopPicking = useLoopPicking((loop) => changeArrangement(styleId, patternId, transpose, choruses, { ...practice, loop }))
+  /** Set the Practice loop to some bars: picked on the sheet, or the hardest ones of the mistake strip. */
+  const setLoop = (loop: [number, number]) => changeArrangement(styleId, patternId, transpose, choruses, { ...practice, loop })
+  const loopPicking = useLoopPicking(setLoop)
 
   // Exercises: the examples and one's own presets, and the exercise a lesson step builds (locked)
   const presets = usePresetTunes()
@@ -134,6 +137,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
   const currentChorus = position?.chorus ?? 0
   const shownTranspose = playing ? chorusKeyOffset(practice, currentChorus, transpose) : transpose
   const liveBpm = rampedBpm(bpm, practice, Math.min(currentChorus, choruses - 1), BPM_RANGE)
+  useAdaptiveTempo({ on: !!practice.adaptive, playing, chorus: currentChorus, answers: reading.answers, bpm, setBpm, range: BPM_RANGE })
   // The sheet of the chorus playing, its substitutions in a colour (a lesson step can ask for some)
   const shownChart = useSubstitutedChart(chart, practice.subs, playing, currentChorus)
 
@@ -309,7 +313,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
       <header className="topbar">
         <Wordmark>{words.title}</Wordmark>
         <span className="topbar-spacer" />
-        <DisplayMenu autoScroll falling={{ unavailable: falling.unavailable ?? undefined }} />
+        <DisplayMenu autoScroll falling={{ unavailable: falling.unavailable ?? undefined }} mistakes />
         <MidiButton keyboard={keyboard} />
         <SongsToggle source={source} text={words.items} />
       </header>
@@ -328,7 +332,8 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
           {falling.on && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} playClicks={mixerProps.playClicks} />}
           {tune && !falling.on && <ReadingSheet chart={shownChart!} style={style} transpose={shownTranspose} position={position} beat={beat}
             playing={playing} loopPicking={loopPicking} loop={practice.loop} feedback={feedback} chordFeedback={chordFeedback} reading={reading}
-            bpm={liveBpm} hint={readingHint(reading.checking, 'the melody', leftHandStage(settings))} />}
+            bpm={liveBpm} hint={readingHint(reading.checking, 'the melody', leftHandStage(settings))}
+            mistakes={{ bars: barMistakes, onLoop: setLoop }} />}
           {reachedGoal && <LessonDone />}
           {lessonSong.missing && <p className="sight-hint">The lesson's {words.item}, {lessonSong.missing}, is not in the app yet: choose another one, or import it.</p>}
           {!tune && mode === 'pick' && <p className="sight-hint">{words.choose}</p>}

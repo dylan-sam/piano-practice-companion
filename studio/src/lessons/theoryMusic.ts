@@ -18,16 +18,16 @@ export function cardChord(text: string, transpose: number): Chord | null {
 /** The shift from C to a key, between a fourth down and a tritone up, so pictures stay near the staff. */
 export const transposeFor = (keyPc: number): number => (((keyPc % 12) + 12 + 5) % 12) - 5
 
-/** A chord symbol (in C) written as a Roman numeral of C, as the charts show them: D-7 is II-7, Db7 is bII7. */
-export function romanText(symbol: string): string {
+/** A chord symbol written as a Roman numeral of a key (C unless asked), as the charts show them: D-7 is II-7, Db7 is bII7 in C. */
+export function romanText(symbol: string, keyPc = 0): string {
   const chord = parseChord(symbol)
   if (!chord) return symbol
-  const { accidental, numeral } = romanRoot(chord.root, 0)
+  const { accidental, numeral } = romanRoot(chord.root, keyPc)
   return `${accidental}${numeral}${chord.suffix}`
 }
 
-/** A staff's ABC with its chord names (in quotes) written as Roman numerals of C. */
-export const romanAbc = (abc: string): string => abc.replace(/"([^"]+)"/g, (_, symbol: string) => `"${romanText(symbol)}"`)
+/** A staff's ABC with its chord names (in quotes) written as Roman numerals of the key it is written in (C unless asked). */
+export const romanAbc = (abc: string, keyPc = 0): string => abc.replace(/"([^"]+)"/g, (_, symbol: string) => `"${romanText(symbol, keyPc)}"`)
 
 /** A MIDI note written in ABC (60, middle C, is C; 72 is c; 48 is C,), with sharps. */
 export function abcNote(midi: number): string {

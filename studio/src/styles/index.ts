@@ -4,7 +4,7 @@ import { JAZZ_WALTZ } from './jazzWaltz'
 import { longGroups } from '../engine/meter'
 import type { Chart } from '../music/chart'
 
-// These six presets correspond to the project's existing accompaniment styles.
+// The presets: the project's accompaniment styles, and the Baroque band of the prelude exercises.
 const hit = (at: number, drum: DrumName, velocity: number): DrumHit => [at, drum, velocity]
 const countIn: DrumHit[] = [0, 1, 2, 3].map((at) => hit(at, 'sidestick', 70))
 
@@ -62,6 +62,22 @@ const SWING_FIT: Partial<Record<number, number[]>> = Object.fromEntries([3, 5, 6
 const withDrumFit = (style: StyleDefinition, fit: Partial<Record<number, number[]>>): StyleDefinition =>
   ({ ...style, drums: { ...style.drums, fit } })
 
+/**
+ * Baroque: a band for the prelude exercises (Lessons, Unit 10), straight and quiet. The bass is a
+ * piano bass note held for each half bar, as in Bach's figuration preludes; the comp is a close
+ * chord held for the bar; the drums only keep a soft pulse (a closed hi-hat on each beat).
+ */
+const BAROQUE: StyleDefinition = {
+  id: 'baroque', name: 'Baroque', family: 'pop', swing: 0.5, tempo: { default: 60, min: 40, max: 300 },
+  bass: { mode: 'pattern', program: 0, range: [36, 55], patterns: {
+    '4': [[{ at: 0, dur: 1.95, tone: 'R' }, { at: 2, dur: 1.95, tone: 'R', vel: 80 }]],
+    '2': [[{ at: 0, dur: 1.95, tone: 'R' }]],
+    '1': [[{ at: 0, dur: 0.95, tone: 'R' }]],
+  } },
+  comp: { program: 0, voicing: 'close', velocity: [48, 60], pedal: true, rhythms: { '4': [[[0, 3.9]]], '2': [[[0, 1.9]]], '1': [[[0, 0.9]]] } },
+  drums: { kit: 0, countIn, grooves: { middle: [{ bars: 1, hits: [0, 1, 2, 3].map((at) => hit(at, 'hhClosed', at ? 24 : 32)) }] }, ending: [] },
+}
+
 export const STYLES: StyleDefinition[] = [
   // Swing: the ride accented on 2 and 4 with the hi-hat, its skip notes soft
   withDrumFit(makeStyle('swing', 'Swing', 'jazz', 0.66, 140, walking,
@@ -96,6 +112,7 @@ export const STYLES: StyleDefinition[] = [
     [[[0, 2.8], [3, 0.9]], [[0, 3.8]]],
     [hit(0, 'kick', 55), hit(0, 'hhClosed', 31), hit(1, 'hhClosed', 27),
       hit(2, 'snare', 48), hit(2, 'hhClosed', 32), hit(3, 'hhClosed', 28)]),
+  BAROQUE,
 ]
 
 // A built-in style by id (swing when unknown)

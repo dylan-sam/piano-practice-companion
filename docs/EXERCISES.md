@@ -29,6 +29,7 @@ app).
 - [Lead Sheet and Exercises Sightreading](#lead-sheet-and-exercises-sightreading)
   - [Songs and the band](#songs-and-the-band)
   - [The exercise builder](#the-exercise-builder)
+    - [Baroque preludes](#baroque-preludes)
   - [How notes are judged](#how-notes-are-judged)
   - [The score](#the-score)
 - [Lick Sightreading](#lick-sightreading)
@@ -270,8 +271,8 @@ notes you play sound through an acoustic piano.
 
 | Control | Choices |
 |---|---|
-| Style | the drum groove: Swing, Bossa Nova, Latin, Ballad, Blues, Straight Pop/Rock; a new style or bass pattern goes on from where the band is (in infinite mode too), and the chords already played keep their colours |
-| Bass pattern | Walking Bass, Boogie Walking Bass, Latin Bassline, Ballad Bassline, Root-Fifth Bassline, for any style |
+| Style | the drum groove: Swing, Bossa Nova, Latin, Ballad, Blues, Straight Pop/Rock, Baroque; a new style or bass pattern goes on from where the band is (in infinite mode too), and the chords already played keep their colours |
+| Bass pattern | Walking Bass, Boogie Walking Bass, Latin Bassline, Ballad Bassline, Root-Fifth Bassline, Baroque Bassline, for any style |
 | Key | the song's key, a random key (chosen when a song loads), or any key |
 | Tempo, choruses, Practice | as in the player (loop, keys, speed up); choosing keys or a speed-up while the band plays goes on from where it is, with the choruses needed to go round the keys, and the chords already played keep their colours; a new loop starts over |
 | Substitutions | as in the players (not in infinite mode): the band plays the chosen chord substitutions, the sheet shows them in blue, and the chords to play are the substitutes |
@@ -286,6 +287,7 @@ Each style starts with its natural bass:
 | Bossa Nova, Latin | Latin Bassline |
 | Ballad | Ballad Bassline |
 | Straight Pop/Rock | Root-Fifth Bassline |
+| Baroque | Baroque Bassline (each chord's bass held for a half bar) |
 
 In other meters the bass follows the drums: a bar of 5/4, 6/4 or 7/4 is played in
 groups of beats (3 + 2, 3 + 3, 4 + 3), the bass pattern starting again on each
@@ -375,6 +377,22 @@ be there (its rhythm is then judged as the band goes on). Without a MIDI keyboar
 band never waits. The setting is the same for every screen and kept on the device
 (`src/exercises/waitMode.ts`; the judges' `waitingFor`, the player's `hold` and `goOn`).
 
+### Mistakes per bar and adaptive tempo
+
+**Display > Mistakes per bar** (on by default), in Chord, Lead Sheet and Exercises
+Sightreading: a strip over the sheet, one cell per written bar, turns red where you miss,
+stronger the more you missed there during the play-through (every chorus counts). Chord
+Sightreading counts the chords missed; Lead Sheet Sightreading counts what **Scoring**
+checks: the melody notes missed or played wrong, the chords missed, or both. **Loop the
+hardest bars** sets the Practice loop to the stretch of up to 4 bars with the most
+mistakes. The strip stays at the top while the sheet scrolls.
+
+**Practice > Adapt the tempo**, below Speed up on the screens that judge a MIDI keyboard
+(not on an endless line): at the end of each chorus the tempo goes up 5% when you
+played 92% of it right or more, and down 5% under 70% (2 bpm at least; a chorus with
+fewer than 4 chords and notes judged changes nothing). Add a chorus or two so there is
+a next chorus to play at the new tempo.
+
 ### MIDI keyboards
 
 | Where | MIDI support |
@@ -422,8 +440,8 @@ major triads, when the stand is empty):
 
 | Setting | Choices |
 |---|---|
-| Kind | Arpeggios, Scales, Lines through a progression, Approach notes, Intervals, Rhythm |
-| The kind's settings | the chord and its notes, the note to start on, the direction; the scale and its pattern, one or two octaves; the progression and the line; the chord and the approach; the interval and the order; the rhythm figure; and for most kinds the rhythm (quarter notes, eighth notes, triplets) |
+| Kind | Arpeggios, Scales, Lines through a progression, Approach notes, Intervals, Rhythm, Baroque preludes |
+| The kind's settings | the chord and its notes, the note to start on, the direction; the scale and its pattern, one or two octaves; the progression and the line; the chord and the approach; the interval and the order; the rhythm figure; a prelude's section, mode and right hand ([below](#baroque-preludes)); and for most kinds the rhythm (quarter notes, eighth notes, triplets) |
 | Key | the key it starts in |
 | Then | stay in the key, or move up a half step, a whole step, a minor 3rd, a fourth (the cycle of fourths) or a fifth; arpeggios can also go through the diatonic chords of the key. A move that comes back to its first key before twelve (whole steps after 6 keys, minor 3rds after 4) goes on a half step higher, so twelve keys are always all twelve (in minor 3rds: C E♭ F♯ A, D♭ E G B♭, D F A♭ B). An exercise in one key is written in it, with its key signature |
 | Keys | how many keys it goes through: 2, 3, 4, 6 or all 12 |
@@ -449,6 +467,38 @@ menu) brings them back.
 A [lesson step](LESSONS.md) that plays an exercise builds it from the settings
 in its link: its settings are locked (the builder shows them greyed out), as
 the step asks for this exercise.
+
+#### Baroque preludes
+
+The kind of Unit 10 of the Lessons ([LESSONS.md](LESSONS.md#baroque-improvisation-unit-10)),
+in `studio/src/exercises/builder/baroque.ts`: a section of a figuration prelude in
+the style of J. S. Bach, a chord a bar, played straight and slowly (60 BPM) by the
+**Baroque** band (a piano bass held for each half bar, a soft hi-hat on each beat).
+
+| Setting | Choices |
+|---|---|
+| Section | Opener (C, D−7/C, G7/B, C: the opening of Bach's Prelude in C major, a ii-V-I over the tonic), Opener over a pedal (C, D−7/C, G7/C, C), March in fifths (Cmaj7 Fmaj7 Bø7 E−7 A−7 D−7 G7 C, the diatonic cycle), Stretched cadence (D−7, C/G, G7sus, G7, C), Ending over a pedal (C, C7, F/C, G7/C, C), Cadence and ending, Whole prelude (the opener, four links of the march, the cadence and the ending: 17 bars), Falling bass (C G/B A− E−/G F C/E D−7 G7 C), Rising sequence (the Monte: C C7/E F D7/F♯ G G7 C), ii-V-I (C D−7 G7 C), Trip to the dominant key and back (the tonic heard as IV of the new key, then the march home), Path to a neighbouring key (the opener, the path, the opener in the new key), Journey round the neighbouring keys (from C: G, A minor, F, D minor, then the cadence and the ending at home; from C minor: E♭, G minor, F minor, A♭) |
+| To | for a path: the dominant key, the subdominant key, the relative key, the relative of the dominant, the relative of the subdominant |
+| Path | for a path or a journey: by a ii-V-I (the new key's ii-V-I), or by the march in fifths (the roots fall in fifths on the notes of the new key, each with its own 7th chord, until its V7; from the new key's 5th degree, once round the circle) |
+| Mode | Major or Minor; in minor the same plan with the minor chords (A−, Bø7/A, E7/G♯, A−), its leading note raised, and the last chord major (a Picardy third) |
+| Right hand | Block chords (the staff writes the top voice, a whole note a bar), Broken chords up and back (low, middle, top, middle in eighth notes), Bach's figure (an eighth rest, then the three voices up twice in sixteenths, each half bar), Broken chords with a neighbour note (low, middle, top, the note a step above the top, top, middle, low, middle); or two voices, the staff writing the upper one: a 3rd turned into a 6th (two notes of the chord a 3rd apart on beat 1, the same notes as a 6th on beat 3), with passing notes (the scale's note between the 3rd's two notes), four notes to the next chord (and a note a step from the next chord's first note) |
+
+The builder lists the section's chords under the settings ("Chords in C minor:
+C−7 F−7 B♭7..."). The chords are spelled in the key (G♯, not A♭, in A minor). The
+right hand plays three voices over the bass, worked out from chord to chord:
+each chord gets every note it needs (root, 3rd and 7th, the bass of a slash chord
+in the bass), a seventh chord takes its 5th or doubles its root, whichever lets
+the voices move least, and the top voice stays near where it began, so the hand
+keeps one shape (Bach's opener comes out as he wrote it: the top voice E, F, F,
+E). The last bar rolls the chord and holds it. The neighbour note is the step
+above in the key, or the chord's own note when the chord brings one (B♭ over C7),
+never an augmented 2nd. In two voices, each chord's 3rd is the pair of its notes
+nearest where the upper voice was (a step away rather than the same note), the
+upper note between G4 and C6, so the 6th stays above the bass; a passing note
+going down comes from the natural minor, a note approaching from below from the
+melodic minor. A whole prelude in one key is written in its key
+signature (A minor: no sharps or flats); one going through keys is written in C,
+each key spelled by its chords.
 
 ### How notes are judged
 

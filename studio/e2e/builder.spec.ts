@@ -1,6 +1,6 @@
 // The exercise builder of Exercises Sightreading: build an exercise, save it as a preset (listed
 // under its category), rename it, delete an example (Restore all default songs brings it back),
-// and a lesson step's exercise, whose settings are locked.
+// a lesson step's exercise, whose settings are locked, and a Baroque prelude built from its settings.
 
 import { expect, test, type Page } from '@playwright/test'
 
@@ -84,4 +84,34 @@ test('on a phone, the builder stays open from the first tap and while it changes
   await expect(page.locator('.readout')).toContainText('scale', { timeout: 30_000 })
   await page.waitForTimeout(600)
   await expect(kind).toBeInViewport()
+})
+
+test('build a Baroque prelude: a section in a mode, the right hand in a figuration', async ({ page }) => {
+  await page.goto('/sightreading/exercises')
+  await expect.poll(async () => (await titles(page)).length).toBeGreaterThan(100)
+  const builder = await openBuilder(page)
+  await builder.getByRole('combobox', { name: 'Kind', exact: true }).selectOption('prelude')
+  await expect(page.locator('.readout')).toContainText('Opener in C major: block chords', { timeout: 30_000 })
+  await builder.getByRole('combobox', { name: 'Section', exact: true }).selectOption('march')
+  await builder.getByRole('combobox', { name: 'Mode', exact: true }).selectOption('minor')
+  await builder.getByRole('combobox', { name: 'Right hand', exact: true }).selectOption('bach')
+  await expect(page.locator('.readout')).toContainText("March in fifths in C minor: Bach's figure")
+  await expect(builder).toContainText('Chords in C minor: C−7 F−7 B♭7 E♭maj7 A♭maj7 Dø7 G7 C−')
+})
+
+
+test('build a journey to a neighbouring key, then two voices', async ({ page }) => {
+  await page.goto('/sightreading/exercises')
+  await expect.poll(async () => (await titles(page)).length).toBeGreaterThan(100)
+  const builder = await openBuilder(page)
+  await builder.getByRole('combobox', { name: 'Kind', exact: true }).selectOption('prelude')
+  await builder.getByRole('combobox', { name: 'Section', exact: true }).selectOption('toKey')
+  await builder.getByRole('combobox', { name: 'To', exact: true }).selectOption('relative')
+  await builder.getByRole('combobox', { name: 'Path', exact: true }).selectOption('march')
+  await expect(page.locator('.readout')).toContainText('From C major to A minor by the march in fifths: block chords', { timeout: 30_000 })
+  await expect(builder).toContainText('Fmaj7 Bø7 E7 A−')
+  await builder.getByRole('combobox', { name: 'Section', exact: true }).selectOption('iiVI')
+  await builder.getByRole('combobox', { name: 'Right hand', exact: true }).selectOption('four')
+  await expect(page.locator('.readout')).toContainText('ii-V-I in C major: two voices, four notes to the next chord')
+  await expect(builder.getByRole('combobox', { name: 'To', exact: true })).toHaveCount(0)
 })

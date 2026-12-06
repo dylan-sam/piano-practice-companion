@@ -9,8 +9,11 @@
 import type { SubstitutionId } from '../music/substitutions'
 import { chordLabel, parseChord, prettyNoteName, transposeChord } from '../music/chords'
 import { placeOf, type LessonStep } from './program'
+import { ROUTES } from '../router'
 import { FRAMES, type Frame, type FrameBars } from './introEndings'
 import { patternAbc } from './songExcerpt'
+import { readSpec, type ExerciseSpec } from '../exercises/builder/exerciseBuilder'
+import { chordName, PATHS, preludeAbc, sectionChords, TARGETS, type Mode, type Path, type Section, type Target, type Texture } from '../exercises/builder/baroque'
 
 /** A progression drawn as chord boxes, each with its Roman numeral under it. */
 export interface ProgressionPicture { chords: string[]; numerals: string[] }
@@ -21,6 +24,7 @@ export interface TheoryCard {
   text: string[] // paragraphs
   abc?: string // a staff (ABC notation, one tune), drawn by abcjs
   inKey?: boolean // the staff is written in the page's key already, chord names or numerals included (not moved again)
+  abcIn?: (keyPc: number) => string // a staff written straight in the key chosen on the page, spelled in it (instead of moving `abc` from C)
   progression?: ProgressionPicture
   source?: string // the book or page it comes from
   match: (step: LessonStep) => boolean
@@ -81,7 +85,158 @@ const OMT = 'Open Music Theory (viva.pressbooks.pub/openmusictheory)'
 const SISKIND = 'Jeremy Siskind, Jazz Piano Fundamentals and Playing Solo Jazz Piano'
 const AEBERSOLD = 'Jamey Aebersold, How to Play Jazz and Improvise (Volume 1)'
 
+// ---------- Baroque preludes (Unit 10) ----------
+
+const MORTENSEN = "John Mortensen, The Pianist's Guide to Historic Improvisation (2020), ch. 2"
+const GROSS = 'Austin Gross, The Improvisation of Figuration Preludes (Journal of Music Theory Pedagogy 27, 2013)'
+const CAMUS = 'Kellian Camus, Improvise ton premier prélude, comme Bach'
+
+/** The prelude exercise a step plays (exerciseBuilder.ts, family prelude), if any. */
+function preludeOf(step: LessonStep): ExerciseSpec | null {
+  const spec = step.link?.exercise ? readSpec(step.link.exercise) : null
+  return spec?.family === 'prelude' ? spec : null
+}
+
+/** Whether a step plays a prelude exercise of one of some sections, in a mode. */
+const playsSection = (mode: Mode, ...sections: Section[]) => (step: LessonStep) => {
+  const spec = preludeOf(step)
+  return !!spec && spec.mode === mode && sections.includes(spec.section)
+}
+
+/**
+ * A card of a prelude section in each mode, its picture the section in block chords on a grand
+ * staff (written in C major or C minor, moved to the step's key by the page), its chords in boxes
+ * with their Roman numerals when they are given.
+ */
+function sectionCards(id: string, title: string, text: Record<Mode, string[]>, sections: Section[], numerals: Record<Mode, string[]> | null, source: string): TheoryCard[] {
+  return (['major', 'minor'] as const).map((mode) => ({
+    id: `baroque-${id}-${mode}`, title: mode === 'major' ? title : `${title}, in minor`, text: text[mode],
+    abcIn: (key) => preludeAbc(sections[0], mode, 'block', {}, key), source, match: playsSection(mode, ...sections),
+    ...(numerals ? { progression: { chords: sectionChords(sections[0], mode).map(chordName), numerals: numerals[mode] } } : {}),
+  }))
+}
+
+/** A card of a figuration in each mode, its picture a section (the opener, or the ii-V-I for two voices) played in it. */
+function textureCards(texture: Texture, title: string, text: string[], source: string, section: Section = 'opener'): TheoryCard[] {
+  return (['major', 'minor'] as const).map((mode) => ({
+    id: `texture-${texture}-${mode}`, title, text, abcIn: (key: number) => preludeAbc(section, mode, texture, {}, key), source,
+    match: (step: LessonStep) => { const spec = preludeOf(step); return !!spec && spec.texture === texture && spec.mode === mode },
+  }))
+}
+
+const MODES_BOTH = ['major', 'minor'] as const
+const CALLAHAN = 'Michael Callahan, Improvising Motives (Integral 24, 2010), after Wiedeburg'
+const GJERDINGEN = 'Robert Gjerdingen, Music in the Galant Style (2007)'
+
+/**
+ * The card of a path to a neighbouring key (toKey), one for each mode, key and path: the journey
+ * in block chords (written from C major or C minor), and how the path is made.
+ */
+function pathCards(): TheoryCard[] {
+  const words: Record<Path, string> = {
+    cadence: 'The quick way is the new key\'s own ii-V-I, played after the opener: its V7 brings the new key\'s note (the F♯ of G major, the B♭ of F major), and its I arrives. Then the opener again, in the new key.',
+    march: 'The scenic way is the march: from the tonic the chords fall in fifths, but from the first step they are the chords of the new key, and the march stops at its V7. Camus\'s rule: think from the key you are going to, and bring in its new note as soon as you can. Some paths are three chords long, others go round the whole circle.',
+  }
+  return MODES_BOTH.flatMap((mode) => (Object.keys(TARGETS) as Target[]).flatMap((target) => (Object.keys(PATHS) as Path[]).map((path): TheoryCard => ({
+    id: `path-${mode}-${target}-${path}`, title: `To a neighbouring key, ${PATHS[path]}`, source: CAMUS,
+    text: ['The neighbouring keys of a key are the five whose scales differ from it by one note at most: its dominant and subdominant keys, its relative, and their relatives (from C major: G, F, A minor, E minor and D minor; from A minor: C, E minor, D minor, F and G).', words[path]],
+    abcIn: (key) => preludeAbc('toKey', mode, 'block', { target, path }, key),
+    match: (step) => { const spec = preludeOf(step); return !!spec && spec.section === 'toKey' && spec.mode === mode && spec.target === target && spec.path === path },
+  }))))
+}
+
+const BAROQUE: TheoryCard[] = [
+  {
+    id: 'own-figuration', title: 'Making up a figuration', source: MORTENSEN,
+    match: (step) => step.kind !== 'listen' && !!preludeOf(step) && step.link?.leftHand === 'beats',
+    text: ['A figuration is a way of breaking a chord: the notes of the chord one after another, in an order and a rhythm. Choose an order for your right hand\'s three notes (low, middle, top; top, middle, low; low, top, middle...) and a rhythm (eighth notes, sixteenths, triplets), and keep them for a whole section: Bach\'s figuration preludes keep one pattern from the first bar of a section to its last.',
+      'Three rules keep it in style: the bass is always your lowest note, and you strike it when the chord changes; each chord gets all its notes; and from one chord to the next the right hand keeps its shape, each finger moving to the nearest note.'],
+  },
+  ...textureCards('broken', 'The figuration: broken chords, up and back',
+    ['The simplest figuration: the three voices of the right hand low, middle, top, middle, in even eighth notes, twice in a bar, over the bass held by the left hand. Pianists call the left-hand version of this shape an Alberti bass; here the right hand plays it, above the bass.'], GROSS),
+  ...textureCards('bach', "The figuration: Bach's figure",
+    ['The figuration of the Prelude in C major of the Well-Tempered Clavier, Book I: in each half bar the bass on the beat, a short wait, then the three upper voices up twice in sixteenth notes. Bach writes the bass twice in each bar, on beats 1 and 3, and the same pattern in all 35 bars of the prelude.',
+      'His notebook for his son Wilhelm Friedemann (1720) has a simpler first version of the same prelude: pupils learnt the pattern from it before they made up their own.'], GROSS),
+  ...textureCards('neighbour', 'The figuration: a neighbour note',
+    ['Up and back, with one note added: after the top voice, the note a step above it, then the top voice again. That note is not in the chord: it decorates the top voice and comes back to it at once, a neighbour note. It is the first step from broken chords towards melody, and Gross gives it as the next figuration after plain arpeggios.',
+      'Keep it light and keep it a step: the note above is taken from the key\'s scale, or from the chord when the chord brings a note of its own (B♭ over C7).'], GROSS),
+  ...sectionCards('opener', "Bach's opener: a ii-V-I over the tonic", {
+    major: ['The four chords that open the Prelude in C major of the Well-Tempered Clavier: I, ii7 over the tonic in the bass, V7 with its 3rd in the bass, I. The ii-V-I is in it, laid out so that the bass hardly moves (C, C, B, C) and the top voice goes a step up and back (E, F, F, E).',
+      'Mortensen calls it the "Page One" opener and starts his students with it: in block chords first, then in all twenty-four keys, then with figurations.'],
+    minor: ['The opener in a minor key: i, iiø7 over the tonic, V7 with its 3rd (the raised leading note) in the bass, i. It is the minor ii-V-i laid out like the major opener, the top voice a step up and back.',
+      'Camus starts his course with it in A minor (A−, Bø7/A, E7/G♯, A−): the G♯ in the bass, a half step below the tonic, pulls up to it.'],
+  }, ['opener'], { major: ['I', 'ii7', 'V7', 'I'], minor: ['i', 'iiø7', 'V7', 'i'] }, MORTENSEN),
+  ...sectionCards('pedal', 'The opener over a pedal', {
+    major: ['A pedal is a bass note held while the chords change over it (an organist holds it with a foot). Over a tonic pedal the ii7 and the V7 rub against the bass, and the rub makes the return of the tonic sound like coming home. Over the V7 the right hand takes its 3rd, since the bass no longer plays it.',
+      'Gross gives this opener with a rising top voice as the second of Bach\'s two ways to begin a prelude over the tonic.'],
+    minor: ['The minor opener over a tonic pedal: i, iiø7, V7 and i, all over the tonic in the bass. The V7 rubs against the held tonic before the tonic chord comes back.'],
+  }, ['pedal'], { major: ['I', 'ii7', 'V7', 'I'], minor: ['i', 'iiø7', 'V7', 'i'] }, GROSS),
+  ...sectionCards('march', 'The march round the circle of fifths', {
+    major: ['A march (a sequence) repeats one move, a step lower each time. Here every chord of the key falls a fifth to the next: Imaj7, IVmaj7, viiø7, iii7, vi7, ii7, V7, I, the jazz diatonic cycle. The bass falls a fifth and climbs a fourth in turn; in the right hand the 7th of each chord falls a step to the 3rd of the next, and the other voices stay or move a step.',
+      'Mortensen notes that a circle progression on its own already makes a good figuration prelude; Camus uses it to travel from one key to another.'],
+    minor: ['The march in a minor key: i7, iv7, ♭VII7, ♭IIImaj7, ♭VImaj7, iiø7, V7, i. Its last three chords are the minor ii-V-i, and the raised leading note comes only with the V7.'],
+  }, ['march'], { major: ['Imaj7', 'IVmaj7', 'viiø7', 'iii7', 'vi7', 'ii7', 'V7', 'I'], minor: ['i7', 'iv7', '♭VII7', '♭IIImaj7', '♭VImaj7', 'iiø7', 'V7', 'i'] }, MORTENSEN),
+  ...sectionCards('cadence', 'The stretched cadence', {
+    major: ['A ii-V-I made longer, so that the arrival is felt: ii7, then the tonic chord over the 5th in the bass (it sounds here like the dominant held back), V7sus4 with the tonic held over, V7 as that note falls a step, and I. A note held over and falling a step is a suspension; this one is the 4-3 of the harmony books.',
+      'Camus calls it "making the cadence last"; Gross describes the same moment of Bach\'s preludes, over a dominant pedal, with its 4-3 suspension.'],
+    minor: ['The stretched cadence in minor: iiø7, the tonic chord over its 5th, V7sus4, V7, i. The suspension falls onto the raised leading note.'],
+  }, ['cadence', 'close'], { major: ['ii7', 'I/5', 'V7sus4', 'V7', 'I'], minor: ['iiø7', 'i/5', 'V7sus4', 'V7', 'i'] }, CAMUS),
+  ...sectionCards('ending', 'The ending over a tonic pedal', {
+    major: ['A prelude ends over a held tonic, as it began: I, I7, IV over the tonic, V7 over the tonic, I. An inner voice walks ♭7, 6, 7, 8 (B♭, A, B, C in C): it leans down to the IV, then climbs back to the tonic. Bach ends his preludes in C major and C minor this way.'],
+    minor: ['The ending of a minor prelude over a held tonic: i, I7, iv over the tonic, V7 over the tonic, and a major I to finish. A minor piece ending on a major chord has a Picardy third: Bach ends nearly every minor prelude with one.'],
+  }, ['ending', 'close'], { major: ['I', 'I7', 'IV', 'V7', 'I'], minor: ['i', 'I7', 'iv', 'V7', 'I'] }, GROSS),
+  {
+    id: 'own-voices', title: 'Improvising two voices', source: CAMUS,
+    match: (step) => step.kind !== 'listen' && !!preludeOf(step) && step.link?.route === ROUTES.freeImprovisation,
+    text: ['Begin with the skeleton: on each chord a 3rd of two of its notes on beat 1, the same notes as a 6th on beat 3. When that flows, fill the gaps with passing notes, and end each chord with a note a step from the next chord\'s first note, so that every line leads somewhere.',
+      'On the beats, keep to 3rds and 6ths between the voices: they are the sweetest intervals. Avoid two voices moving in octaves or fifths together, which makes them sound like one; Camus stops himself when he slips into an octave. The colours of Free Improvisation show the chord\'s notes: let the beats land on them.'],
+  },
+  ...textureCards('swap', 'Two voices: a 3rd turned into a 6th',
+    ['On each chord, two of its notes a 3rd apart, then the same two notes as a 6th: the upper note moved below the lower one. A 3rd turned upside down is a 6th; the two voices exchange their notes, and the upper one already moves like a melody.',
+      'Camus starts his two-voice improvisations this way, over the minor ii-V-i in D minor, before he adds any other note.'], CAMUS, 'iiVI'),
+  ...textureCards('passing', 'Two voices: passing notes',
+    ['Between the two notes of the upper voice, a 3rd apart, the note of the scale in between: a passing note. It is not in the chord; it passes, on a weak beat, from one chord note to the next, while the lower voice holds.'], CAMUS, 'iiVI'),
+  ...textureCards('four', 'Two voices: four notes, aiming at the next chord',
+    ['Four notes to each chord: the 3rd\'s upper note, the passing note, the lower note, and a note a step from the next chord\'s first note. Wiedeburg, a teacher of Bach\'s time, taught diminution by the note aimed at: the question is never "which note now?" but "which note do I go to?"; a figure is defined by where it ends.'], CALLAHAN, 'iiVI'),
+  ...pathCards(),
+  ...MODES_BOTH.map((mode): TheoryCard => ({
+    id: `route-${mode}`, title: 'A journey round the neighbouring keys', source: CAMUS, match: playsSection(mode, 'route'),
+    text: ['The plan of a longer prelude: the opener at home, then for each neighbouring key a path to it (a ii-V-I, or the march) and its opener, and at last the stretched cadence and the ending at home. The journey here visits four keys, in the order Camus plays them, and comes home from the last one, whose chord leads to the home key\'s ii.',
+      'Each box below is one stop of the journey: its key and its place in the home key.'],
+    progression: mode === 'major'
+      ? { chords: ['C', 'G', 'A−', 'F', 'D−', 'C'], numerals: ['I', 'V', 'vi', 'IV', 'ii', 'I'] }
+      : { chords: ['C−', 'E♭', 'G−', 'F−', 'A♭', 'C−'], numerals: ['i', 'III', 'v', 'iv', 'VI', 'i'] },
+  })),
+  ...sectionCards('falling', 'The falling bass', {
+    major: ['The bass walks down the scale, I to ii, the chords alternating root position and the 3rd in the bass: I, V6, vi, iii6, IV, I6, then ii7 V7 I. Pachelbel built his Canon on it; Gjerdingen calls its opening the Romanesca, one of the most common ways to begin in the 18th century.'],
+    minor: ['The falling bass in minor: i, V6 (the raised leading note in the bass), VI, III6, iv, i6, iiø7, V7, i. A bass falling step by step in minor is the sound of the Baroque lament.'],
+  }, ['falling'], { major: ['I', 'V6', 'vi', 'iii6', 'IV', 'I6', 'ii7', 'V7', 'I'], minor: ['i', 'V6', 'VI', 'III6', 'iv', 'i6', 'iiø7', 'V7', 'i'] }, GJERDINGEN),
+  ...sectionCards('rising', 'The rising sequence (the Monte)', {
+    major: ['Each chord is preceded by its own dominant 7th, with its 3rd in the bass, so the bass climbs by half steps: I, V7 of IV, IV, V7 of V, V, V7, I. Riepel (1755) named it the Monte, the mountain; Gjerdingen counts it among the schemata of the galant style. These are the secondary dominants of Unit 2.'],
+    minor: ['The rising sequence in minor: i, V7 of iv, iv, V7 of V, V, V7, i.'],
+  }, ['rising'], { major: ['I', 'V7/IV', 'IV', 'V7/V', 'V', 'V7', 'I'], minor: ['i', 'V7/iv', 'iv', 'V7/V', 'V', 'V7', 'i'] }, GJERDINGEN),
+  ...MODES_BOTH.map((mode): TheoryCard => ({
+    id: `pivot-${mode}`, title: 'A chord shared by two keys', source: CAMUS, match: playsSection(mode, 'pivot'),
+    text: [mode === 'major'
+      ? 'To go to the dominant key, hear the tonic chord as the IV of the new key: in C, the C chord is also the IV of G, so A−7 D7 G, the ii-V-I of G, follows it naturally. A chord that belongs to both keys is a pivot. The way home is the march, starting from that same C.'
+      : 'To go to the minor dominant key, hear the tonic chord as the iv of the new key: in D minor, the D− chord is also the iv of A minor, so Bø7 E7 A−, the minor ii-V-i of A minor, follows it naturally. A chord that belongs to both keys is a pivot. The way home is the march, from D−7 round the circle to A7 and D−: the plan of Camus\'s second video.'],
+    progression: mode === 'major'
+      ? { chords: ['C D−7 G7', 'C', 'A−7 D7 G', 'Cmaj7 Fmaj7 Bø7 E−7', 'A−7 D−7 G7 C'], numerals: ['I ii V', 'I = IV of V', 'ii V I of V', 'the march', 'home'] }
+      : { chords: ['C− Dø7 G7', 'C−', 'Aø7 D7 G−', 'C−7 F−7 B♭7 E♭maj7', 'A♭maj7 Dø7 G7 C−'], numerals: ['i ii V', 'i = iv of v', 'ii V i of v', 'the march', 'home'] },
+  })),
+  ...(['major', 'minor'] as const).map((mode): TheoryCard => {
+    const chords = sectionChords('prelude', mode).map(chordName)
+    return {
+      id: `prelude-plan-${mode}`, title: 'The plan of a prelude', source: GROSS, match: playsSection(mode, 'prelude'),
+      text: ['C. P. E. Bach, after his father\'s teaching, gives a plan in four parts for improvising a prelude: begin over the tonic, travel, hold the dominant, end over the tonic. This prelude follows it in 17 bars: the opener (4 bars, over the tonic), the march (4 bars, travelling round the circle of fifths), the stretched cadence (4 bars, holding the dominant) and the ending (5 bars, over the tonic).',
+        'Mortensen builds his first preludes from the same parts: an opener, a sequence, a cadence and an ending, each in a figuration of its own.'],
+      progression: { chords: [[0, 4], [4, 8], [8, 12], [12, 17]].map(([from, to]) => chords.slice(from, to).join(' ')), numerals: ['opener', 'march', 'cadence', 'ending'] },
+    }
+  }),
+]
+
 export const THEORY: TheoryCard[] = [
+  ...BAROQUE,
   // ---------- Progressions ----------
   {
     id: 'iiVI', title: 'The ii-V-I', match: (step) => /ii-V-I in all keys|ii-V-I shells/.test(step.title),

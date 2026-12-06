@@ -3,7 +3,7 @@
 // broken), or both at once; their feedback on the sheet, and the reading settings. Their controls
 // and the score line are in ReadingControls.tsx.
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { Player } from '../audio/player'
 import { useMidiKeyboard } from '../audio/useMidiKeyboard'
 import { BASE_BPM, type Arrangement } from '../engine/arrange'
@@ -15,6 +15,8 @@ import {
 } from './melodyReading'
 import { countAnswer } from '../library/practiceLog'
 import { keepWaiting } from './waitMode'
+import { useBarMistakes } from './barMistakes'
+import type { Answers } from './useAdaptiveTempo'
 
 /** How notes are judged, kept on this device. */
 export interface ReadingSettings {
@@ -82,6 +84,8 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
   const [total, setTotal] = useState(0)
   const [chordTotal, setChordTotal] = useState(0)
   const [checking, setChecking] = useState<CheckMode>('melody')
+  // The chords and notes missed per written bar this play-through (the mistake strip)
+  const { mistakes: barMistakes, add: addBarMistake, clear: clearBarMistakes } = useBarMistakes()
   const [waiting, setWaiting] = useState(false)
   const keyListenerRef = useRef<JudgedKey | null>(null) // told of each key judged (the falling notes)
 
@@ -109,20 +113,27 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     const missedChords = chordJudgeRef.current?.expire(targetBeat) ?? []
     if (scoringRef.current) {
       markChords(missedChords, 'missed')
-      for (let i = 0; i < missedChords.length; i++) countAnswer('sightreading', false)
+      for (const slot of missedChords) {
+        countAnswer('sightreading', false)
+        addBarMistake(slot.measure)
+      }
     }
     const judge = judgeRef.current
     if (!judge) return
     const settled = judge.expire(targetBeat)
     if (!settled.length || !scoringRef.current) return
-    for (let i = 0; i < settled.length; i++) countAnswer('sightreading', false) // wrong or missed: the right ones count when played
+    // Wrong or missed (a wrong key is settled here too, once): the right ones count when played
+    for (const { note } of settled) {
+      countAnswer('sightreading', false)
+      addBarMistake(note.measure)
+    }
     setFeedback((current) => {
       const next = { ...current }
       for (const { note, result } of settled) next[noteKey(note.measure, note.at)] = result
       return next
     })
     setScore({ ...judge.score })
-  }, [markChords, wait])
+  }, [markChords, wait, addBarMistake])
 
   /** Judge a key pressed at a beat against the chord and the melody note due (the listener is told). */
   const judgeKey = useCallback((beat: number, note: number, held: Set<number>) => {
@@ -187,11 +198,12 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     chordJudgeRef.current = chords
     setFeedback({})
     setChordFeedback({})
+    clearBarMistakes() // the bars of a new play-through (or of an endless exercise's next chunk)
     setScore(melody ? { ...melody.score } : EMPTY_SCORE)
     setChordScore(chordScoreRef.current)
     setTotal((current) => (keepScore ? current : 0) + (melody?.total ?? 0))
     setChordTotal((current) => (keepScore ? current : 0) + (chords?.total ?? 0))
-  }, [])
+  }, [clearBarMistakes])
 
   /**
    * Go on judging from a beat with the notes of a new arrangement of the same song (new keys, or
@@ -220,11 +232,18 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     chordScoreRef.current = NO_CHORDS
     setFeedback({})
     setChordFeedback({})
+    clearBarMistakes()
     setScore(EMPTY_SCORE)
     setChordScore(NO_CHORDS)
     setTotal(0)
     setChordTotal(0)
-  }, [])
+  }, [clearBarMistakes])
 
-  return { keyboard, feedback, chordFeedback, score, chordScore, total, chordTotal, checking, waiting, settleThrough, begin, resume, clear, keyListenerRef }
+  // The notes and chords right and judged (Practice > Adapt the tempo)
+  const answers = useMemo<Answers>(() => ({
+    right: score.correct + chordScore.correct,
+    judged: score.correct + score.wrong + score.missed + chordScore.correct + chordScore.missed,
+  }), [score, chordScore])
+
+  return { keyboard, feedback, chordFeedback, barMistakes, answers, score, chordScore, total, chordTotal, checking, waiting, settleThrough, begin, resume, clear, keyListenerRef }
 }

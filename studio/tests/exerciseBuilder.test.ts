@@ -8,6 +8,7 @@ import {
   LINES, MOVES, NOTE_SETS, ORDERS, PROGRESSIONS, readSpec, RHYTHMS, SCALE_PATTERNS, specText, type ExerciseSpec,
 } from '../src/exercises/builder/exerciseBuilder'
 import { SCALES } from '../src/exercises/builder/exerciseMusic'
+import { MODES, SECTIONS, TEXTURES, type Mode, type Section, type Texture } from '../src/exercises/builder/baroque'
 
 const spec = (text: string) => readSpec(text)!
 
@@ -95,4 +96,40 @@ it('twelve keys moving in minor 3rds or whole steps are all twelve', async () =>
     expect(new Set(roots).size, move).toBe(12)
   }
   expect(rootsOf({ ...FAMILY_DEFAULTS.arpeggio, move: 'minorThirdUp', keys: 12, key: 0 }).slice(0, 5)).toEqual([0, 3, 6, 9, 1])
+})
+
+describe('Baroque preludes', () => {
+  it('builds Baroque preludes: titled by section, key and texture, played straight by the Baroque band', () => {
+    expect(exerciseTitle(spec('prelude'))).toBe('Opener in C major: block chords')
+    expect(exerciseTitle(spec('prelude;key=9;mode=minor;texture=bach'))).toBe("Opener in A minor: Bach's figure")
+    expect(exerciseTitle(spec('prelude;section=pedal;move=fifthUp;keys=2'))).toBe('Opener over a pedal in C and G: block chords')
+    expect(exerciseTitle(spec('prelude;section=march;mode=minor;move=fourthUp;keys=4'))).toBe('March in fifths in 4 minor keys in fourths: block chords')
+    expect(exerciseTitle(spec('prelude;section=close;mode=minor;texture=neighbour'))).toBe('Cadence and ending in C minor: broken chords with a neighbour note')
+    expect(exerciseCategory(spec('prelude'))).toBe('Baroque preludes')
+    expect(exerciseTitle(spec('prelude;section=toKey'))).toBe('From C major to G major by a ii-V-I: block chords')
+    expect(exerciseTitle(spec('prelude;section=toKey;key=9;mode=minor;target=dominant;path=march'))).toBe('From A minor to E minor by the march in fifths: block chords')
+    expect(exerciseTitle(spec('prelude;section=route;key=2;mode=minor;texture=broken'))).toBe('Journey round the neighbouring keys of D minor by a ii-V-I: broken chords up and back')
+    expect(exerciseTitle(spec('prelude;section=iiVI;key=2;mode=minor;texture=swap'))).toBe('ii-V-I in D minor: two voices, a 3rd turned into a 6th')
+    expect(readSpec('prelude;section=toKey;target=nowhere')).toBeNull()
+    const custom = fit({ ...FAMILY_DEFAULTS.prelude, section: 'cadence', mode: 'minor', texture: 'broken', key: 2 })
+    expect(readSpec(specText(custom))).toEqual(custom)
+    expect(readSpec('prelude;section=fugue')).toBeNull()
+    const chart = buildExercise(spec('prelude;key=9;mode=minor'))
+    expect([chart.style, chart.bpm, chart.key, chart.minor]).toEqual(['baroque', 60, 9, true])
+    expect(chart.bars.map((bar) => bar.chords.map((chord) => chord.symbol).join(' '))).toEqual(['A-', 'Bh7/A', 'E7/G#', 'A-'])
+    // Through several keys, written in C, each key's chords spelled in it
+    expect(buildExercise(spec('prelude;move=fifthUp;keys=3')).bars.map((bar) => bar.chords[0].symbol))
+      .toEqual(['C', 'D-7/C', 'G7/B', 'C', 'G', 'A-7/G', 'D7/F#', 'G', 'D', 'E-7/D', 'A7/C#', 'D'])
+  })
+
+  it('writes every section of a prelude, in every mode and texture, as a playable chart', () => {
+    for (const section of Object.keys(SECTIONS) as Section[]) for (const mode of Object.keys(MODES) as Mode[]) {
+      for (const texture of Object.keys(TEXTURES) as Texture[]) for (const key of [0, 4, 9]) {
+        const item = fit({ ...FAMILY_DEFAULTS.prelude, section, mode, texture, key })
+        expect(playable(item), specText(item)).toBeNull()
+      }
+      const moving = fit({ ...FAMILY_DEFAULTS.prelude, section, mode, move: 'fourthUp', keys: 12 })
+      expect(playable(moving), specText(moving)).toBeNull()
+    }
+  })
 })

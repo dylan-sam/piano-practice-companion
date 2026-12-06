@@ -13,6 +13,9 @@ import { checkMode, leftHandStage, type ReadingSettings } from './useMelodyJudgi
 import { LEFT_HAND_STAGES, type LeftHandStage } from './sightReading'
 import type { ReadingScore } from './readingText'
 import { TONE_COLORS, type ToneCounts } from './toneColors'
+import type { BarMistakes } from './barMistakes'
+import { MistakeStrip } from '../ui/MistakeStrip'
+import { useDisplay } from '../ui/display'
 
 /** The controls of how notes are judged: what is checked (and the left hand's stage), timing window, any octave. */
 export function ReadingControls({ settings, onChange }: {
@@ -150,7 +153,7 @@ export function MidiButton({ keyboard }: { keyboard: ReturnType<typeof useMidiKe
  * The sheet being read: the lead sheet with the bar being played and the judged notes and chords, a loop
  * being picked on it, then the score line and how to play (`hint`).
  */
-export function ReadingSheet({ chart, style, transpose, position, beat, playing, loopPicking, loop, feedback, chordFeedback, reading, bpm, hint }: {
+export function ReadingSheet({ chart, style, transpose, position, beat, playing, loopPicking, loop, feedback, chordFeedback, reading, bpm, hint, mistakes }: {
   chart: Chart
   style: StyleDefinition
   transpose: number
@@ -164,10 +167,14 @@ export function ReadingSheet({ chart, style, transpose, position, beat, playing,
   reading: ReadingScore
   bpm: number
   hint: string
+  // The mistakes per bar and how to loop the hardest ones: the strip over the sheet (Display > Mistakes per bar)
+  mistakes?: { bars: BarMistakes; onLoop: (loop: [number, number]) => void }
 }) {
   const first = loopPicking.firstBar
+  const showMistakes = useDisplay().mistakeStrip && !!mistakes
   return (
     <>
+      {showMistakes && <MistakeStrip barCount={chart.bars.length} mistakes={mistakes.bars} onLoop={mistakes.onLoop} />}
       <LeadSheet chart={chart} style={style} transpose={transpose}
         activeMeasure={position && position.measure >= 0 ? position.measure : null}
         beatInBar={position ? beat - position.start : 0} barBeats={position?.beats ?? 4}

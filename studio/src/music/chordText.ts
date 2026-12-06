@@ -11,7 +11,7 @@ export function prettyChordText(text: string): string {
     .replace(/([A-G][b#]?)h7/g, '$1ø7')
     .replace(/([A-G][b#]?)-(\d)/g, '$1−$2')
     .replace(/([A-G][b#]?|[IV]+)o7/g, '$1°7')
-    .replace(/([A-G])b(?![a-z])/g, '$1♭')
+    .replace(/([A-G])b(?![a-ln-z])/g, '$1♭') // a flat root, also before maj7 or m7 (Ebmaj7, Bbm7)
     .replace(/([A-G])#/g, '$1♯')
     .replace(/(\d|\b)b(?=1[13]|[35679]\b|[35679][^\d])/g, '$1♭')
     .replace(/\bb(?=[IV])/g, '♭')

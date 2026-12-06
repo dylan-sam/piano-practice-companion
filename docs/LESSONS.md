@@ -1,7 +1,7 @@
 # Lessons
 
 The **Lessons** tab (main menu; the home screen also offers today's lesson) is a
-46-week jazz piano program: about 11 months
+57-week jazz piano program: about 13 months
 at 20 to 30 minutes a day, 5 days a week, for a pianist who reads music and has
 a MIDI keyboard. The program is in `studio/src/lessons/program.ts`; this page
 says what it holds, how the screens are set up from it, and where it comes
@@ -15,6 +15,7 @@ from.
 - [Minor, altered and minor blues](#minor-altered-and-minor-blues)
 - [Intros and endings](#intros-and-endings)
 - [Building a solo](#building-a-solo)
+- [Baroque improvisation (Unit 10)](#baroque-improvisation-unit-10)
 - [Steps and their links](#steps-and-their-links)
 - [Progress](#progress)
 - [Songs](#songs)
@@ -22,8 +23,8 @@ from.
 
 ## The program
 
-Nine units and a review, each unit bringing 1 to 3 songs and most songs one new
-left-hand pattern. Every week has the four parts of a session: **hands
+Ten units and a review, each jazz unit bringing 1 to 3 songs and most songs one new
+left-hand pattern; Unit 10 improvises preludes in the style of Bach on the ii-V-I. Every week has the four parts of a session: **hands
 together** (6 to 8 minutes), **the song** (10 to 12), **improvising** (4 to 6)
 and **ear training** (2 to 4).
 
@@ -38,7 +39,8 @@ and **ear training** (2 to 4).
 | 7 | 35 to 38 | The minor blues | Minor Study Blues, Black and Tan Fantasy |
 | 8 | 39 to 42 | Ballad and bossa | Embraceable You, 'S Wonderful, Tea for Two |
 | 9 | 43 to 45 | Modal playing | Modal Study |
-| Review | 46 | Each unit's last song in a new key, faster; a recording of a blues and a standard | |
+| 10 | 46 to 56 | Baroque Improvisation | figuration preludes: the opener, the march in fifths, the stretched cadence, the ending, a whole prelude; journeys to the neighbouring keys, the falling bass and the Monte; two voices in 3rds and 6ths ([below](#baroque-improvisation-unit-10)) |
+| Review | 57 | Each unit's last song in a new key, faster; a recording of a blues and a standard | |
 
 The units and weeks are numbered from the program (`numberWeeks`; `unitName`
 gives "Unit 5" from a unit's id): a step's id keeps the week it was first
@@ -146,7 +148,7 @@ they were, unless you change one on the screen:
 | Setting | Screens | What it does |
 |---|---|---|
 | `song` | Lead Sheet and Exercises Sightreading, Free Improvisation | opens the first song or exercise whose title starts with it |
-| `exercise` | Exercises Sightreading | the settings of the exercise the step builds (`exercise=arpeggio;chord=dom7;notes=1-3-5-7`, [the builder](EXERCISES.md#the-exercise-builder)), locked for the step; `song` is its title |
+| `exercise` | Exercises Sightreading, Free Improvisation | the settings of the exercise the step builds (`exercise=arpeggio;chord=dom7;notes=1-3-5-7`, [the builder](EXERCISES.md#the-exercise-builder)), locked for the step; `song` is its title. Free Improvisation plays its chords alone (the Baroque two-voice steps) |
 | `key`, `bpm`, `style`, `pattern` | the same | the band for that song |
 | `check`, `leftHand` | Lead Sheet and Exercises Sightreading | Scoring > Check and Left hand |
 | `subs` | Lead Sheet and Exercises Sightreading, Free Improvisation | the chord substitutions the band plays, every chorus (`subs=addII`) |
@@ -368,6 +370,72 @@ Hal Crook's *How to Improvise*, one thing at a time, and Jamey Aebersold's
 | 8 | one double-time phrase among long notes |
 | 9 | a motif moved up a half step with the bridge, and back |
 
+## Baroque improvisation (Unit 10)
+
+Unit 10 leaves jazz for the first way keyboard improvisation was taught: the
+**figuration prelude** of J. S. Bach's time, a chord progression with each chord
+broken in one constant pattern. It is built on what the course has taught: Bach's
+opener is a ii-V-I over a held tonic, his march is the jazz diatonic cycle, and
+his cadences are the ii-V-I and the minor ii-V-i. **Part A** (weeks 46 to 50)
+builds a whole prelude in one key; **Part B** (weeks 51 to 54) travels to the
+neighbouring keys and adds two sequences; **Part C** (weeks 55 and 56) gives the
+right hand two voices of its own, in 3rds and 6ths.
+
+Every step plays a section of a prelude, written by the exercise builder's
+**Baroque preludes** kind ([EXERCISES.md](EXERCISES.md#baroque-preludes)) and
+played by the **Baroque** band (straight, 60 BPM, a piano bass and a soft pulse),
+in one of four ways, each judged as it should be:
+
+| Way | Kind of step | Check (Scoring) | What is judged |
+|---|---|---|---|
+| Block chords | hands together | Chords only, any rhythm | each chord complete, its bass as the lowest note |
+| A written figuration read | the song | Melody and chords, bass note only | the right hand note by note, the left hand's bass |
+| A figuration of your own | improvise | Chords only, on each beat | each chord complete, its bass lowest, a key on every beat |
+| Two voices of your own | improvise (Free Improvisation) | none | the chords alone (`exercise` in the link), every key written out and coloured by how it sits on the chord; a self-check |
+| Heard | listen | Melody only | nothing: the band plays the figuration and the bass |
+
+When you play, the band's piano, bass and melody are muted (your two hands are
+the piano). The order follows the teaching of the sources: a progression in
+block chords before its figuration (C. P. E. Bach, after his father; Mortensen's
+"Page One" first in block chords, then in all keys), a written model before your
+own (the Clavier-Büchlein for Wilhelm Friedemann Bach), the figurations from the
+easiest up (Gross: arpeggios, then a neighbour note), the parts before the whole,
+and major before minor:
+
+| Week | Section | Steps |
+|---|---|---|
+| 46 | the opener: C, D−7/C, G7/B, C, Bach's ii-V-I over a held C | block chords 4 times; hear it in Bach's figure; broken chords up and back (70 BPM); your own figuration; ear: ii-V-I and IV-V-I |
+| 47 | the opener in A minor and over a pedal, in four keys | the minor opener (A−, Bø7/A, E7/G♯, A−); the opener over a pedal in C and G; the opener in C, G, D and A; the minor opener broken; your own figuration over a pedal in A minor; ear: the minor iv-V-i |
+| 48 | the march in fifths: Cmaj7 Fmaj7 Bø7 E−7 A−7 D−7 G7 C | block chords in C and A minor; hear it in Bach's figure; Bach's figure (50 BPM); your own figuration in A minor; ear: vi-ii-V-I |
+| 49 | the stretched cadence and the ending | D−7, C/G, G7sus, G7, C (a 4-3 suspension); C, C7, F/C, G7/C, C over a pedal; both in broken chords with a neighbour note; your own figuration in A minor, to a Picardy third; ear: the cadences |
+| 50 | a whole prelude, 17 bars | block chords; Bach's figure at 60 BPM; your own prelude in A minor, a pattern for each part; a recording in G major; dictation |
+| 51 | to a neighbouring key by its ii-V-I | the neighbouring keys (from C: G, F, A minor, E minor, D minor); C to G (A−7 D7 G, then the opener in G); A minor to C; C to F in broken chords; your own figuration from A minor to E minor; ear: II-V-I, the chord that leads to the dominant key |
+| 52 | to a neighbouring key by the march | the march in the new key's chords to its V7, the new note as early as possible (Camus): A minor to E minor (D7 Gmaj7 Cmaj7 F♯ø7 B7) and to F (D−7 G−7 C7); hear the long way to D minor, once round the circle; C to A minor in Bach's figure; your own figuration from C to G by the march |
+| 53 | two sequences | the falling bass (C G/B A− E−/G F C/E D−7 G7 C: Pachelbel, the Romanesca); the rising Monte (C C7/E F D7/F♯ G G7 C: the secondary dominants of Unit 2); the falling bass in A minor with a neighbour note; your own figuration on the Monte |
+| 54 | a journey round the neighbouring keys | from C to G, A minor, F, D minor and home with the stretched cadence and the ending (37 bars) in block chords; Camus's journey from A minor (C, E minor, D minor, F) in broken chords; your own journey by the march, a pattern for each key; a recording from D minor |
+| 55 | two voices: a 3rd, then a 6th | over D−, Eø7, A7, D− (Camus) and in C major, the 3rd on beat 1 turned into a 6th on beat 3; with passing notes; four notes to each chord on the march, the fourth aiming at the next chord (Wiedeburg, after Callahan); your own two voices in Free Improvisation |
+| 56 | two voices travelling | to A minor and back (D−, Eø7, A7, D− as the iv of A minor, Bø7 E7 A−, then the march home: Camus's second video), a 3rd and a 6th, then four notes; your own two voices over it; your own prelude round the keys of C in chords and two voices; a recording |
+
+Part B's paths are written by the app from the two keys (`pathChords` in
+`exercises/builder/baroque.ts`): the new key's ii-V-I, or the march, whose roots
+fall in fifths on the notes of the new key, each with its own 7th chord, until its
+V7. Part C's read steps write the upper voice on the staff and judge it note by
+note; the lower voice, a chord note, is drawn on the step's page and never counted
+wrong. A descending passing note comes from the natural minor and a rising
+approach from the melodic minor, as Bach writes them.
+
+The step's page has the theory of what it plays, drawn from the same voice
+leading as the exercise: the section on a grand staff in block chords, its chords
+with their Roman numerals, the figuration of the step written out (two bars to a
+line in eighth notes, one in sixteenths, so a phone shows them at a readable
+size), how to make up a figuration on the improvising steps, and the plan of a
+prelude in four parts (begin over the tonic, travel, hold the dominant, end over
+the tonic). Part B's cards draw the step's own journey and the map of the keys;
+Part C's draw both voices on one staff (the upper stems up). These pictures are
+written straight in the key chosen on the page, with its key signature and each
+note spelled as a note of its chord (the F♯ and D♯ of E minor), rather than moved
+from C.
+
 ## Sources
 
 - The order of Units 1 to 4, the drills and the step lists for the blues and
@@ -403,3 +471,17 @@ Hal Crook's *How to Improvise*, one thing at a time, and Jamey Aebersold's
 - The note colours of Free Improvisation follow
   [Impro-Visor](https://github.com/Impro-Visor/Impro-Visor) (GPL-2.0-or-later),
   ideas only.
+- Unit 10, Baroque improvisation: John Mortensen, *The Pianist's Guide to
+  Historic Improvisation* (Oxford University Press, 2020), chapter 2, the
+  figuration prelude (its openers, sequences, cadences and endings, the "Page
+  One" opener in all keys); Austin Gross, "The Improvisation of Figuration
+  Preludes and the Enduring Value of Bach Family Pedagogy" (*Journal of Music
+  Theory Pedagogy* 27, 2013: C. P. E. Bach's four-part plan, the graded
+  figurations); Kellian Camus, *Improvise ton premier prélude, comme Bach*
+  (booklets and videos: the opener in A minor, the march to the next key, the
+  stretched cadence, the ending over a pedal, two voices in thirds and sixths);
+  Michael Callahan, "Improvising Motives: Applications of Michael Wiedeburg's
+  Pedagogy of Modular Diminutions" (*Integral* 24, 2010: the note aimed at);
+  Robert Gjerdingen, *Music in the Galant Style* (Oxford University Press, 2007:
+  the Romanesca and the Monte); Derek Remeš, *The Art of Preluding* (Leupold,
+  2021), for further study; ideas only, the exercises written by the app.

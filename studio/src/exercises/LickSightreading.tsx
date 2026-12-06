@@ -29,6 +29,7 @@ import { useSubstitutedChart } from '../ui/useSubstitutedChart'
 import { Transport } from '../ui/Transport'
 import { CheckFilter } from '../ui/CheckFilter'
 import { useLoopPicking } from '../ui/useLoopPicking'
+import { useAdaptiveTempo } from './useAdaptiveTempo'
 import { ExerciseStatus, HeldNotes, KeyChoiceControl, RandomSongPicker } from './ExerciseControls'
 import { isOneChordLick, lickChord, lickShape, withLick, type LickShape } from './lickReading'
 import { transposeFor, type KeyChoice } from './nameProgression'
@@ -171,6 +172,7 @@ export function LickSightreading() {
   const currentChorus = position?.chorus ?? 0
   const shownTranspose = playing ? chorusKeyOffset(practice, currentChorus, transpose) : transpose
   const liveBpm = rampedBpm(bpm, practice, Math.min(currentChorus, choruses - 1), BPM_RANGE)
+  useAdaptiveTempo({ on: !!practice.adaptive && mode !== 'infinite', playing, chorus: currentChorus, answers: reading.answers, bpm, setBpm, range: BPM_RANGE })
   const shownChart = useSubstitutedChart(chart, practice.subs, playing, currentChorus)
   const liveBpmRef = useRef(liveBpm)
   useEffect(() => { liveBpmRef.current = liveBpm }, [liveBpm])

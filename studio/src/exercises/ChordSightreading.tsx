@@ -31,6 +31,9 @@ import { Substitutions } from '../ui/Substitutions'
 import { useSubstitutedChart } from '../ui/useSubstitutedChart'
 import { Transport } from '../ui/Transport'
 import { useLoopPicking } from '../ui/useLoopPicking'
+import { MistakeStrip } from '../ui/MistakeStrip'
+import { useBarMistakes } from './barMistakes'
+import { NO_ANSWERS, useAdaptiveTempo, type Answers } from './useAdaptiveTempo'
 import { ExerciseStatus, HeldNotes, KeyChoiceControl, RandomSongPicker } from './ExerciseControls'
 import { transposeFor, type KeyChoice } from './nameProgression'
 import { MidiButton } from './ReadingControls'
@@ -129,8 +132,14 @@ export function ChordSightreading() {
     // Once, when the screen opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  /** Set the Practice loop to some bars: picked on the chart, or the hardest ones of the mistake strip. */
+  const setLoop = (loop: [number, number]) => changeArrangement(styleId, patternId, transpose, choruses, { ...practice, loop })
   // A Practice loop picked on the chart: tap its first bar, then its last
-  const loopPicking = useLoopPicking((loop) => changeArrangement(styleId, patternId, transpose, choruses, { ...practice, loop }))
+  const loopPicking = useLoopPicking(setLoop)
+  // The chords missed per bar this play-through (the mistake strip)
+  const { mistakes: barMistakes, add: addBarMistake, clear: clearBarMistakes } = useBarMistakes()
+  // The chords played right and judged this play-through (Practice > Adapt the tempo)
+  const [answers, setAnswers] = useState<Answers>(NO_ANSWERS)
 
   const chart = mode === 'infinite' ? line?.chart ?? null : tune?.chart ?? null
   const display = useDisplay() // chord notation chosen in the Display menu, also for the scrolling cards
@@ -144,6 +153,7 @@ export function ChordSightreading() {
   const shownChart = useSubstitutedChart(tune?.chart, practice.subs, playing, currentChorus)
   const liveBpmRef = useRef(liveBpm)
   useEffect(() => { liveBpmRef.current = liveBpm }, [liveBpm])
+  useAdaptiveTempo({ on: !!practice.adaptive && mode !== 'infinite', playing, chorus: currentChorus, answers, bpm, setBpm, range: BPM_RANGE })
 
   /** Remember a missed chord for later focus-weighted infinite lines. */
   const recordMiss = useCallback((slot: Slot) => {
@@ -163,10 +173,12 @@ export function ChordSightreading() {
       if (!scoringRef.current) continue
       runnerRef.current?.miss(slot)
       setFeedback((current) => ({ ...current, [feedbackKey(slot)]: 'missed' }))
+      addBarMistake(slot.measure)
+      setAnswers((current) => ({ ...current, judged: current.judged + 1 }))
       recordMiss(slot)
       countAnswer('sightreading', false)
     }
-  }, [recordMiss])
+  }, [recordMiss, addBarMistake])
 
   /** Accept a complete MIDI voicing during the slot in which it is played. */
   const onNoteOn = useCallback((note: number, held: Set<number>, velocity: number) => {
@@ -178,7 +190,10 @@ export function ChordSightreading() {
     if (!slot) return
     runnerRef.current?.hit(slot, currentBeat)
     setFeedback((current) => ({ ...current, [feedbackKey(slot)]: 'correct' }))
-    if (scoringRef.current) countAnswer('sightreading', true)
+    if (scoringRef.current) {
+      countAnswer('sightreading', true)
+      setAnswers((current) => ({ right: current.right + 1, judged: current.judged + 1 }))
+    }
     if (player.isWaiting) setWaiting(keepWaiting(player, !!judgeRef.current?.waitingFor(currentBeat), scoringRef.current))
   }, [])
   /** Release the local piano voice when a physical key lifts. */
@@ -205,6 +220,8 @@ export function ChordSightreading() {
       if (fromSeconds > 0) judge.expire(fromSeconds * BASE_BPM / 60) // already judged by the arrangement before
       else {
         setFeedback({})
+        clearBarMistakes()
+        setAnswers(NO_ANSWERS)
         setBeat(0)
       }
       judgeRef.current = judge
@@ -218,7 +235,7 @@ export function ChordSightreading() {
       setError(String(cause))
       reportError(cause, 'sight-reading playback')
     }
-  }, [styleId, patternId, transpose, choruses, practice, bpm, endless, forgetPause])
+  }, [styleId, patternId, transpose, choruses, practice, bpm, endless, forgetPause, clearBarMistakes])
 
   /** Generate and arrange the chunk after the playing one, while the band plays. */
   const prepareNext = useCallback((after: InfiniteLine, nextStyle: string, nextPattern: BassPatternId) => {
@@ -253,6 +270,8 @@ export function ChordSightreading() {
     setLine(pending.line)
     setTimeline(pending.arrangement.timeline)
     setFeedback({})
+    clearBarMistakes()
+    setAnswers(NO_ANSWERS)
     setBeat(0)
     try {
       await endless.play(pending)
@@ -264,7 +283,7 @@ export function ChordSightreading() {
       setError(String(cause))
       endless.stop()
     }
-  }, [bank, focus, sevenths, styleId, patternId, finalizeThrough, prepareNext, endless])
+  }, [bank, focus, sevenths, styleId, patternId, finalizeThrough, prepareNext, endless, clearBarMistakes])
 
   const readiness = usePlayer(playerRef, () => {
     finalizeThrough(Infinity)
@@ -330,6 +349,8 @@ export function ChordSightreading() {
     setTimeline(null)
     setBeat(0)
     setFeedback({})
+    clearBarMistakes()
+    setAnswers(NO_ANSWERS)
   }
 
   /** Start a new endless chunk, optionally weighting past mistakes. */
@@ -462,7 +483,7 @@ export function ChordSightreading() {
         <Wordmark>Chord Sightreading</Wordmark>
         <span className="topbar-spacer" />
         {/* The infinite line scrolls on its own, so the sheet auto-scroller is not offered there */}
-        <DisplayMenu autoScroll={mode !== 'infinite'} runner />
+        <DisplayMenu autoScroll={mode !== 'infinite'} runner mistakes={mode !== 'infinite'} />
         <MidiButton keyboard={keyboard} />
         <SongsToggle source={source} />
       </header>
@@ -509,6 +530,8 @@ export function ChordSightreading() {
               })}
             </div>
           </section>}
+          {!runner && mode !== 'infinite' && shownChart && display.mistakeStrip &&
+            <MistakeStrip barCount={shownChart.bars.length} mistakes={barMistakes} onLoop={setLoop} />}
           {!runner && mode !== 'infinite' && shownChart && <Chart chart={shownChart} style={style}
             transpose={shownTranspose} activeMeasure={position?.measure ?? null}
             beatInBar={position ? beat - position.start : 0} barBeats={position?.beats ?? 4}

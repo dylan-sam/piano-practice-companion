@@ -100,6 +100,10 @@ wherever the finger starts. Practice, Substitutions and the Mixer open in place 
 the Settings panel (and the ⋯ menu): a tap elsewhere in that panel leaves them open
 (`src/ui/Popover.tsx`).
 
+The screen stays on while a practice screen is in use (a song playing, keys played in
+the last ten minutes), so a phone or tablet on the music stand does not go dark; the
+menus let it sleep as usual.
+
 In the Settings panel (and the ⋯ menu), the **Mixer** has one row per part with a
 horizontal fader: a vertical fader would take a vertical swipe for itself, and held
 sideways the faders filled the panel, so it could not be scrolled. The **Build
@@ -120,7 +124,10 @@ in `ui/useNarrowScreen.ts`:
 
 The home screen puts its statistics and its tiles two to a row on phones (the
 week's minutes, the time by area and what to work on across both), and the
-Lessons tab's week circles shrink to fit a row.
+Lessons tab's week circles shrink to fit a row. On a step's page, the Baroque
+preludes of Unit 10 are drawn 4 bars of block chords or two voices, 2 bars of
+eighth notes or 1 bar of sixteenths to a line (`preludeAbc` in `exercises/builder/baroque.ts`), so
+their notes keep a readable size on an upright phone.
 
 Everything else (sound bank, exercises, saved tunes and settings, kept in the
 web view's storage) runs unchanged.

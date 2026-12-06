@@ -1,5 +1,6 @@
-// The Lessons tab's program: 46 weeks of 20 to 30 minutes a day for a pianist new to jazz, in nine
+// The Lessons tab's program: 57 weeks of 20 to 30 minutes a day for a pianist new to jazz, in ten
 // units and a review (docs/LESSONS.md explains how it was built and where each idea comes from).
+// Unit 10 steps out of jazz into Baroque improvisation: figuration preludes on the ii-V-I.
 // Units 1 to 3 and 5 end with a substitution week: one chord substitution, practised in an
 // exercise, then heard, played and improvised over in the unit's song, once the song is learnt.
 // The minor ii-V-i, the altered dominants and the minor blues have units of their own; intros and
@@ -14,6 +15,7 @@ import { SUBSTITUTIONS, type SubstitutionId } from '../music/substitutions'
 import { FRAMES, frameText } from './introEndings'
 import { prettyChordText } from '../music/chordText'
 import { exerciseTitle, readSpec, specText } from '../exercises/builder/exerciseBuilder'
+import type { Part } from '../engine/arrange'
 
 /** The part of a session a step belongs to. */
 export type StepKind = 'hands' | 'listen' | 'song' | 'improvise' | 'ear' | 'check'
@@ -42,7 +44,7 @@ export interface LessonWeek { week: number; steps: LessonStep[] } // week: its n
 // What a step's id starts with: its week as first written (w5-...), so the progress kept by id
 // stays when weeks are added; the weeks added later have their own (sub1-..., minor1-..., alt1-...,
 // mblues1-...)
-type WeekId = number | `${'sub' | 'minor' | 'alt' | 'mblues'}${number}`
+type WeekId = number | `${'sub' | 'minor' | 'alt' | 'mblues' | 'baroque'}${number}`
 
 export interface LessonUnit {
   id: string // stable (the screen remembers the open units by it)
@@ -218,6 +220,60 @@ function voicings(week: WeekId, n: number, voicing: NonNullable<LessonLink['voic
     `${what}${styleWords(style)} The screen writes an endless line of progressions; play each chord when the band reaches it, and it turns green when your voicing is right.`,
     `every chord green for one whole line at ${bpm} BPM`,
     { route: ROUTES.chordSightreading, voicing, bpm, infinite: true, ...(style ? { style } : {}) }, { goal: { percent: 100, bpm }, why: WHY.voicing })
+}
+
+/**
+ * How a prelude step of Unit 10 is played: block chords (any voicing, the bass lowest), a written
+ * figuration or upper voice read (the right hand note by note, the left hand's bass), a
+ * figuration of your own (every chord complete, the bass lowest, a key on every beat), two voices
+ * of your own over the chords in Free Improvisation (every key written out and coloured, checked
+ * by yourself), or heard from the band. The band's piano and bass are muted when you play (you
+ * play both), and so is its melody, the line written on the staff.
+ */
+type PreludeWay = 'block' | 'read' | 'free' | 'voices' | 'hear'
+const PRELUDE_WAYS: Record<PreludeWay, { route: string; check?: LessonLink['check']; leftHand?: LessonLink['leftHand']; mute: Part[] }> = {
+  block: { route: ROUTES.exerciseSightreading, check: 'chords', leftHand: 'chord', mute: ['comp', 'bass', 'melody'] },
+  read: { route: ROUTES.exerciseSightreading, check: 'both', leftHand: 'bass', mute: ['comp', 'bass', 'melody'] },
+  free: { route: ROUTES.exerciseSightreading, check: 'chords', leftHand: 'beats', mute: ['comp', 'bass', 'melody'] },
+  voices: { route: ROUTES.freeImprovisation, mute: ['comp', 'bass'] },
+  hear: { route: ROUTES.exerciseSightreading, check: 'melody', mute: ['comp'] },
+}
+
+// What each way of playing a prelude trains
+const PRELUDE_WHY: Record<PreludeWay, string> = {
+  block: 'In Bach\'s time keyboard players learnt to improvise by playing a few progressions in block chords, in every key, until their hands knew them; the patterns came afterwards. Block chords let you hear each voice move and fix the shape of the hand that every figuration will break up.',
+  read: 'Reading a figuration written out is how Bach\'s own pupils began: his son Wilhelm Friedemann learnt the preludes of his little keyboard book before he made up his own. Playing the model teaches your hands the pattern, so that they can keep it going while your mind follows the chords.',
+  free: 'A figuration prelude is a chord progression broken in one constant pattern: once the chords are in your hands, the pattern is yours to choose. Making up your own and keeping it steady is improvising in the Baroque style, as Bach\'s pupils did at the keyboard.',
+  voices: 'Two voices that move against each other are the beginning of counterpoint, the art of Bach\'s fugues and inventions. Thirds and sixths are the intervals that sound sweetest together; aiming each voice at the next chord\'s note turns broken chords into melody, the step Bach\'s pupils took after the figuration preludes.',
+  hear: 'Hearing the music before you play it tells your hands where they are going. The ear learns the sound of the style, the pattern and the line on top, so that your own preludes can sound like it.',
+}
+
+// The left hand of every prelude step
+const PRELUDE_BASS = 'Your left hand plays the bass: the root of each chord, or the note after the slash (B in G7/B), struck on beat 1 and held for the bar.'
+
+/**
+ * A step of Unit 10 on a Baroque prelude exercise (exerciseBuilder.ts, family prelude: a section,
+ * its mode and texture, in one key or several), played as `way` says, by the Baroque band. A step
+ * played the same several times in a row says so (`times`); a recording (`record`) has no target
+ * for the screen, only its self-check.
+ */
+function prelude(week: WeekId, name: string, kind: StepKind, spec: string, what: string,
+  options: { way: PreludeWay; bpm?: number; times?: number; done?: string; title?: string; selfCheck?: string[]; record?: boolean }): LessonStep {
+  const { way, bpm = 60, times = 1 } = options
+  const settings = readSpec(spec)
+  if (!settings || settings.family !== 'prelude') throw new Error(`Lesson ${week} ${name}: the prelude "${spec}" cannot be read`)
+  const title = options.title ?? exerciseTitle(settings)
+  const { check, leftHand, mute } = PRELUDE_WAYS[way]
+  // A recording, and two voices of your own, are ticked by their self-check, not by the screen
+  const judged = way === 'hear' || way === 'voices' || options.record ? undefined : { percent: 90, bpm }
+  const done = options.done ?? (way === 'hear' ? 'you have heard it twice through'
+    : `90% of the ${way === 'read' ? 'notes' : 'chords'} right${times > 1 ? `, ${times} times through,` : ''} at ${bpm} BPM`)
+  return step(week, name, kind, title, `${what}${way === 'hear' ? '' : `\n${PRELUDE_BASS}`}${repeatText({ times })}`, done,
+    { route: PRELUDE_WAYS[way].route, exercise: specText(settings), song: exerciseTitle(settings), bpm, style: 'baroque', check, leftHand, mute,
+      // In one key, the key it is in: the step's page draws its pictures there
+      ...(settings.move === 'none' && settings.key ? { key: settings.key } : {}),
+      ...(times > 1 ? { choruses: times } : {}) },
+    { ...(judged ? { goal: judged } : {}), ...(options.selfCheck ? { selfCheck: options.selfCheck } : {}), why: PRELUDE_WHY[way] })
 }
 
 // The songs already introduced: the first step of a song tells what the song is and its form
@@ -761,6 +817,214 @@ const UNITS: WrittenUnit[] = [
         voicings(29, 1, 'quartal', 'Quartal voicings, review', 'Play quartal voicings through endless progressions, at a faster tempo.', 100),
         improvise(29, 'modalStudy', 'Improvise two choruses. Take one motif up a half step when the bridge moves to E♭−7, and bring it back down afterwards.', { bpm: 110, done: 'the head, 2 choruses, the head' }),
         ear(29, 'dictation', 'Write 8 notes, a final review: try to write the whole melody at the first hearing.', { guesses: 8, alterations: 'any' }),
+      ] },
+    ],
+  },
+  {
+    id: 'baroque', title: 'Baroque Improvisation',
+    goal: 'Improvise preludes in the style of Bach: an opener, a march round the circle of fifths, a stretched cadence and an ending in one key; then journeys to the neighbouring keys; then two voices of your own in 3rds and 6ths.',
+    source: "John Mortensen, The Pianist's Guide to Historic Improvisation (2020), ch. 2, the figuration prelude; Austin Gross, The Improvisation of Figuration Preludes and the Enduring Value of Bach Family Pedagogy (Journal of Music Theory Pedagogy 27, 2013); Kellian Camus, Improvise ton premier prélude, comme Bach; Michael Callahan, Improvising Motives (Integral 24, 2010), after Wiedeburg; Robert Gjerdingen, Music in the Galant Style (2007); ideas only",
+    weekList: [
+      { week: 'baroque1', steps: [
+        prelude('baroque1', 'hands1', 'hands', 'prelude',
+          'This unit leaves jazz for a while and goes back to where keyboard improvisation was first taught: the preludes of J. S. Bach. A figuration prelude is a chord progression with each chord broken in one constant pattern, and Bach\'s pupils learnt to make them up at the keyboard. You already know the most important progression.\n' +
+          'This is the opener of Bach\'s Prelude in C major, the first page of the Well-Tempered Clavier (1722): four chords, one a bar, C, D−7/C, G7/B and C. Look closely: D−7 G7 C is the ii-V-I of Unit 3. Bach plays the ii over a C held in the bass and the V7 with its 3rd (B) in the bass, so that the bass hardly moves: C, C, B, C.\n' +
+          'Play each chord as a block, struck on beat 1 and held for the whole bar. Your right hand plays three notes, as in the picture below: G C E, then A D F, then G D F, then G C E. Notice how little the hand moves: the top note goes E, F, F, E, and from one chord to the next only one or two fingers change key. The chords change, the hand keeps its shape: that is the secret of the whole style. The staff of the exercise writes only the top voice, the line heard above everything; the chord symbols tell you the rest.',
+          { way: 'block', times: 4, done: '90% of the chords right, 4 times through, at 60 BPM' }),
+        prelude('baroque1', 'hear', 'listen', 'prelude;texture=bach',
+          'Press play and listen: this is the opener as Bach broke it. In each half bar the bass sounds first, then the three notes of the right hand go up twice in quick notes, sixteenths, and the pattern never changes from the first bar to the last. Listen twice. The first time, follow the top note: E, F, F, E. The second time, follow the bass: C, C, B, C. You will play this figuration yourself in week 3.',
+          { way: 'hear', title: 'Hear the opener as Bach broke it', done: 'you can sing the top voice, E F F E, while it plays' }),
+        prelude('baroque1', 'opener1', 'song', 'prelude;texture=broken',
+          'Now break the chords yourself, in the simplest figuration there is: your right hand plays its three notes up and back, low, middle, top, middle, in even eighth notes, twice in each bar. The staff shows every note of your right hand. Read it the first time through, then try to look away: it is the same shape in every bar, and only the notes you played in block chords move. Keep the eighth notes straight and even: Baroque music does not swing.',
+          { way: 'read', bpm: 70 }),
+        prelude('baroque1', 'improvise', 'improvise', 'prelude',
+          'Make up your own figuration on the same four chords. Keep your right hand on its three notes and choose an order for them: top to bottom; low, top, middle; the two lower notes together, then the top one; whatever you like. Then keep that one pattern for all four bars: a constant figuration is what makes the music sound Baroque. When it is steady, try a second pattern. The app checks that each chord is complete with its bass as the lowest note, and that a key is played on every beat; the order of the notes is up to you.',
+          { way: 'free', title: 'Your own figuration on the opener', done: 'every chord complete in two patterns of your own, at 60 BPM',
+            selfCheck: ['I kept one pattern for all four bars', 'My left hand held the bass under the pattern', 'I played a second pattern of my own'] }),
+        ear('baroque1', 'progression', 'Two cadences Bach\'s preludes use all the time: the ii-V-I of the opener (D−7 G7 C in C) and IV-V-I (F G7 C). Listen to the chord before the V: the ii is a minor chord on the second note of the scale; the IV is a major chord a fourth above the tonic, brighter and more open.', { level: '1.3' }),
+      ] },
+      { week: 'baroque2', steps: [
+        prelude('baroque2', 'hands1', 'hands', 'prelude;key=9;mode=minor',
+          'The opener in A minor: A−, Bø7/A, E7/G♯, A−. It is the minor ii-V-i of Unit 4 (Bø7 E7 A−) laid out as Bach lays it: the ii over a held A, the V7 with its 3rd, G♯, in the bass. Your right hand plays E A C, then F B D, then E B D, then E A C: the top voice goes C, D, D, C, the same shape as in C major. Listen to the G♯ in the bass: it is the leading note of A minor, half a step below the tonic, and it pulls up to A.',
+          { way: 'block', times: 4, done: '90% of the chords right, 4 times through, at 60 BPM' }),
+        prelude('baroque2', 'hands2', 'hands', 'prelude;section=pedal;move=fifthUp;keys=2',
+          'Now keep the bass on the tonic for all four chords: C, D−7/C, G7/C, C. Your right hand plays as before, except over the G7: G B F, because the bass C no longer plays the B, so the right hand takes it. A bass note held while the chords change over it is called a pedal; organists hold it with their feet. The G7 over C rubs against the bass, and the rub makes the return to C sound like coming home: Bach begins and ends many preludes over a pedal. Play it in C, then a fifth higher, in G.',
+          { way: 'block' }),
+        prelude('baroque2', 'hands3', 'hands', 'prelude;move=fifthUp;keys=4',
+          'Play the opener in C, G, D and A, a fifth higher each time, in block chords. In every key the shape is the same: find the first chord with its 3rd on top, then the top voice goes a step up, stays, and comes back. Read each new chord from its symbol rather than working it out from C. Mortensen asks his students to play the opener in all twenty-four keys: four today, a few more each time you come back to it.',
+          { way: 'block' }),
+        prelude('baroque2', 'opener2', 'song', 'prelude;key=9;mode=minor;texture=broken',
+          'The minor opener broken up and back: low, middle, top, middle, in even eighth notes. As in C major, read the first time through, then let your hands find the pattern on the new chords.',
+          { way: 'read', bpm: 70 }),
+        prelude('baroque2', 'improvise', 'improvise', 'prelude;section=pedal;key=9;mode=minor',
+          'Make up a figuration on the opener over a pedal, in A minor: A−, Bø7/A, E7/A, A−, the bass on A all the way. With the bass held, the right hand carries all the movement: keep it constant, and listen to the E7 rubbing against the A before the tonic comes back. Play it through with one pattern, then with another.',
+          { way: 'free', title: 'Your own figuration over a pedal, in A minor', done: 'every chord complete in two patterns of your own, at 60 BPM',
+            selfCheck: ['I kept one pattern for all four bars', 'I heard the E7 rub against the held A', 'I played a second pattern of my own'] }),
+        ear('baroque2', 'progression', 'The cadences so far with the minor ones: iv-V-i is the minor key\'s IV-V-I (D− E7 A− in A minor). Bach\'s minor preludes use the same cadences as his major ones, with the darker minor iv. Listen for the minor chord at the start and the major V7 before the end.', { level: '5' }),
+      ] },
+      { week: 'baroque3', steps: [
+        prelude('baroque3', 'hands1', 'hands', 'prelude;section=march',
+          'A march (in English also called a sequence) repeats one move again and again, a step lower each time. Bach\'s favourite is the one you know from jazz as the diatonic cycle: every chord of the key, each a fifth below the one before, Cmaj7 Fmaj7 Bø7 E−7 A−7 D−7 G7 C. Its last three chords are the ii-V-I.\n' +
+          'Your left hand plays the roots: down a fifth, up a fourth, down a fifth, so that it stays in one place on the keyboard. Your right hand plays three notes and only moves by steps: the 7th of each chord falls a step to the 3rd of the next one, like the guide tones of Unit 3, and the other notes stay where they are or move a step. Play it slowly, with the picture below, until your hand finds each chord without looking.',
+          { way: 'block' }),
+        prelude('baroque3', 'hands2', 'hands', 'prelude;section=march;key=9;mode=minor',
+          'The same march in A minor: A−7 D−7 G7 Cmaj7 Fmaj7 Bø7 E7 A−. It ends with the minor ii-V-i, and the G♯ only comes in the E7, when the march reaches the dominant. The voices move exactly as in C major: the 7th falls to the next 3rd.',
+          { way: 'block' }),
+        prelude('baroque3', 'hear', 'listen', 'prelude;section=march;texture=bach',
+          'Listen to the march in Bach\'s figure, the figuration of his C major prelude: in each half bar the bass, then the three upper notes twice in sixteenths. Follow the bass as it falls a fifth and climbs a fourth, and hear how the pattern makes eight plain chords sound like a piece.',
+          { way: 'hear', title: 'Hear the march in Bach\'s figure', done: 'you can hear each new chord come as the bass moves' }),
+        prelude('baroque3', 'march1', 'song', 'prelude;section=march;texture=bach',
+          'Now Bach\'s own figuration, on the march. In each half bar your left hand strikes the bass on the beat (on beats 1 and 3), your right hand waits an eighth note, then plays its three notes up twice in sixteenth notes. Start slowly: at 50 BPM the sixteenths are about three notes a second. Read the first bar, then follow the chord symbols: the shape of the hand only moves as it did in block chords.',
+          { way: 'read', bpm: 50 }),
+        prelude('baroque3', 'improvise', 'improvise', 'prelude;section=march;key=9;mode=minor',
+          'Make up a figuration on the march in A minor, and keep it for all eight bars: a march is a good place for a constant pattern, because the pattern repeats as the chords repeat their move. Let your hand keep its shape from one chord to the next; when a chord feels far, go back to the block chords for a moment, then break them again.',
+          { way: 'free', title: 'Your own figuration on the march, in A minor', done: 'every chord complete for the eight bars, at 60 BPM',
+            selfCheck: ['I kept one pattern for the eight bars', 'My right hand moved by steps from chord to chord', 'I heard the minor ii-V-i at the end'] }),
+        ear('baroque3', 'progression', 'vi-ii-V-I is the end of the march: A−7 D−7 G7 C in C, three steps round the circle of fifths. Today it comes with other progressions: listen for the bass falling in fifths, or climbing in fourths, towards the tonic.', { level: '3' }),
+      ] },
+      { week: 'baroque4', steps: [
+        prelude('baroque4', 'hands1', 'hands', 'prelude;section=cadence',
+          'The march brings you to a cadence, the ii-V-I that ends a part of the prelude. Bach stretches it, so that the arrival is felt: D−7, then C/G, the tonic over G in the bass, which here sounds like a dominant still held back, then G7sus with the C held over from C/G, then G7 as that C falls to B, and only then C. A note held over that then falls a step is a suspension, the "4-3" of the harmony books: listen to the rub, and to its release.\n' +
+          'Your left hand plays D, then G for three bars, then C. It is the ii-V-I you know, with two chords added in the middle to make you wait.',
+          { way: 'block' }),
+        prelude('baroque4', 'hands2', 'hands', 'prelude;section=ending',
+          'A prelude ends over a pedal, as it began: C, C7, F/C, G7/C, C, the bass on C all the way. Listen inside the chords for a line of four notes, B♭ in the C7, A in the F/C, B in the G7/C, and C at the end: it leans down, then climbs back to the tonic. Bach\'s preludes in C major and C minor both end like this. Hold the last chord and let it ring.',
+          { way: 'block' }),
+        prelude('baroque4', 'close1', 'song', 'prelude;section=close;texture=neighbour',
+          'The cadence and the ending in a new figuration: up and back with a neighbour note. Your right hand plays low, middle, top, then the note above the top, then top, middle, low, middle. The note above is not in the chord: it decorates the top note and comes straight back to it. That is a neighbour note, the first note outside the chord you have played in this unit. Let it be lighter than the chord notes around it.',
+          { way: 'read', bpm: 60 }),
+        prelude('baroque4', 'improvise', 'improvise', 'prelude;section=close;key=9;mode=minor',
+          'Make up a figuration on the cadence and the ending in A minor: Bø7, A−/E, E7sus, E7, A−, then over a held A: A−, A7, D−/A, E7/A, and A major at the end. A piece in minor that ends on a major chord: the raised 3rd at the end is called a Picardy third, and Bach ends nearly all his minor preludes with one. You may use a neighbour note in your pattern, but keep the chord notes on the beats.',
+          { way: 'free', title: 'Your own figuration on the cadence and the ending, in A minor', done: 'every chord complete to the last bar, at 60 BPM',
+            selfCheck: ['I heard the suspension fall a step', 'I kept one pattern to the end', 'I let the last chord, A major, ring'] }),
+        ear('baroque4', 'progression', 'The four cadences of this course\'s first weeks: ii-V-I, II-V-I, IV-V-I and I-IV-V. Every part of a prelude ends with a cadence, so knowing them by ear tells you where you are in a piece.', { level: '2' }),
+      ] },
+      { week: 'baroque5', steps: [
+        prelude('baroque5', 'hands1', 'hands', 'prelude;section=prelude',
+          'Put the parts together: the opener (4 bars), four links of the march (Fmaj7 Bø7 E−7 A−7), the stretched cadence and the ending, 17 bars in all. This is the plan of a short prelude, and Bach\'s son C. P. E. Bach taught the same one: begin over the tonic, travel, hold the dominant, end over the tonic. Play it in block chords until you can go from one part to the next without stopping: the joins are where your hand has to think.',
+          { way: 'block' }),
+        prelude('baroque5', 'prelude1', 'song', 'prelude;section=prelude;texture=bach',
+          'The whole prelude in Bach\'s figure, at the tempo of a calm performance. Your left hand strikes the bass on beats 1 and 3, your right hand plays its notes up twice in each half bar, and the last bar rolls the chord and holds it. Played like this, the 17 bars sound like a real prelude in the style of Bach.',
+          { way: 'read', bpm: 60 }),
+        prelude('baroque5', 'improvise', 'improvise', 'prelude;section=prelude;key=9;mode=minor',
+          'Improvise the whole prelude in A minor, in figurations of your own. Choose one pattern for each part and change it only where a part begins, at the march, at the cadence and at the ending, the way Bach changes his texture only at a new section. Plan your patterns before you start, then play the 17 bars without stopping.',
+          { way: 'free', title: 'Your own prelude in A minor', done: 'every chord complete for the 17 bars, at 60 BPM',
+            selfCheck: ['I changed pattern only where a part began', 'I played the 17 bars without stopping', 'I ended on A major, the Picardy third'] }),
+        prelude('baroque5', 'check', 'check', 'prelude;section=prelude;key=7',
+          'Record yourself playing the prelude in G major, in a figuration of your own: the same plan, a new key. Listen back as a listener would, not as the player: does the pattern stay steady, does each part arrive somewhere, does the end sound like an end?',
+          { way: 'free', record: true, title: 'Record your prelude in G major', done: 'every box ticked',
+            selfCheck: ['I recorded the 17 bars without stopping', 'Each part kept one pattern', 'The bass was always my lowest note', 'I listened back and noted one thing to work on'] }),
+        ear('baroque5', 'dictation', 'Write 6 notes. Listen for the steps and the leaps, as you listened for the voices of the prelude moving by step.', { guesses: 6 }),
+      ] },
+      { week: 'baroque6', steps: [
+        prelude('baroque6', 'hands1', 'hands', 'prelude;section=toKey',
+          'So far every prelude has stayed in its key. A real prelude travels: it visits other keys and comes home. The keys it visits are the neighbouring keys, the five whose scales differ from the home key\'s by one note at most. From C major they are G major (the dominant, one sharp), F major (the subdominant, one flat), A minor (the relative, no sharps or flats), and E minor and D minor, the relatives of G and F.\n' +
+          'To reach a new key you need nothing new: its own ii-V-I. From C to G, play the opener, then A−7 D7 G, the ii-V-I of G (the D7 brings the F♯, the note of G major that C major does not have), then the opener again in G: G, A−7/G, D7/F♯, G. Camus\'s advice: always think from the key you are going to. Play it in block chords, and say the name of the new key aloud when you reach it.',
+          { way: 'block' }),
+        prelude('baroque6', 'hands2', 'hands', 'prelude;section=toKey;key=9;mode=minor;target=relative',
+          'From A minor to its relative, C major: the opener in A minor, then D−7 G7 C, the ii-V-I of C, then the opener in C. The two keys share all their notes: the only change is that the G♯ of A minor becomes G again, in the G7. Listen to the light coming in as the music turns major.',
+          { way: 'block' }),
+        prelude('baroque6', 'toKey1', 'song', 'prelude;section=toKey;target=subdominant;texture=broken',
+          'From C to F, its subdominant, in broken chords up and back: the opener in C, then G−7 C7 F, the ii-V-I of F (the C7 brings the B♭, F major\'s new note), then the opener in F. The figuration stays the same all the way: only the chords move. Read it, then try it without looking, following the chord symbols.',
+          { way: 'read', bpm: 70 }),
+        prelude('baroque6', 'improvise', 'improvise', 'prelude;section=toKey;key=9;mode=minor;target=dominant',
+          'Make up a figuration on a journey from A minor to E minor, its dominant: the opener in A minor, then F♯ø7 B7 E−, the minor ii-V-i of E minor, then the opener in E minor. Keep one pattern from the first bar to the last, so that the listener hears the journey in the harmony and nothing else changes.',
+          { way: 'free', title: 'Your own figuration from A minor to E minor', done: 'every chord complete to the last bar, at 60 BPM',
+            selfCheck: ['I kept one pattern for the whole journey', 'I could name the new key when it came', 'I heard the D♯ of B7, the leading note of E minor'] }),
+        ear('baroque6', 'progression', 'ii-V-I and II-V-I: in II-V-I the ii is made a dominant 7th (D7 instead of D−7 in C), the secondary dominant of Unit 2. D7 is also the V7 of G: it is the chord that takes C major to its dominant key, the journey of this week\'s first step.', { level: '1.1' }),
+      ] },
+      { week: 'baroque7', steps: [
+        prelude('baroque7', 'hands1', 'hands', 'prelude;section=toKey;key=9;mode=minor;target=dominant;path=march',
+          'The ii-V-I is the quick way to a new key. The march is the scenic route: the chords fall in fifths, as in week 48, but from the first step they are the chords of the new key, and the march stops when it reaches the new V7. From A minor to E minor: the opener, then D7 Gmaj7 Cmaj7 F♯ø7 B7, and E− with its opener. The F♯ of E minor comes at once, in the D7: Camus\'s rule is to bring in the new key\'s note as soon as you can. The voices move by step as they did in the march.',
+          { way: 'block' }),
+        prelude('baroque7', 'hands2', 'hands', 'prelude;section=toKey;key=9;mode=minor;target=relativeSubdominant;path=march',
+          'From A minor to F major by the march: the opener, then D−7 G−7 C7, and F. The B♭, F major\'s new note, comes in G−7, as early as it can. This is the example Camus plays: some journeys are long, others are only three chords.',
+          { way: 'block' }),
+        prelude('baroque7', 'hear', 'listen', 'prelude;section=toKey;key=9;mode=minor;target=subdominant;path=march;texture=bach',
+          'Listen to the longest journey of all, from A minor to D minor by the march: from A, the march goes once round the circle, D−7 G−7 C7 Fmaj7 B♭maj7 Eø7 A7, before it lands on D−. Camus plays it to show that a path can be long; the shortcut would be A7 straight after the opener. Follow the bass falling in fifths.',
+          { way: 'hear', title: 'Hear the long way from A minor to D minor', done: 'you can tell when the march reaches A7, the V7 of D minor' }),
+        prelude('baroque7', 'toKey1', 'song', 'prelude;section=toKey;target=relative;path=march;texture=bach',
+          'From C major to A minor by the march, in Bach\'s figure: the opener in C, then Fmaj7 Bø7 E7 and A−, with its opener. The G♯ arrives with the E7, the V7 of A minor. As in week 48, the bass is struck on beats 1 and 3 and the right hand goes up twice in each half bar.',
+          { way: 'read', bpm: 50 }),
+        prelude('baroque7', 'improvise', 'improvise', 'prelude;section=toKey;path=march',
+          'Make up a figuration on the journey from C to G by the march, a long one: F♯ø7 B−7 E−7 A−7 D7, then G and its opener. When the path is long, a steady pattern is what holds it together: choose a simple one and do not change it.',
+          { way: 'free', title: 'Your own figuration from C to G by the march', done: 'every chord complete to the last bar, at 60 BPM',
+            selfCheck: ['I kept one pattern on the long march', 'I heard the F♯ come in the first chord of the march', 'I knew where I was when the D7 came'] }),
+        ear('baroque7', 'progression', 'vi-ii-V-I is the end of every march: three falls of a fifth before the tonic. Listen for the bass falling in fifths, or climbing in fourths, and count the steps to the tonic.', { level: '3' }),
+      ] },
+      { week: 'baroque8', steps: [
+        prelude('baroque8', 'hands1', 'hands', 'prelude;section=falling',
+          'Two more sequences, each a step of the bass repeated. The first is the falling bass: C, G/B, A−, E−/G, F, C/E, then D−7 G7 C. The bass walks down the scale, C B A G F E D, and the chords alternate between root position and the 3rd in the bass. Pachelbel built his Canon on it; Gjerdingen calls its first half the Romanesca, and it opens countless Baroque pieces. It ends, as always, with a ii-V-I.',
+          { way: 'block' }),
+        prelude('baroque8', 'hands2', 'hands', 'prelude;section=rising',
+          'The second climbs: C, C7/E, F, D7/F♯, G, G7, C. Each chord is preceded by its own dominant 7th, with its 3rd in the bass: the secondary dominants of Unit 2. The bass rises C, E, F, F♯, G, by half steps where it can. The 18th-century teacher Riepel called this sequence the Monte, the mountain, because it climbs.',
+          { way: 'block' }),
+        prelude('baroque8', 'falling1', 'song', 'prelude;section=falling;key=9;mode=minor;texture=neighbour',
+          'The falling bass in A minor, with the neighbour-note figuration: A−, E/G♯, F, C/E, D−, A−/C, Bø7, E7, A−. In minor the falling bass sounds like a lament. Keep the neighbour note light, as in week 49.',
+          { way: 'read', bpm: 60 }),
+        prelude('baroque8', 'improvise', 'improvise', 'prelude;section=rising',
+          'Make up a figuration on the rising sequence, the Monte. Listen to the tension growing as the bass climbs, and let your pattern climb with it: the same shape, a step higher each time.',
+          { way: 'free', title: 'Your own figuration on the rising sequence', done: 'every chord complete to the last bar, at 60 BPM',
+            selfCheck: ['I kept one pattern for the whole sequence', 'I heard each dominant 7th lead to the next chord', 'My left hand climbed by half steps'] }),
+        ear('baroque8', 'progression', 'I-V-vi-IV and its family: the first chords of the falling bass, as pop songs use them. Listen for the bass going down by step from the tonic.', { level: '6.3' }),
+      ] },
+      { week: 'baroque9', steps: [
+        prelude('baroque9', 'hands1', 'hands', 'prelude;section=route',
+          'Now a longer prelude, built the way Camus builds his: the opener at home, then a path to each neighbouring key and the opener there, and at the end the stretched cadence and the ending at home. From C major the journey goes to G, A minor, F and D minor, each reached by its ii-V-I, and comes home from D minor, whose chord is the ii of C: 37 bars. Play it in block chords, slowly, saying the name of each key as you reach it. You now have a map: you know where you are, where you go next, and how to get there.',
+          { way: 'block' }),
+        prelude('baroque9', 'route1', 'song', 'prelude;section=route;key=9;mode=minor;texture=broken',
+          'The journey Camus plays in his video, from A minor: to C major, E minor, D minor, F major, and home to A minor, in broken chords up and back. The pattern never changes; only the keys do. Read it, then play it again looking at the chord symbols only.',
+          { way: 'read', bpm: 60 }),
+        prelude('baroque9', 'improvise', 'improvise', 'prelude;section=route;path=march',
+          'Improvise the journey round the keys of C major by the march, in figurations of your own. Change your pattern each time a new key arrives with its opener, and keep it until the next one: each key then has a colour of its own.',
+          { way: 'free', title: 'Your own journey round the neighbouring keys of C', done: 'every chord complete to the last bar, at 60 BPM',
+            selfCheck: ['I changed pattern at each new key and kept it until the next', 'I could name each key as it came', 'I played to the end without stopping'] }),
+        prelude('baroque9', 'check', 'check', 'prelude;section=route;key=2;mode=minor',
+          'Record your own journey round the neighbouring keys of D minor: F major, A minor, G minor, B♭ major, and home. Listen back: does each new key arrive clearly, with its opener? Does the end sound like coming home?',
+          { way: 'free', record: true, title: 'Record a journey from D minor', done: 'every box ticked',
+            selfCheck: ['I recorded the whole journey without stopping', 'Each key arrived clearly with its opener', 'The ending sounded like coming home', 'I listened back and noted one thing to work on'] }),
+        ear('baroque9', 'progression', 'A review of the progressions so far: the cadences, the turnarounds and the pop progressions. Answer quickly, then check.', { level: '7' }),
+      ] },
+      { week: 'baroque10', steps: [
+        prelude('baroque10', 'hands1', 'hands', 'prelude;section=iiVI;key=2;mode=minor;texture=swap',
+          'Instead of breaking the chords in a fixed pattern, your right hand now plays two voices that move: this is how Camus leads from figurations to counterpoint. On each chord of D−, Eø7, A7, D− take two of its notes a 3rd apart and play them together on beat 1; on beat 3 play the same two notes as a 6th, the upper one moved below the lower one. A 3rd turned upside down is a 6th, and both are the sweetest intervals two voices can make.\n' +
+          'The staff writes your upper voice; the picture below shows both. The app judges the upper voice, and your other notes are welcome as long as they belong to the chord.',
+          { way: 'read', title: 'Two voices in D minor: a 3rd, then a 6th', times: 4, done: '90% of the upper voice right, 4 times through, at 60 BPM' }),
+        prelude('baroque10', 'hands2', 'hands', 'prelude;section=iiVI;texture=swap',
+          'The same in C major, over C, D−7, G7, C: a 3rd on beat 1, the same notes as a 6th on beat 3. Listen to the upper voice: it moves by steps and small leaps, already a melody, while the lower voice answers it.',
+          { way: 'read', title: 'Two voices in C major: a 3rd, then a 6th', times: 4, done: '90% of the upper voice right, 4 times through, at 60 BPM' }),
+        prelude('baroque10', 'passing1', 'song', 'prelude;section=iiVI;key=2;mode=minor;texture=passing',
+          'Now fill the gap: between the two notes of the upper voice, a 3rd apart, play the note of the scale in between, a passing note. The upper voice goes down the scale (on D−: F, E, D), while the lower voice holds. The passing note is not in the chord: it passes, on a weak beat, from one chord note to another.',
+          { way: 'read', title: 'Two voices in D minor with passing notes', times: 4, done: '90% of the upper voice right, 4 times through, at 60 BPM' }),
+        prelude('baroque10', 'four1', 'song', 'prelude;section=march;key=2;mode=minor;texture=four',
+          'Four notes to each chord, on the march in D minor: the 3rd\'s upper note, the passing note, the lower note, and a fourth note a step from the next chord\'s first note, aiming at it. Think the way Wiedeburg taught in Bach\'s time: not "what do I play now?" but "which note do I go to next?"; the fourth note always leads somewhere.',
+          { way: 'read', title: 'Two voices on the march, four notes to each chord', done: '90% of the upper voice right at 60 BPM' }),
+        prelude('baroque10', 'improvise', 'improvise', 'prelude;section=iiVI;key=2;mode=minor',
+          'Improvise two voices of your own over D−, Eø7, A7, D− while your left hand plays the bass. Start with a 3rd on each chord, turn it into a 6th, add passing notes between, and aim at the next chord\'s note. Free Improvisation writes every key on the sheet and colours it: the chord\'s notes on the beats, passing notes between them.',
+          { way: 'voices', title: 'Your own two voices in D minor', times: 4, done: 'four times through without stopping',
+            selfCheck: ['My two voices played 3rds and 6ths on the beats', 'I put passing notes between the chord notes', 'Each phrase aimed at the next chord'] }),
+        ear('baroque10', 'dictation', 'Write 6 notes. Listen for the steps and the 3rds: a melody of two voices is made of them.', { guesses: 6 }),
+      ] },
+      { week: 'baroque11', steps: [
+        prelude('baroque11', 'hands1', 'hands', 'prelude;section=pivot;key=2;mode=minor;texture=swap',
+          'Two voices that travel, the plan of Camus\'s second video. In D minor: D−, Eø7, A7, D−; then the D− is heard as the iv of A minor, and Bø7 E7 A− take you there (the chord the two keys share is the pivot); then the march brings you home: D−7 G−7 C7 Fmaj7 B♭maj7 Eø7 A7 D−. A 3rd and a 6th on every chord, as last week.',
+          { way: 'read', title: 'Two voices to A minor and back, a 3rd then a 6th', done: '90% of the upper voice right at 60 BPM' }),
+        prelude('baroque11', 'pivot1', 'song', 'prelude;section=pivot;key=2;mode=minor;texture=four',
+          'The same journey with four notes to each chord, the last one aiming at the next chord. It is a long line, 15 bars: think of it as a melody, with its rise and fall, rather than as chords.',
+          { way: 'read', title: 'Two voices to A minor and back, four notes to each chord', done: '90% of the upper voice right at 60 BPM' }),
+        prelude('baroque11', 'improvise', 'improvise', 'prelude;section=pivot;key=2;mode=minor',
+          'Improvise two voices over the same journey, to A minor and back by the march. Start simply, a 3rd and a 6th on each chord; when that flows, add passing notes, then lines that aim at the next chord.',
+          { way: 'voices', title: 'Your own two voices to A minor and back', done: 'the journey twice without stopping',
+            selfCheck: ['I heard the D− become the iv of A minor', 'My two voices kept to 3rds and 6ths on the beats', 'I aimed my lines at the next chord'] }),
+        prelude('baroque11', 'improvise2', 'improvise', 'prelude;section=route',
+          'Your own prelude, the two ways together: improvise the journey round the neighbouring keys of C, in two voices this time. Play the openers as block chords or a figuration, and the paths between the keys in two voices, as Bach mixes textures from one section to the next.',
+          { way: 'voices', title: 'Your own prelude in two voices round the keys of C', done: 'the whole journey without stopping',
+            selfCheck: ['I played the openers in chords and the paths in two voices', 'I knew which key I was in at every moment', 'I came home with the stretched cadence and the ending'] }),
+        prelude('baroque11', 'check', 'check', 'prelude;section=pivot',
+          'Record a prelude of your own in C major in two voices: to G, the dominant key, and back by the march. Then listen as a listener would: does each voice sing? Do they move against each other rather than together?',
+          { way: 'voices', title: 'Record a two-voice prelude in C', done: 'every box ticked',
+            selfCheck: ['I recorded it without stopping', 'My voices moved by steps and small leaps', 'The 3rds and 6ths sounded on the beats', 'I listened back and noted one thing to work on'] }),
+        ear('baroque11', 'progression', 'A last review of every progression of the screen, major and minor: the end of Unit 10.', { level: '15' }),
       ] },
     ],
   },

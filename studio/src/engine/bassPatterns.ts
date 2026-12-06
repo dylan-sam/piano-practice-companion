@@ -11,6 +11,7 @@ export const BASS_PATTERNS = [
   { id: 'latin_bassline', name: 'Latin Bassline' },
   { id: 'ballad_bassline', name: 'Ballad Bassline' },
   { id: 'root_fifth_bassline', name: 'Root-Fifth Bassline' },
+  { id: 'baroque_bassline', name: 'Baroque Bassline' },
 ] as const
 
 export type BassPatternId = (typeof BASS_PATTERNS)[number]['id']
@@ -23,6 +24,7 @@ export function defaultBassPatternForStyle(styleId: string): BassPatternId {
     case 'latin': return 'latin_bassline'
     case 'ballad': return 'ballad_bassline'
     case 'straight pop/rock': return 'root_fifth_bassline'
+    case 'baroque': return 'baroque_bassline'
     default: return 'walking_bass'
   }
 }
@@ -42,7 +44,7 @@ export function generateBassPattern(
   }
 
   const sourceStyle = patternId === 'latin_bassline' ? 'bossa-nova'
-    : patternId === 'ballad_bassline' ? 'ballad' : 'straight pop/rock'
+    : patternId === 'ballad_bassline' ? 'ballad' : patternId === 'baroque_bassline' ? 'baroque' : 'straight pop/rock'
   const part = getStyle(sourceStyle).bass
   return { events: generateBass(timeline.slots, part, style.swing), program: part.program }
 }

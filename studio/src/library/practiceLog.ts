@@ -124,6 +124,9 @@ export function markActivity(now = Date.now()): void {
   lastActivity = now
 }
 
+/** When the person last practised (markActivity), in ms since 1970; 0 before. */
+export const lastActivityAt = (): number => lastActivity
+
 /**
  * Count practice time while a practice screen (`path`) is open, in view and in use. Clicks and
  * keys are noticed here; MIDI notes and the band playing call markActivity themselves.

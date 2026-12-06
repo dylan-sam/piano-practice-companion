@@ -3,7 +3,7 @@
 An app for practising harmony at the piano with real songs: play along with a band on
 **38,307 chord charts**, train your ear to name chord progressions, sight-read
 chords and melodies and improvise on a MIDI keyboard, play retro arcade games
-that train the same skills, and follow a 46-week jazz piano program. It runs in a desktop browser and as an Android or iOS app.
+that train the same skills, and follow a 57-week jazz piano program that ends with preludes improvised in the style of Bach. It runs in a desktop browser and as an Android or iOS app.
 
 The charts come from [ChoCo](https://github.com/smashub/choco), a large open
 chord corpus, checked and corrected for this project (see [the data](#the-data)).
@@ -31,8 +31,10 @@ The player is a modified version of [OpenStand](https://github.com/canbmaj7/open
 The home screen offers **today's lesson**, the practice areas and **your
 statistics** (days in a row, time by area, accuracy, what to work on: the chords
 missed in Chord Sightreading, the progressions confused, what you miss in the games). Everything
-is kept on the device; **Delete all my data** erases it, and **Restore all
-default songs** brings back the app's songs and example exercises you deleted.
+is kept on the device; **Back up my data** saves all of it to one file (to keep a
+copy or move to another device) and **Restore a backup** puts it back, **Delete all
+my data** erases it, and **Restore all default songs** brings back the app's songs
+and example exercises you deleted. While you practise, the screen stays on.
 Dark mode, light mode or your own colours are under **Appearance**.
 
 | Area | Screens |
@@ -41,7 +43,7 @@ Dark mode, light mode or your own colours are under **Appearance**.
 | **Ear Training** | [Name the progression](#name-the-progression), [Melodic Dictation](#melodic-dictation) |
 | **Sightreading** (MIDI keyboard) | [Chord Sightreading](#chord-sightreading), [Lead Sheet Sightreading](#lead-sheet-and-exercises-sightreading), [Exercises Sightreading](#lead-sheet-and-exercises-sightreading), [Lick Sightreading](#lick-sightreading) |
 | **Improvisation** (MIDI keyboard) | [Free Improvisation](#free-improvisation) |
-| **Lessons** | [a 46-week jazz piano program](#lessons) |
+| **Lessons** | [a 57-week jazz piano program](#lessons) |
 | **Games** (MIDI keyboard) | [Survival](#survival), [Runner](#runner), [Falling notes](#falling-notes), [Interval & Chord Invaders](#interval--chord-invaders), with [coins, missions, a streak, achievements and a studio room](#coins-missions-and-your-studio) |
 
 <img src="docs/images/home.png" alt="The home screen" width="640">
@@ -56,8 +58,8 @@ so you can play along.
 
 - **Find a song** by title, or by the progressions it contains (a ii-V-I, a
   I-V-vi-IV...).
-- **Arrange it**: seven styles (Swing, Jazz Waltz, Bossa Nova, Latin, Ballad,
-  Blues, Pop/Rock), 29 piano patterns, any key, tempo and number of choruses,
+- **Arrange it**: eight styles (Swing, Jazz Waltz, Bossa Nova, Latin, Ballad,
+  Blues, Pop/Rock, Baroque), 29 piano patterns, any key, tempo and number of choruses,
   or your own groove made in the **Pattern Creator**. A new style, pattern or
   number of choruses goes on from where the band is; a new key starts the
   song again. A style chosen before the song starts brings its own tempo;
@@ -127,7 +129,7 @@ left hand going from the bass alone to the song's piano pattern.
 
 Exercises Sightreading plays exercises and licks of a few bars. **Build
 exercise** makes your own (arpeggios, scales, guide-tone lines through a
-progression, approach notes, intervals, rhythm) in any key, saved as presets;
+progression, approach notes, intervals, rhythm, Baroque preludes) in any key, saved as presets;
 it also lists **175 licks**, mined from the shipped standards or written for
 the project ([docs/LICKS.md](docs/LICKS.md)).
 
@@ -151,9 +153,11 @@ outside.
 
 ![The Lessons tab](docs/images/lessons.png)
 
-A 46-week jazz piano program of 20 to 30 minutes a day, in nine units (the first
+A 57-week jazz piano program of 20 to 30 minutes a day, in ten units (the first
 song, the blues, the ii-V-I, the minor ii-V-i, song form, altered dominants, the
-minor blues, ballad and bossa, modal playing) and a review. Each week has hands
+minor blues, ballad and bossa, modal playing, and Baroque improvisation: preludes
+in the style of Bach built on the ii-V-I, journeys through the neighbouring keys
+and two voices in 3rds and 6ths) and a review. Each week has hands
 together, a song learnt in stages, improvising and ear training. Each step has a
 page that explains what to do and the theory behind it, with staves and
 progressions you can hear, then opens its screen already set up and ticks
@@ -604,12 +608,22 @@ authors. Google Play has no such restriction. This is not legal advice.
   Exploring Jazz Improvisation - Book 1* (Maricopa Open Digital Press, 2023,
   CC BY 4.0). The lesson songs' left-hand patterns follow J. Siskind, *Playing
   Solo Jazz Piano* (2022), M. Levine, *The Jazz Piano Book* (Sher Music, 1989)
-  and E. R. Winn, *How to Play Ragtime* (1913), in our own notes.
+  and E. R. Winn, *How to Play Ragtime* (1913), in our own notes. Unit 10's
+  Baroque preludes follow J. Mortensen, *The Pianist's Guide to Historic
+  Improvisation* (Oxford University Press, 2020), A. Gross, "The Improvisation
+  of Figuration Preludes" (*Journal of Music Theory Pedagogy* 27, 2013) and
+  K. Camus, *Improvise ton premier prélude, comme Bach*, M. Callahan,
+  "Improvising Motives" (*Integral* 24, 2010) and R. Gjerdingen, *Music in the
+  Galant Style* (2007), ideas only.
 - **Ideas** (no code taken): the Check menu of the reading screens (melody,
   chords or both hands) follows the hand choice of
   [PianoBooster](https://github.com/pianobooster/PianoBooster) (GPL); the note
   colours of Free Improvisation follow the note coloration of
   [Impro-Visor](https://github.com/Impro-Visor/Impro-Visor) (GPL-2.0-or-later).
+- **Practice tools**: the screen wake lock, the backup file, the mistakes per bar and
+  adaptive tempo follow [PianoTeacher](https://github.com/raxp122/PianoTeacher) by
+  raxp122 (MIT); the wake lock, the backup format and the tempo rule are adapted
+  from its code (credited in `wakeLock.ts`, `backup.ts` and `useAdaptiveTempo.ts`).
 - **Fonts**: Petaluma (Steinberg), IBM Plex (IBM).
 
 This project was built with the help of GPT-6 Sol and Opus 5.5.

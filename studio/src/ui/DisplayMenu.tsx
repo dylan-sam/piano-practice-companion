@@ -44,8 +44,9 @@ function GameOptions({ falling, runner }: { falling?: FallingChoice; runner?: bo
  * bar and the sheet auto-scroller. `roman` is false where numerals would give an answer away (Name the
  * progression); `autoScroll` is shown where a whole sheet is read (player and sightreader).
  */
-export function DisplayOptions({ roman = true, autoScroll = false, falling, runner }: {
+export function DisplayOptions({ roman = true, autoScroll = false, falling, runner, mistakes = false }: {
   roman?: boolean; autoScroll?: boolean; falling?: FallingChoice; runner?: boolean
+  mistakes?: boolean // the mistakes per bar strip is offered (Chord and Lead Sheet Sightreading)
 }) {
   const display = useDisplay()
   return (
@@ -82,6 +83,12 @@ export function DisplayOptions({ roman = true, autoScroll = false, falling, runn
           <span className="share-desc">While playing, scroll a long sheet so the highlighted bar stays near the middle of the screen.</span>
         </button>
       )}
+      {mistakes && (
+        <button className="share-option" aria-pressed={display.mistakeStrip} onClick={() => setDisplay({ mistakeStrip: !display.mistakeStrip })}>
+          <span className="share-name">Mistakes per bar {display.mistakeStrip ? 'On' : 'Off'}</span>
+          <span className="share-desc">A strip over the sheet shows the bars you miss most, with a button to loop them.</span>
+        </button>
+      )}
       {(falling || runner) && <GameOptions falling={falling} runner={runner} />}
     </>
   )
@@ -91,17 +98,17 @@ export function DisplayOptions({ roman = true, autoScroll = false, falling, runn
  * The Display button of a sheet-reading screen's top bar (player, sightreader), with the display
  * options; `autoScroll` is false where no sheet is read (the sightreader's infinite line);
  * `falling` adds the falling notes and hit effects (the melody sightreaders), `runner` the Runner
- * and hit effects (Chord Sightreading).
+ * and hit effects (Chord Sightreading), `mistakes` the mistakes per bar strip.
  */
-export function DisplayMenu({ roman = true, autoScroll = true, falling, runner }: {
-  roman?: boolean; autoScroll?: boolean; falling?: FallingChoice; runner?: boolean
+export function DisplayMenu({ roman = true, autoScroll = true, falling, runner, mistakes = false }: {
+  roman?: boolean; autoScroll?: boolean; falling?: FallingChoice; runner?: boolean; mistakes?: boolean
 }) {
   const changed = useDisplayChanged(roman, autoScroll)
   return (
     <Popover id="chart-display" className="share" label="Display" title="Choose how chord charts are drawn" active={changed}>
       {() => (
         <div className="share-panel">
-          <DisplayOptions roman={roman} autoScroll={autoScroll} falling={falling} runner={runner} />
+          <DisplayOptions roman={roman} autoScroll={autoScroll} falling={falling} runner={runner} mistakes={mistakes} />
         </div>
       )}
     </Popover>

@@ -9,7 +9,8 @@ import {
   APPROACH_CHORD_NAMES, APPROACHES, CHORDS, DIRECTIONS, exerciseTitle, FAMILIES, FAMILY_DEFAULTS, FIGURES, fit, INTERVALS, LINES,
   MOVES, NOTE_SETS, ORDERS, PROGRESSIONS, RHYTHMS, rootsOf, SCALE_PATTERNS, specText, type ExercisePreset, type ExerciseSpec, type Family,
 } from './exerciseBuilder'
-import { SCALES } from './exerciseMusic'
+import { capital, SCALES } from './exerciseMusic'
+import { chordName, MODES, PATHS, sectionChords, SECTIONS, TARGETS, TEXTURES, type Mode, type Path, type Section, type Target, type Texture } from './baroque'
 import { addPreset, deletePreset, isExample, updatePreset } from './exercisePresets'
 
 const KEY_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']
@@ -89,6 +90,19 @@ function FamilySettings({ spec, set, disabled }: { spec: ExerciseSpec; set: (cha
     </>,
     rhythm: <Choice label="Rhythm figure" value={spec.figure} disabled={disabled} onChange={(value) => set({ figure: value })}
       options={Object.entries(FIGURES).map(([id, item]) => [id, `${item.label.charAt(0).toUpperCase()}${item.label.slice(1)}`])} />,
+    prelude: <>
+      <Choice label="Section" value={spec.section} disabled={disabled} onChange={(value) => set({ section: value })}
+        options={Object.entries(SECTIONS).map(([id, item]) => [id as Section, capital(item.label)])} />
+      <Choice label="Mode" value={spec.mode} disabled={disabled} onChange={(value) => set({ mode: value })}
+        options={Object.entries(MODES).map(([id, text]) => [id as Mode, text])} />
+      <Choice label="Right hand" value={spec.texture} disabled={disabled} onChange={(value) => set({ texture: value })}
+        options={Object.entries(TEXTURES).map(([id, item]) => [id as Texture, capital(item.label)])} />
+      {spec.section === 'toKey' && <Choice label="To" value={spec.target} disabled={disabled} onChange={(value) => set({ target: value })}
+        options={Object.entries(TARGETS).map(([id, text]) => [id as Target, capital(text)])} />}
+      {(spec.section === 'toKey' || spec.section === 'route') && <Choice label="Path" value={spec.path} disabled={disabled} onChange={(value) => set({ path: value })}
+        options={Object.entries(PATHS).map(([id, text]) => [id as Path, capital(text)])} />}
+      <p className="builder-through">Chords in C{spec.mode === 'minor' ? ' minor' : ''}: {sectionChords(spec.section, spec.mode, { target: spec.target, path: spec.path }).map(chordName).join(' ')}</p>
+    </>,
   }
   return fields[spec.family]
 }

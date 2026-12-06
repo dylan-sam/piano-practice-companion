@@ -14,10 +14,11 @@ export interface DisplaySettings {
   autoScroll: boolean // a playing sheet scrolls to keep the highlighted bar mid-screen (player and sightreader)
   sheetScale: number // the size of the sheet in percent (A- / A+), one of SHEET_SCALES
   fallingNotes: boolean // the melody sightreaders show falling notes instead of the sheet, where every note is known
+  mistakeStrip: boolean // Chord and Lead Sheet Sightreading show the mistakes per bar over the sheet
   runner: boolean // Chord Sightreading shows the Runner instead of the chart
 }
 
-export const DEFAULT_DISPLAY: DisplaySettings = { roman: false, minor: '-', repeatSign: false, autoScroll: true, sheetScale: 100, fallingNotes: false, runner: false }
+export const DEFAULT_DISPLAY: DisplaySettings = { roman: false, minor: '-', repeatSign: false, autoScroll: true, sheetScale: 100, fallingNotes: false, runner: false, mistakeStrip: true }
 
 // The sheet sizes A- and A+ step through, in percent (idea from OpenStand #80)
 export const SHEET_SCALES = [70, 80, 90, 100, 115, 130, 150, 175]
@@ -43,6 +44,7 @@ function isDisplay(value: unknown): value is Partial<DisplaySettings> {
     && (v.sheetScale === undefined || typeof v.sheetScale === 'number')
     && (v.fallingNotes === undefined || typeof v.fallingNotes === 'boolean')
     && (v.runner === undefined || typeof v.runner === 'boolean')
+    && (v.mistakeStrip === undefined || typeof v.mistakeStrip === 'boolean')
 }
 
 // The game readers (falling notes, Runner) chosen in a sightreader's Display menu, each kept on its

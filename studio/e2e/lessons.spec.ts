@@ -1,14 +1,15 @@
 // The Lessons tab: a step's Start button opens its page (what to do, why, the theory), whose
 // "Understood, start" opens its screen set up for the step; back leads to the page again.
 // Progress is kept on this device. Free Improvisation writes out the keys played (a fake MIDI keyboard).
+// A Baroque prelude step (Unit 10) shows its voices on a grand staff and judges its chords.
 
 import { expect, test } from '@playwright/test'
-import { collectErrors, fakeMidiKeyboard, tapMidiKey } from './helpers'
+import { collectErrors, fakeMidiKeyboard, midiKeys, overflows, tapMidiKey } from './helpers'
 
 test('a lesson step opens Lead Sheet Sightreading with its song and left-hand stage', async ({ page }) => {
   const errors = collectErrors(page)
   await page.goto('/lessons')
-  await expect(page.getByRole('heading', { name: 'Jazz piano in 46 weeks' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Jazz piano in 57 weeks' })).toBeVisible()
   // Units start closed; a unit shows one week at a time
   await expect(page.locator('details.lesson-unit[open]')).toHaveCount(0)
   await page.getByText('Unit 1. Time, chords and the first song').click()
@@ -169,4 +170,143 @@ test('a lick step opens Lick Sightreading on its own lick, whatever lick was cho
   await expect(page.getByRole('heading', { level: 1, name: /Scale lines licks: The Lick/ })).toBeVisible()
   await page.getByRole('button', { name: 'Understood, start' }).click()
   await expect(lick.locator('option:checked')).toHaveText(/ The Lick$/, { timeout: 60_000 })
+})
+
+// Back up my data saves everything to a file; Restore a backup says what the file holds and, once
+// confirmed, puts it all back (here after Delete all my data): a playlist, lesson progress, coins
+test('a backup brings everything back after Delete all my data', async ({ page }) => {
+  await page.goto('/play-along/lead-sheets')
+  await page.locator('.library-list .tune').first().click()
+  await page.getByRole('button', { name: 'Playlists', exact: true }).click()
+  await page.getByRole('textbox', { name: 'New playlist name' }).fill('Kept in the backup')
+  await page.getByRole('button', { name: 'Create' }).click()
+  await page.goto('/lessons')
+  await page.getByText('Unit 1. Time, chords and the first song').click()
+  await page.locator('#w1-hands1').getByRole('button', { name: 'Mark done' }).click()
+
+  await page.goto('/')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Back up my data' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^piano-practice-companion-backup-\d{4}-\d{2}-\d{2}\.json$/)
+  const path = (await file.path())!
+
+  await page.getByRole('button', { name: 'Delete all my data' }).click()
+  await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Yes, delete everything' }).click()])
+  await expect(page.getByRole('button', { name: 'Restore a backup' })).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('eartraining:lessons:progress'))).toBeNull()
+
+  // A file that is not a backup changes nothing
+  await page.getByLabel('Backup file').setInputFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') })
+  await expect(page.getByRole('status').filter({ hasText: 'not a Piano Practice Companion backup' })).toBeVisible()
+
+  await page.getByLabel('Backup file').setInputFiles(path)
+  await expect(page.getByRole('alertdialog')).toContainText('1 playlist')
+  await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Yes, restore it' }).click()])
+  await expect(page.getByRole('button', { name: 'Restore a backup' })).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('eartraining:lessons:progress'))).toContain('w1-hands1')
+  await page.goto('/play-along/lead-sheets')
+  await expect(page.getByRole('combobox', { name: 'Playlist' }).locator('option', { hasText: 'Kept in the backup' })).toHaveCount(1)
+})
+
+test('a Baroque prelude step: its voices on a grand staff, then the opener judged chord by chord', async ({ page }) => {
+  test.setTimeout(180_000)
+  const errors = collectErrors(page)
+  await fakeMidiKeyboard(page)
+  await page.addInitScript(() => localStorage.setItem('eartraining:wait-mode', 'true'))
+  await page.goto('/lessons/step?id=baroque1-hands1')
+  await expect(page.getByRole('heading', { level: 1, name: 'Opener in C major: block chords' })).toBeVisible()
+  await expect(page.getByText('Unit 10 · Week 46')).toBeVisible()
+  // The theory: the opener on a grand staff, its chords with their numerals, the book it comes from
+  await expect(page.getByRole('heading', { name: "Bach's opener: a ii-V-I over the tonic" })).toBeVisible()
+  await expect(page.locator('.theory-staff svg').first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/Pianist's Guide to Historic Improvisation/).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Understood, start' }).click()
+  await expect(page).toHaveURL(/\/sightreading\/exercises\?exercise=prelude/)
+  await expect(page.locator('.readout')).toContainText('Opener in C major: block chords', { timeout: 60_000 })
+  await page.getByRole('button', { name: /Scoring/ }).click()
+  await expect(page.getByLabel('Check')).toHaveValue('chords')
+  await expect(page.getByRole('combobox', { name: /^Left hand/ })).toHaveValue('chord')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /Connect/ }).first().click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  const score = page.getByRole('status', { name: 'Score' })
+  await expect(score).toContainText('Waiting for you', { timeout: 60_000 })
+  /** Play a chord in a bar, once the band waits for it: the bass and the right hand's three notes together, held a moment. */
+  const chord = async (bar: number, notes: number[]) => {
+    await expect(page.locator('.readout')).toContainText(`Bar\u00a0${bar}\u00a0of`, { timeout: 30_000 })
+    await expect(score).toContainText('Waiting for you', { timeout: 30_000 })
+    await midiKeys(page, true, notes)
+    await page.waitForTimeout(150)
+    await midiKeys(page, false, notes)
+  }
+  await chord(1, [48, 67, 72, 76]) // C: C3 under G4 C5 E5
+  await expect(score).toContainText('1 chords played')
+  await chord(2, [48, 69, 74, 77]) // D−7/C: C3 under A4 D5 F5
+  await expect(score).toContainText('2 chords played')
+  // G7/B wants B in the bass: with C under it the chord is not made, and the band waits
+  await chord(3, [48, 67, 74, 77])
+  await page.waitForTimeout(500)
+  await expect(score).toContainText('2 chords played')
+  await chord(3, [47, 67, 74, 77])
+  await expect(score).toContainText('3 chords played')
+  expect(errors).toEqual([])
+})
+
+test('the Baroque steps fit a phone held upright', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/lessons/step?id=baroque5-prelude1')
+  await expect(page.getByRole('heading', { name: 'The plan of a prelude' })).toBeVisible()
+  await expect(page.locator('.theory-staff svg').first()).toBeVisible({ timeout: 30_000 })
+  expect(await overflows(page)).toBe(false)
+  await page.getByRole('button', { name: 'Understood, start' }).click()
+  await expect(page.locator('.readout')).toContainText("Whole prelude in C major: Bach's figure", { timeout: 60_000 })
+  expect(await overflows(page)).toBe(false)
+})
+
+test('a journey to a neighbouring key: its path on the step page, its chords on the screen', async ({ page }) => {
+  await page.goto('/lessons/step?id=baroque7-hands1')
+  await expect(page.getByRole('heading', { level: 1, name: 'From A minor to E minor by the march in fifths: block chords' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'To a neighbouring key, by the march in fifths' })).toBeVisible()
+  await expect(page.locator('.theory-staff svg').first()).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Understood, start' }).click()
+  await expect(page.locator('.readout')).toContainText('From A minor to E minor', { timeout: 60_000 })
+  // The march in the chords of E minor, spelled in it
+  await expect(page.locator('.lead-score')).toContainText('F♯ø7', { timeout: 30_000 })
+})
+
+test('two voices: the upper voice read and judged, then two voices of your own in Free Improvisation', async ({ page }) => {
+  test.setTimeout(180_000)
+  const errors = collectErrors(page)
+  await fakeMidiKeyboard(page)
+  await page.addInitScript(() => localStorage.setItem('eartraining:wait-mode', 'true'))
+  await page.goto('/lessons/step?id=baroque10-hands1')
+  await expect(page.getByRole('heading', { name: 'Two voices: a 3rd turned into a 6th' })).toBeVisible()
+  await expect(page.locator('.theory-staff svg').first()).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Understood, start' }).click()
+  await expect(page.locator('.readout')).toContainText('ii-V-I in D minor', { timeout: 60_000 })
+  await page.getByRole('button', { name: /Scoring/ }).click()
+  await expect(page.getByLabel('Check')).toHaveValue('both')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /Connect/ }).first().click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  const score = page.getByRole('status', { name: 'Score' })
+  await expect(score).toContainText('Waiting for you', { timeout: 60_000 })
+  // D− in D minor: D3 in the bass, the 3rd D5 F5 (F5 the upper voice written)
+  await midiKeys(page, true, [50, 74, 77])
+  await page.waitForTimeout(150)
+  await midiKeys(page, false, [50, 74, 77])
+  await expect(score).toContainText('1 right')
+
+  await page.goto('/lessons/step?id=baroque10-improvise')
+  await expect(page.getByRole('heading', { name: 'Improvising two voices' })).toBeVisible()
+  await page.getByRole('button', { name: 'Understood, start' }).click()
+  await expect(page).toHaveURL(/\/improvisation\/free\?exercise=prelude/)
+  await expect(page.locator('.readout')).toContainText('ii-V-I in D minor', { timeout: 60_000 })
+  await page.getByRole('button', { name: /Connect/ }).first().click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect.poll(() => page.locator('.readout').innerText(), { timeout: 60_000 }).toMatch(/Bar/)
+  for (const note of [77, 76, 74]) await tapMidiKey(page, note, 250)
+  await expect.poll(() => page.locator('[class*="tone-note-"], .abcjs-note').count()).toBeGreaterThan(0)
+  expect(errors).toEqual([])
 })

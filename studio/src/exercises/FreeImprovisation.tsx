@@ -1,7 +1,8 @@
 // Free Improvisation: the band plays a chord chart (a song, a random song or an endless line of
 // progressions) while you improvise on a MIDI keyboard. Each key is written out on the chart as
 // you play, coloured by how it sits on the chord (improvisation.ts, toneColors.ts); the page is
-// wiped at each new chorus.
+// wiped at each new chorus. A lesson step can open it on the chords of an exercise it builds (a
+// Baroque prelude of Unit 10), its melody left out.
 
 import { barReadout } from './readingText'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -20,6 +21,8 @@ import { useLessonLink } from '../lessons/lessonLink'
 import { useLessonSong } from '../lessons/useLessonSong'
 import { CHORD_SOURCES } from '../library/importTunes'
 import { hasMelody, withoutMelody, type Chart as ChartData } from '../music/chart'
+import type { Tune } from '../music/songs'
+import { buildExercise, categoryList, exerciseCategory, exerciseTitle, readSpec } from './builder/exerciseBuilder'
 import { barKeyCentres } from '../music/roman'
 import { BPM_RANGE, NO_PRACTICE, applyPracticeChange, type PracticeSettings } from '../music/practice'
 import { substituteChart } from '../music/substitutions'
@@ -205,8 +208,12 @@ export function FreeImprovisation() {
     // Saved chord charts and the shipped lead sheets (their chords), once per visit (the catalog
     // is searched in the song list)
     let active = true
+    // A lesson step can give the exercise to improvise over (the exercise builder's settings): its chords alone
+    const spec = lesson?.exercise ? readSpec(lesson.exercise) : null
+    const exercise: Tune[] = spec ? [{ id: 'lesson-exercise', source: 'example', playlist: categoryList(exerciseCategory(spec)), addedAt: 0,
+      chart: { ...withoutMelody(buildExercise(spec)), title: lesson?.song ?? exerciseTitle(spec) } }] : []
     void Promise.all([loadTunes(), loadBundledLeadSheets()])
-      .then(([saved, bundled]) => { if (active) source.setTunes([...saved.filter((t) => !hasMelody(t.chart)), ...bundled]) })
+      .then(([saved, bundled]) => { if (active) source.setTunes([...exercise, ...saved.filter((t) => !hasMelody(t.chart)), ...bundled]) })
       .catch((cause) => { if (active) setError(String(cause)) })
     return () => { active = false }
     // Loaded once; setTunes is a state setter

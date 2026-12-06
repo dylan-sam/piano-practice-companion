@@ -6,6 +6,7 @@ import { lazy, Suspense } from 'react'
 import { FROM_GAMES, READER_QUERY, ROUTES } from './router'
 import { AppLink, StandIcon } from './ui/AppLink'
 import { Appearance } from './ui/Appearance'
+import { BackupData } from './ui/BackupData'
 import { DeleteAllData } from './ui/DeleteAllData'
 import { RecoverAppSongs } from './ui/RecoverAppSongs'
 import { Icon, type IconName } from './ui/Icon'
@@ -35,7 +36,7 @@ interface MenuPage {
 const MENUS: Record<string, MenuPage> = {
   [ROUTES.home]: {
     title: 'Piano Practice Companion',
-    description: 'Play along with a band, train your ear, sightread and improvise on a MIDI keyboard, and follow a 46-week jazz piano program.',
+    description: 'Play along with a band, train your ear, sightread and improvise on a MIDI keyboard, and follow a 57-week jazz piano program.',
     items: [
       {
         title: 'Play along', icon: 'play', short: 'A band plays your charts',
@@ -63,8 +64,8 @@ const MENUS: Record<string, MenuPage> = {
         path: ROUTES.games,
       },
       {
-        title: 'Lessons', icon: 'lessons', short: '46 weeks of jazz piano',
-        description: 'A 46-week jazz piano program, 20 to 30 minutes a day: both hands and improvising from the first week, one song and one left-hand pattern at a time. Each step opens the exercise it needs, already set up. Nothing is locked.',
+        title: 'Lessons', icon: 'lessons', short: '57 weeks of jazz piano and Bach',
+        description: 'A 57-week jazz piano program, 20 to 30 minutes a day: both hands and improvising from the first week, one song and one left-hand pattern at a time, then preludes improvised in the style of Bach. Each step opens the exercise it needs, already set up. Nothing is locked.',
         path: ROUTES.lessons,
       },
     ],
@@ -212,7 +213,7 @@ function HomeScreen({ page }: { page: MenuPage }) {
         Chord data from <a href="https://github.com/smashub/choco">ChoCo</a> (CC BY 4.0).
         Studio is based on <a href="https://github.com/canbmaj7/openstand">OpenStand</a> (AGPL-3.0).{' '}
         <a href={`${import.meta.env.BASE_URL}source.zip`}>Source</a>
-        <div className="home-reset"><DeleteAllData /><RecoverAppSongs /></div>
+        <div className="home-reset"><BackupData /><DeleteAllData /><RecoverAppSongs /></div>
       </footer>
     </div>
   )

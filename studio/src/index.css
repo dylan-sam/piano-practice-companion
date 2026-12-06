@@ -133,7 +133,8 @@ button:disabled {
 .stage {
   min-width: 0;
   overflow: auto;
-  padding: 32px 40px 48px;
+  --stage-pad-top: 32px;
+  padding: var(--stage-pad-top) 40px 48px;
 }
 
 /* ---------- Top bar ---------- */
@@ -1738,7 +1739,8 @@ input.fader::-moz-range-thumb {
   }
 
   .stage {
-    padding: 24px 24px 24px;
+    --stage-pad-top: 24px;
+    padding: var(--stage-pad-top) 24px 24px;
   }
 
   .sheet {
@@ -1813,7 +1815,8 @@ input.fader::-moz-range-thumb {
   }
 
   .stage {
-    padding: 12px 12px 12px;
+    --stage-pad-top: 12px;
+    padding: var(--stage-pad-top) 12px 12px;
   }
 
   .sheet {
@@ -2040,7 +2043,8 @@ input.fader::-moz-range-thumb {
 
   .stage {
     overflow: visible;
-    padding: 0;
+    --stage-pad-top: 0px;
+    padding: var(--stage-pad-top);
   }
 
   .sheet {
@@ -3457,7 +3461,8 @@ input.fader::-moz-range-thumb {
   }
 
   .stage {
-    padding: 10px 14px 10px;
+    --stage-pad-top: 10px;
+    padding: var(--stage-pad-top) 14px 10px;
   }
 
   .sheet {
@@ -3913,6 +3918,21 @@ input.fader::-moz-range-thumb {
 .delete-data-confirm p { margin: 6px 0 10px; }
 .delete-data-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .delete-data-yes { background: #d95757; border-color: #d95757; color: #fff; }
+.backup-message { flex-basis: 100%; margin: 4px 0; text-align: center; }
+
+/* The mistakes per bar over a sightreader's sheet: a cell per bar (red, stronger the more it was
+   missed) and the button that loops the hardest bars; the cells shrink to fit long songs. It stays
+   at the top of the sheet's area while the sheet scrolls */
+.mistake-strip {
+  /* Stays in view while the playing sheet scrolls under it, flush with the top of the area's padding */
+  position: sticky; top: calc(-1 * var(--stage-pad-top, 0px)); z-index: 3;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  margin: 0 0 8px; padding: 6px 0; background: var(--desk);
+}
+.mistake-cells { display: flex; flex: 1 1 240px; gap: 2px; min-width: 0; height: 14px; }
+.mistake-cell { flex: 1 1 0; min-width: 2px; border-radius: 2px; background: var(--line); }
+.mistake-cell[data-missed="true"] { background: var(--danger); }
+.mistake-none { font-size: 0.85rem; color: var(--ink-2); }
 
 /* Scale ideas of a lesson song: the card of an improvising step, the section under the sheet of Free Improvisation */
 .scale-card { margin: 6px 0; }

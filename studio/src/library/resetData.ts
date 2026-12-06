@@ -1,5 +1,6 @@
 // Delete all my data (main menu): everything the app keeps on this device, to start afresh.
 // Only the app's own keys are removed, so other sites served from the same address keep theirs.
+// Restoring a backup (backup.ts) clears and freezes the same keys.
 
 import { deleteLibrary } from './db'
 
@@ -21,14 +22,14 @@ export function appKeys(storage: Pick<Storage, 'length' | 'key'>): string[] {
 }
 
 /** Whether a storage key belongs to the app. */
-const isAppKey = (key: string) => APP_PREFIXES.some((prefix) => key.startsWith(prefix))
+export const isAppKey = (key: string) => APP_PREFIXES.some((prefix) => key.startsWith(prefix))
 
 /**
  * Keep this page from writing the app's keys again: until the reload that follows a deletion,
  * what the page still holds in memory (the game's coins, the practice log saved when the page
  * is hidden, the last song) would otherwise be written back. Other sites' keys are still written.
  */
-function freezeAppStorage(): void {
+export function freezeAppStorage(): void {
   const write = Storage.prototype.setItem
   Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
     if (!isAppKey(key)) write.call(this, key, value)
@@ -41,9 +42,14 @@ function freezeAppStorage(): void {
  * must be loaded again afterwards: until then it writes none of the app's keys (freezeAppStorage).
  */
 export async function deleteAllData(): Promise<void> {
+  removeAppKeys()
+  freezeAppStorage()
+  await deleteLibrary()
+}
+
+/** Remove the app's keys from the browser's storage (this page's session ones too). */
+export function removeAppKeys(): void {
   for (const storage of [localStorage, sessionStorage]) {
     for (const key of appKeys(storage)) storage.removeItem(key)
   }
-  freezeAppStorage()
-  await deleteLibrary()
 }
