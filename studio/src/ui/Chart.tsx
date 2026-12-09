@@ -1,6 +1,6 @@
 import { useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import { barMeters, ROW_CELLS, tuplets, type Chart as ChartData, type ChartBar, type TimeSignature } from '../music/chart'
-import { parseChord, prettyNoteName, transposeChord, type Chord } from '../music/chords'
+import { chordLabel, keyPrefersFlats, parseChord, prettyNoteName, transposeChord, type Chord } from '../music/chords'
 import type { StyleDefinition } from '../styles/types'
 import { ChordSymbol, type ChordNotation } from './ChordSymbol'
 import { sheetScaleStyle, useDisplay } from './display'
@@ -29,6 +29,7 @@ interface ChartProps {
   chordFeedback?: Record<string, 'correct' | 'missed'> // written bar:chord index
   romanNumerals?: boolean // false where Roman numerals would give an answer away (default true)
   autoScroll?: boolean // keep the playing bar near the middle of the screen (player and sightreader)
+  preview?: number | null // the next chorus's first bar, in this transposition, drawn faded after the last bar
 }
 
 interface PlacedBar {
@@ -124,6 +125,7 @@ interface BarProps {
   startChord: number | null // the written chord of this bar the band will start from
   chordFeedback?: Record<string, 'correct' | 'missed'>
   notation: ChordNotation & { repeatSign: boolean }
+  preview: boolean // the next chorus's first bar, a faded look ahead (never clicked)
 }
 
 /**
@@ -139,7 +141,7 @@ function clickedChord(target: EventTarget, bar: Element, chords: PlacedBar['chor
 
 /** Render one chart bar, leaving context chords empty when the exercise requests it. */
 function Bar({ rowCells, conceal, concealOtherChords, placed, prev, keyPc, active, progress, showTime, inRange, selected, onClick, startChord,
-  chordFeedback, notation }: BarProps) {
+  chordFeedback, notation, preview }: BarProps) {
   const { bar, chords, column, closesRow, index } = placed
   // The chords of the bar, in the notation chosen in the Display menu (Roman numerals of the local key)
   const symbolNotation = (chordKey: number): ChordNotation =>
@@ -162,8 +164,9 @@ function Bar({ rowCells, conceal, concealOtherChords, placed, prev, keyPc, activ
   else if (chords.length === 2 && bar.cells <= 4) classes.push('bar-pair')
   if (inRange) classes.push('bar-in-range')
   if (selected) classes.push('bar-selected')
-  if (onClick && !bar.spacer) classes.push('bar-clickable')
-  const interactive = onClick && !bar.spacer
+  if (preview) classes.push('bar-preview')
+  if (onClick && !bar.spacer && !preview) classes.push('bar-clickable')
+  const interactive = onClick && !bar.spacer && !preview
 
   const style: CSSProperties = {
     gridColumn: `${column + 1} / span ${Math.min(bar.cells, rowCells)}`,
@@ -305,13 +308,34 @@ function SwingMark() {
 }
 
 /** Render an editable or read-only chord chart with optional exercise concealment. */
+/**
+ * A chart with the next chorus's first bar added after its last one: the first bar played (not a
+ * spacer), its chords `shift` semitones from the chart's transposition, with the key of that
+ * chorus (for Roman numerals), on the last row when it fits.
+ */
+function withPreviewBar(chart: ChartData, shift: number): ChartData {
+  const first = chart.bars.find((bar) => !bar.spacer)
+  if (!first) return chart
+  const key = (chart.key + shift + 120) % 12
+  const flats = keyPrefersFlats(chart.minor ? (key + 3) % 12 : key)
+  const chords = first.chords.map((chord) => {
+    const parsed = chord.symbol ? parseChord(chord.symbol) : null
+    return { beats: chord.beats, symbol: parsed ? chordLabel(transposeChord(parsed, shift), flats) : chord.symbol }
+  })
+  const bar: ChartBar = { chords, cells: first.cells, keys: [{ beats: 0, key, ...(chart.minor ? { minor: true } : {}) }] }
+  return { ...chart, bars: [...chart.bars, bar] }
+}
+
 export function Chart(props: ChartProps) {
-  const { chart, style, transpose, activeMeasure, beatInBar, barBeats, range, selectedBar, onBarClick, header } = props
+  const { chart: written, style, transpose, activeMeasure, beatInBar, barBeats, range, selectedBar, onBarClick, header } = props
   const [startBar, startChord] = props.startAt ? props.startAt.split(':').map(Number) : [-1, -1]
   const conceal = props.concealHidden ?? false
   const concealOtherChords = props.concealOtherChords ?? false
-  const keyPc = (chart.key + transpose + 12) % 12
+  const keyPc = (written.key + transpose + 12) % 12
   const display = useDisplay()
+  // The next chorus's first bar after the last one (Display > Next chorus preview)
+  const previewShift = display.nextChorus && props.preview !== undefined && props.preview !== null ? props.preview - transpose : null
+  const chart = useMemo(() => (previewShift === null ? written : withPreviewBar(written, previewShift)), [written, previewShift])
   const notation = {
     minor: display.minor,
     romanKey: display.roman && (props.romanNumerals ?? true) ? keyPc : null, // per bar: the key in force
@@ -343,7 +367,7 @@ export function Chart(props: ChartProps) {
                 placed={placed}
                 prev={row[b - 1]}
                 keyPc={keyPc}
-                active={activeMeasure === placed.index}
+                active={activeMeasure === placed.index && placed.index < written.bars.length}
                 progress={Math.min(1, beatInBar / barBeats)}
                 showTime={placed.index === 0 ? chart.time : placed.bar.partial ? null : (placed.bar.time ?? null)}
                 inRange={!!range && placed.index >= Math.min(...range) && placed.index <= Math.max(...range)}
@@ -352,6 +376,7 @@ export function Chart(props: ChartProps) {
                 startChord={startBar === placed.index ? startChord : null}
                 chordFeedback={props.chordFeedback}
                 notation={notation}
+                preview={previewShift !== null && placed.index === written.bars.length}
               />
             ))}
           </div>

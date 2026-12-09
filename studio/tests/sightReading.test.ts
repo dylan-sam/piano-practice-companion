@@ -42,8 +42,8 @@ describe('sight-reading bass patterns', () => {
       ['bossa-nova', 'latin_bassline'],
       ['latin', 'latin_bassline'],
       ['straight pop/rock', 'root_fifth_bassline'],
+      ['baroque', 'ballad_bassline'],
       ['ballad', 'ballad_bassline'],
-      ['baroque', 'baroque_bassline'],
     ])
   })
 
@@ -187,11 +187,10 @@ describe('infinite progression transitions', () => {
     expect(timeline.clicks).toHaveLength(0)
     const { midi } = arrange(line.chart, getStyle('swing'), 0, 1, { countIn: false }, null, { comp: false })
     const tracks = midiTracks(midi)
-    expect(tracks).toHaveLength(5)
+    expect(tracks).toHaveLength(4) // tempo, bass, piano, drums: no metronome track
     expect(tracks[1]).toContain(0x90) // bass note-on
     expect(tracks[2]).not.toContain(0x91) // no piano note-on
     expect(tracks[3]).toContain(0x99) // drum note-on
-    expect(tracks[4]).toContain(0x94) // metronome click note-on (muted by default in the mixer)
   })
 
   it('connects progressions from the generated ChoCo exercise bank', () => {

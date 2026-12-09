@@ -174,6 +174,10 @@ function rolePitches(chord: Chord, role: string, nextChord?: Chord, memory: Patt
     case 'chord': case 'rolled': return blockVoicing(chord, 48)
     case 'chord_high': return blockVoicing(chord, 55)
     case 'triad': return voicingTones(chord, 48).slice(0, 3)
+    // Bach's figure: one note of the close triad from G3 up (low, middle, high)
+    case 'triad_low': case 'triad_mid': case 'triad_high':
+      // (the chord's own root at the bottom: the band's bass plays the slash note)
+      return [voicingTones({ ...chord, bass: chord.root }, 55).slice(0, 3)[['triad_low', 'triad_mid', 'triad_high'].indexOf(role)] ?? fifth]
     case 'approach': case 'chromatic': return [midiNote(((nextChord?.bass ?? chord.bass) + 11) % 12)]
     default:
       if (role.startsWith('walk')) return [voicingTones(chord, 36, true)[Number(role.at(-1))] ?? bass]
@@ -203,6 +207,52 @@ function stepsForBar(pattern: PianoPattern, barBeats: number): PatternStep[] {
 /** A step placed in a bar: its time and length in the bar's beats. */
 interface PlacedStep extends Timed { step: PatternStep }
 
+// The Baroque band's patterns, written for each meter (baroqueSteps) rather than fitted from 4/4
+const BAROQUE_PATTERNS = new Set(['basso_continuo', 'bach_figure'])
+const FIGURE = ['triad_low', 'triad_mid', 'triad_high']
+
+/**
+ * The groups of beats Bach's figure starts again in: each half of a 4/4 bar (2 beats), the whole
+ * bar of 3/4 (as in the Prelude BWV 999), 5/4 as 3+2, 6/4 as 3+3, 7/4 as 2+2+3, an odd beat left
+ * at the end alone; in a compound bar (6/8, 9/8, 12/8) each dotted-quarter pulse.
+ */
+export function figureGroups(beats: number, compound = false): number[] {
+  if (compound) return Array.from({ length: Math.max(1, Math.round(beats / 1.5)) }, () => 1.5)
+  const known: Record<number, number[]> = { 1: [1], 2: [2], 3: [3], 5: [3, 2], 6: [3, 3], 7: [2, 2, 3] }
+  if (known[beats]) return known[beats]
+  const groups: number[] = []
+  let left = beats
+  while (left >= 2 - 1e-9) { groups.push(2); left -= 2 }
+  if (left > 1e-9) groups.push(left) // a fraction of a beat (a bar of 4.5) or an odd beat
+  return groups
+}
+
+/**
+ * The Baroque patterns in a bar of any meter. Basso continuo: a chord on each beat (in a compound
+ * bar, on each dotted-quarter pulse), as a thoroughbass player strikes the chord with the bass.
+ * Bach's figure: in each group of beats (figureGroups), an eighth's rest (the bass sounds there),
+ * then the triad broken upwards in sixteenths, low, middle, high, again and again to the group's end.
+ *
+ *   4/4: - L M H L M H | - L M H L M H     3/4: - L M H L M H L M H L     6/8: - L M H L | - L M H L
+ */
+function baroqueSteps(id: string, bar: { beats: number; compound?: boolean }): PlacedStep[] {
+  const placed: PlacedStep[] = []
+  // A step of the pattern, at a beat of the bar
+  const add = (at: number, dur: number, role: string) =>
+    placed.push({ at, dur, step: { position: at / bar.beats, duration: dur / bar.beats, role, grace: false, initial_only: false } })
+  if (id === 'basso_continuo') {
+    const pulse = bar.compound ? 1.5 : 1
+    for (let at = 0; at < bar.beats - 1e-9; at += pulse) add(at, Math.min(pulse, bar.beats - at) * 0.8, 'chord_high')
+    return placed
+  }
+  let start = 0
+  for (const group of figureGroups(bar.beats, bar.compound)) {
+    for (let at = start + 0.5, note = 0; at < start + group - 1e-9; at += 0.25, note++) add(at, 0.25, FIGURE[note % 3])
+    start += group
+  }
+  return placed
+}
+
 /**
  * The steps of a pattern's cycle bar placed in a bar of the song, in that bar's beats. Patterns
  * are written in 4/4: a bar of another simple meter plays the beats meter.ts gives (3/4: beats 1,
@@ -212,6 +262,7 @@ interface PlacedStep extends Timed { step: PatternStep }
  */
 function stepsInBar(pattern: PianoPattern, bar: { beats: number; compound?: boolean }, cycleIndex: number,
   barIndex: number): PlacedStep[] {
+  if (BAROQUE_PATTERNS.has(pattern.id)) return baroqueSteps(pattern.id, bar)
   const fitted = !!pattern.beat_interval_quarters
   const own = stepsForBar(pattern, bar.beats).filter((step) => Math.floor(step.position) === cycleIndex
     && (!SHELL_PATTERNS.has(pattern.id) || step.role !== 'upper_shell'))

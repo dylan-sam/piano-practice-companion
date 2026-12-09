@@ -10,6 +10,7 @@ import android.media.midi.MidiReceiver;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.WindowManager;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -72,6 +73,32 @@ public class MidiPlugin extends Plugin {
         if (manager != null) manager.unregisterDeviceCallback(callback);
         for (Integer id : new ArrayList<>(devices.keySet())) close(id);
         call.resolve();
+    }
+
+    /**
+     * Keep the screen on (Android web views have no Screen Wake Lock, and MIDI notes are not
+     * touches, so the screen would go dark while a keyboard is played): src/library/wakeLock.ts.
+     */
+    @PluginMethod
+    public void keepAwake(PluginCall call) {
+        setKeepScreenOn(true);
+        call.resolve();
+    }
+
+    /** Let the screen go dark again when idle. */
+    @PluginMethod
+    public void allowSleep(PluginCall call) {
+        setKeepScreenOn(false);
+        call.resolve();
+    }
+
+    /** Set or clear the window's keep-screen-on flag (on the UI thread, as the window requires). */
+    private void setKeepScreenOn(boolean on) {
+        if (getActivity() == null) return;
+        getActivity().runOnUiThread(() -> {
+            if (on) getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        });
     }
 
     /** Close the ports when the app goes away. */

@@ -151,7 +151,7 @@ export function SurvivalGame() {
 
   // Keys played: enemies destroyed, chords read for the weapons and combos (and heard on the piano)
   const onNoteOn = useCallback((note: number, held: Set<number>, velocity: number) => {
-    playerRef.current?.liveNoteOn(note, velocity)
+    playerRef.current?.keyNoteOn(note, velocity)
     markActivity()
     if (phaseRef.current === 'levelup') {
       const index = [0, 2, 4].indexOf(note % 12) // C, D or E chooses

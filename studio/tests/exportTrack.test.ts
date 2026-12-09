@@ -12,7 +12,7 @@ import { NO_PRACTICE } from '../src/music/practice'
 import { getStyle } from '../src/styles'
 
 const chart = chartFromMeasures({ title: 'Blue: Test?', style: 'swing', key: 10, bpm: 120 }, [['Bb7'], ['Eb7'], ['Bb7'], ['F7']])
-const UNMUTED: Record<Part, boolean> = { bass: false, comp: false, melody: false, click: true, drums: false }
+const UNMUTED: Record<Part, boolean> = { bass: false, comp: false, melody: false, drums: false }
 const request = { chart, style: getStyle('swing'), patternId: null, transpose: 0, choruses: 3, practice: NO_PRACTICE, bpm: 150, muted: UNMUTED }
 
 /** The channels a MIDI file plays notes on. */
@@ -39,11 +39,11 @@ describe('the band track download', () => {
     expect(conductorFor(buildTimeline(chart, 0, 1), 120, NO_PRACTICE).meters).toEqual([{ tick: 0, numerator: 4, denominator: 4 }])
   })
 
-  test('muted parts are left out, the click only when it is on', () => {
-    expect(noteChannels(exportMidi(request)).has(CHANNELS.click)).toBe(false)
-    const withClick = noteChannels(exportMidi({ ...request, muted: { ...UNMUTED, click: false, drums: true } }))
-    expect(withClick.has(CHANNELS.click)).toBe(true)
-    expect(withClick.has(CHANNELS.drums)).toBe(false)
+  test('muted parts are left out, and there is no metronome track', () => {
+    const channels = noteChannels(exportMidi({ ...request, muted: { ...UNMUTED, drums: true } }))
+    expect(channels.has(CHANNELS.drums)).toBe(false)
+    expect(channels.has(CHANNELS.bass)).toBe(true)
+    expect(channels.has(4)).toBe(false) // the old metronome channel
   })
 
   test('a file name with the title, key and tempo', () => {

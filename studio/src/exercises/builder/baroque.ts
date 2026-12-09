@@ -536,8 +536,8 @@ interface StaffEvent { notes: { pitch: number; name?: string }[]; units: number 
 
 /**
  * Notes in ABC for a key's signature, each accidental written once a bar (as a printed score
- * does), each note spelled by its name, or as a note of the key when it has none: `bars` lists
- * each bar's events.
+ * does), each note spelled by its name, or as a note of the key when it has none, the eighths and
+ * sixteenths of each beat beamed together: `bars` lists each bar's events.
  */
 function abcBars(bars: StaffEvent[][], key: number, mode: Mode): string {
   const signature = keySignature(key, mode)
@@ -556,8 +556,14 @@ function abcBars(bars: StaffEvent[][], key: number, mode: Mode): string {
         return (shown === accidental ? '' : ABC_ACCIDENTALS[accidental]) + note
       })
       const body = notes.length ? (written.length > 1 ? `[${written.join('')}]` : written[0]) : 'z'
-      return `${body}${units === 1 ? '' : units}`
-    }).join(' ')
+      return { text: `${body}${units === 1 ? '' : units}`, units }
+    }).reduce((bar, event, i, all) => {
+      // Notes shorter than a beat in the same beat are written together, so they are beamed (a space ends a beam)
+      const at = all.slice(0, i).reduce((sum, item) => sum + item.units, 0)
+      const before = all[i - 1]
+      const together = before && before.units < 4 && event.units < 4 && Math.floor((at - before.units) / 4) === Math.floor(at / 4)
+      return `${bar}${i && !together ? ' ' : ''}${event.text}`
+    }, '')
   }).join(' | ')
 }
 

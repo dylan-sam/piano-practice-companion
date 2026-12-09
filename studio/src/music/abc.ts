@@ -116,9 +116,13 @@ export function chordText(symbol: string | null, transpose: number, keyPc: numbe
   if (symbol === null) return 'N.C.'
   const chord = parseChord(symbol)
   if (!chord) return symbol
-  // Roots are spelled as the chord chart spells them (spellRoot): Bb7 in C, not A#7
+  // Roots are spelled as the chord chart spells them (spellRoot): Bb7 in C, not A#7. In the
+  // written key a chart's own spelling stands (F#o7 in C minor, as Bach writes it, not Gbo7)
   const moved = transposeChord(chord, transpose)
-  const label = spellRoot(moved.root, keyPc) + moved.suffix + (moved.bass !== moved.root ? `/${spellRoot(moved.bass, keyPc)}` : '')
+  const written = transpose % 12 === 0 ? /^([A-G][b#]?)[^/]*(?:\/([A-G][b#]?))?$/.exec(symbol) : null
+  const root = written?.[1] ?? spellRoot(moved.root, keyPc)
+  const bass = written?.[2] ?? spellRoot(moved.bass, keyPc)
+  const label = root + moved.suffix + (moved.bass !== moved.root ? `/${bass}` : '')
   return displayText(label, display, display.roman ? keyPc : null)
     .replace(/\^/g, '\u0394').replace(/h/g, '\u00f8').replace(/(?<!n)o/g, '\u00b0')
 }
@@ -333,6 +337,9 @@ function abcKey(keyPc: number, minor: boolean): string {
   return noteName(keyPc, SIGNATURE_FIFTHS[majorPc] < 0) + (minor ? 'm' : '')
 }
 
+// No marks (the preview of the next chorus's first bar)
+const NO_MARKS: BarMarks = { start: '', end: '' }
+
 /** The marks written on the first and last notes of a bar: signs, fermata, directive. */
 function barMarks(bar: ChartBar): BarMarks {
   const signs = [bar.segno && '!segno!', bar.coda && '!coda!', bar.fermata && '!fermata!'].filter(Boolean).join('')
@@ -345,9 +352,10 @@ function barMarks(bar: ChartBar): BarMarks {
  * new line.
  */
 export function melodyToAbc(chart: Chart, transpose: number, display: DisplaySettings, barsPerLine = 4,
-  writing: NoteWriting = {}): LeadSheetAbc {
+  writing: NoteWriting = {}, preview: number | null = null, previewNotes = true): LeadSheetAbc {
   let keyPc = (chart.key + transpose + 120) % 12
   let majorPc = chart.minor ? (keyPc + 3) % 12 : keyPc
+  let keyText = abcKey(keyPc, !!chart.minor) // the key signature in force
   // Each note knows its index in the melody, so exercises can write some notes their own way
   const indexed = chart.melody ? { ...chart.melody, notes: chart.melody.notes.map((n, index) => ({ ...n, index })) } : undefined
   const byBar = notesByBar(indexed) as Map<number, IndexedNote[]>
@@ -382,6 +390,7 @@ export function melodyToAbc(chart: Chart, transpose: number, display: DisplaySet
     if (change) {
       keyPc = (change.key + transpose + 120) % 12
       majorPc = change.minor ? (keyPc + 3) % 12 : keyPc
+      keyText = abcKey(keyPc, !!change.minor)
     }
     const opening = (i === 0 && bar.repeatStart ? '|:' : '') + (i === 0 && bar.ending ? `[${bar.ending}` : '') +
       (i > 0 && bar.time && !bar.partial ? `[M:${meterText(bar.time)}]` : '') +
@@ -398,6 +407,30 @@ export function melodyToAbc(chart: Chart, transpose: number, display: DisplaySet
       pickup = 0
     }
   })
+  if (preview !== null && shown.length) line += previewBar(previewNotes ? chart : { ...chart, melody: undefined }, shown[0].index, preview, display, writing, clef, keyText, meters[shown.at(-1)!.index].time)
   if (line) lines.push(line.trimEnd())
   return { abc: [...header, ...lines].join('\n') + '\n', events }
+}
+
+/**
+ * The first bar of the next chorus, written after the last bar (in the key of that chorus, with
+ * its key signature when it changes): the reader sees what comes before going back up. Its notes
+ * are not judged (no drawn events); the sheet draws it faded.
+ */
+function previewBar(chart: Chart, index: number, transpose: number, display: DisplaySettings, writing: NoteWriting, clef: Clef,
+  keyInForce: string, meterInForce: Chart['time']): string {
+  const bar = chart.bars[index]
+  const keyAt = bar.keys?.find((k) => k.beats === 0)
+  const key = keyAt ?? { key: chart.key, minor: !!chart.minor }
+  const keyPc = (key.key + transpose + 120) % 12
+  const majorPc = key.minor ? (keyPc + 3) % 12 : keyPc
+  const meter = barMeters(chart)[index]
+  const indexed = chart.melody ? { ...chart.melody, notes: chart.melody.notes.map((n, i) => ({ ...n, index: i })) } : undefined
+  const notes = ((notesByBar(indexed) as Map<number, IndexedNote[]>).get(index) ?? []).map((n) => ({ ...n, pitch: n.pitch + transpose }))
+  const straight = !!meter.compound || !Number.isInteger(meter.beats)
+  const chordAt = (symbol: string | null) => chordText(symbol, transpose, keyPc, display)
+  const written = writeBar(index, bar, notes, meter.beats, straight, majorPc, chordAt, null, NO_MARKS, writing, clef)
+  const keyText = abcKey(keyPc, !!key.minor)
+  const meterChange = meterText(meter.time) === meterText(meterInForce) ? '' : `[M:${meterText(meter.time)}]`
+  return `${meterChange}${keyText === keyInForce ? '' : `[K:${keyText}]`} ${written.body} | `
 }

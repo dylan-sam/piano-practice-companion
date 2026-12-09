@@ -1,12 +1,15 @@
 // The controls shared by the melody reading screens: how notes are judged (in the Scoring button
 // of the bottom bar), the sheet with its score line, and the MIDI keyboard button.
 
+import { Popover } from '../ui/Popover'
+import { openPopover } from '../ui/openPopover'
+import { setKeyboardSound, useKeyboardSound } from '../audio/keyboardSound'
+import { disconnectMidi } from '../audio/midiConnection'
 import type { useMidiKeyboard } from '../audio/useMidiKeyboard'
 import type { Bar } from '../engine/timeline'
 import type { Chart } from '../music/chart'
 import type { StyleDefinition } from '../styles/types'
 import { LeadSheet } from '../ui/LeadSheet'
-import { Popover } from '../ui/Popover'
 import type { useLoopPicking } from '../ui/useLoopPicking'
 import { accuracy, averageOffsetMs, CHECK_MODES, checksChords, checksMelody, type CheckMode, type NoteResult, type Strictness } from './melodyReading'
 import { checkMode, leftHandStage, type ReadingSettings } from './useMelodyJudging'
@@ -136,16 +139,50 @@ export function ToneColorsLine({ tones }: { tones: ToneCounts }) {
   )
 }
 
-/** The MIDI keyboard button of the top bar: connect, waiting (then not found), or the connected devices. */
-export function MidiButton({ keyboard }: { keyboard: ReturnType<typeof useMidiKeyboard> }) {
+/**
+ * The MIDI keyboard button of the top bar: Connect; once connected (or looking for a keyboard), the
+ * keyboard's name as a menu (like the Mixer's Melody button): Delay check (it opens the Mixer, on
+ * screens that have one), whether the app plays the keys' sound too, and Disconnect.
+ */
+export function MidiButton({ keyboard, delayCheck = false }: { keyboard: ReturnType<typeof useMidiKeyboard>; delayCheck?: boolean }) {
+  if (!keyboard.connected) {
+    return (
+      <button className="topbar-button" onClick={() => void keyboard.connect()} aria-label="Connect MIDI keyboard">
+        <span className="topbar-verb">Connect </span>MIDI<span className="topbar-long"> keyboard</span>
+      </button>
+    )
+  }
+  const name = keyboard.devices.length ? keyboard.devices.join(', ')
+    : keyboard.notFound ? <><span className="topbar-long">MIDI </span>Keyboard not found</>
+      : <>Waiting for<span className="topbar-long"> MIDI</span> keyboard</>
   return (
-    <button className="topbar-button" onClick={() => void keyboard.connect()} disabled={keyboard.connected}
-      aria-label={keyboard.connected ? undefined : 'Connect MIDI keyboard'}>
-      {keyboard.connected ? keyboard.devices.length ? keyboard.devices.join(', ')
-        : keyboard.notFound ? <><span className="topbar-long">MIDI </span>Keyboard not found</>
-          : <>Waiting for<span className="topbar-long"> MIDI</span> keyboard</>
-        : <><span className="topbar-verb">Connect </span>MIDI<span className="topbar-long"> keyboard</span></>}
-    </button>
+    <Popover id="midi-keyboard" className="share midi-menu" label={<>{name} <span aria-hidden="true">▾</span></>} title="MIDI keyboard">
+      {(close) => <MidiMenu delayCheck={delayCheck} close={close} />}
+    </Popover>
+  )
+}
+
+/** The MIDI keyboard menu's items: Delay check, the app playing the keys' sound, Disconnect. */
+function MidiMenu({ delayCheck, close }: { delayCheck: boolean; close: () => void }) {
+  const sound = useKeyboardSound()
+  return (
+    <div className="share-panel">
+      {delayCheck && (
+        <button className="share-option" onClick={() => { close(); openPopover('mixer') }}>
+          <span className="share-name">Delay check</span>
+          <span className="share-desc">Opens the Mixer, where Delay check measures the whole delay, the app's sound reaching you plus your MIDI keys reaching the app, and sets the Sync to make up for it.</span>
+        </button>
+      )}
+      <button className="share-option" aria-pressed={sound.on} onClick={() => setKeyboardSound({ on: !sound.on })}>
+        <span className="share-name">Play MIDI keys sound through the app: {sound.on ? 'On' : 'Off'}</span>
+        <span className="share-desc">Turn this on only if your MIDI keyboard has no speaker or is muted, and you want to hear
+          its sound through this device.</span>
+      </button>
+      <button className="share-option" onClick={() => { close(); void disconnectMidi() }}>
+        <span className="share-name">Disconnect</span>
+        <span className="share-desc">The keyboard is no longer listened to, until Connect is pressed again.</span>
+      </button>
+    </div>
   )
 }
 
@@ -153,7 +190,7 @@ export function MidiButton({ keyboard }: { keyboard: ReturnType<typeof useMidiKe
  * The sheet being read: the lead sheet with the bar being played and the judged notes and chords, a loop
  * being picked on it, then the score line and how to play (`hint`).
  */
-export function ReadingSheet({ chart, style, transpose, position, beat, playing, loopPicking, loop, feedback, chordFeedback, reading, bpm, hint, mistakes }: {
+export function ReadingSheet({ chart, style, transpose, position, beat, playing, loopPicking, loop, feedback, chordFeedback, reading, bpm, hint, mistakes, preview = null }: {
   chart: Chart
   style: StyleDefinition
   transpose: number
@@ -169,6 +206,7 @@ export function ReadingSheet({ chart, style, transpose, position, beat, playing,
   hint: string
   // The mistakes per bar and how to loop the hardest ones: the strip over the sheet (Display > Mistakes per bar)
   mistakes?: { bars: BarMistakes; onLoop: (loop: [number, number]) => void }
+  preview?: number | null // the next chorus's first bar, in its transposition, shown faded after the last bar
 }) {
   const first = loopPicking.firstBar
   const showMistakes = useDisplay().mistakeStrip && !!mistakes
@@ -180,7 +218,7 @@ export function ReadingSheet({ chart, style, transpose, position, beat, playing,
         beatInBar={position ? beat - position.start : 0} barBeats={position?.beats ?? 4}
         range={first !== null ? [first, first] : loop}
         onBarClick={loopPicking.picking ? loopPicking.chooseBar : undefined} autoScroll={playing}
-        noteFeedback={feedback} chordFeedback={chordFeedback} />
+        noteFeedback={feedback} chordFeedback={chordFeedback} preview={preview} />
       <MelodyScoreLine reading={reading} bpm={bpm} />
       <p className="sight-hint">{hint}</p>
     </>

@@ -99,7 +99,7 @@ export interface PracticeOptions {
   countIn?: boolean // false: continue an endless exercise without another count-in
 }
 
-export { chorusKeyOffset, chorusTranspose } from './keyOrder'
+export { chorusKeyOffset, chorusTranspose, nextChorusPreview } from './keyOrder'
 
 // Bars in the order they are played, or the looped range in written order
 export function practiceOrder(chart: Chart, loop: PracticeOptions['loop']): number[] {

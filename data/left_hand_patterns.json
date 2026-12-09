@@ -1351,6 +1351,162 @@
     "shell_variations": []
   },
   {
+    "id": "basso_continuo",
+    "name": "Basso continuo",
+    "categories": [
+      "baroque",
+      "classical"
+    ],
+    "styles": [
+      "baroque"
+    ],
+    "default_for": [],
+    "sources": [
+      "Basso continuo: a chord in the right hand with each beat of the bass (F. Gasparini, L'armonico pratico al cimbalo, 1708; J. D. Heinichen, Der General-Bass in der Composition, 1728)"
+    ],
+    "fidelity": "adapted",
+    "cycle_bars": 1,
+    "source_meter": "4/4",
+    "beat_interval_quarters": null,
+    "steps": [
+      {
+        "position": 0.0,
+        "duration": 0.2,
+        "role": "chord_high",
+        "grace": false,
+        "initial_only": false
+      },
+      {
+        "position": 0.25,
+        "duration": 0.2,
+        "role": "chord_high",
+        "grace": false,
+        "initial_only": false
+      },
+      {
+        "position": 0.5,
+        "duration": 0.2,
+        "role": "chord_high",
+        "grace": false,
+        "initial_only": false
+      },
+      {
+        "position": 0.75,
+        "duration": 0.2,
+        "role": "chord_high",
+        "grace": false,
+        "initial_only": false
+      }
+    ],
+    "shell_variations": []
+  },
+  {
+    "id": "bach_figure",
+    "name": "Arpeggio (Bach's figure)",
+    "categories": [
+      "baroque",
+      "classical"
+    ],
+    "styles": [
+      "baroque"
+    ],
+    "default_for": [],
+    "sources": [
+      "J. S. Bach, Prelude in C major BWV 846 and the Little Preludes: the chord broken in sixteenths after an eighth rest"
+    ],
+    "fidelity": "adapted",
+    "cycle_bars": 1,
+    "source_meter": "4/4",
+    "beat_interval_quarters": null,
+    "steps": [
+      {
+        "position": 0.125,
+        "duration": 0.0625,
+        "role": "triad_low",
+        "grace": false,
+        "initial_only": false
+      },
+      {
+        "position": 0.1875,
+        "duration": 0.0625,
+        "role": "triad_mid",
+        "grace": false,
+        "initial_only": false
+      },
+      {
+        "position": 0.25,
+        "duration": 0.0625,
+        "role": "triad_high",
+        "grace": false,
+        "initial_only": false
+      },
+      {
+        "position": 0.3125,
+        "duration": 0.0625,
+        "role": "triad_low",
+        "grace": false,
+        "initial_only": false
+      },
+      {
+        "position": 0.375,
+        "duration": 0.0625,
+        "role": "triad_mid",
+        "grace": false,
+        "initial_only": false
+      },
+      {
+        "position": 0.4375,
+        "duration": 0.0625,
+        "role": "triad_high",
+        "grace": false,
+        "initial_only": false
+      },
+      {
+        "position": 0.625,
+        "duration": 0.0625,
+        "role": "triad_low",
+        "grace": false,
+        "initial_only": false
+      },
+      {
+        "position": 0.6875,
+        "duration": 0.0625,
+        "role": "triad_mid",
+        "grace": false,
+        "initial_only": false
+      },
+      {
+        "position": 0.75,
+        "duration": 0.0625,
+        "role": "triad_high",
+        "grace": false,
+        "initial_only": false
+      },
+      {
+        "position": 0.8125,
+        "duration": 0.0625,
+        "role": "triad_low",
+        "grace": false,
+        "initial_only": false
+      },
+      {
+        "position": 0.875,
+        "duration": 0.0625,
+        "role": "triad_mid",
+        "grace": false,
+        "initial_only": false
+      },
+      {
+        "position": 0.9375,
+        "duration": 0.0625,
+        "role": "triad_high",
+        "grace": false,
+        "initial_only": false
+      }
+    ],
+    "shell_variations": []
+  },
+  {
     "id": "type_a_shells",
     "name": "Type A shells: root, 3rd under 7th",
     "categories": [

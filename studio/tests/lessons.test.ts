@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import bundled from '../public/leadsheets/catalog.json'
 import lessonSongs from '../public/leadsheets/lessons.json'
+import bachParts from '../public/leadsheets/bach-parts.json'
 import licks from '../public/licks/licks.json'
 import { PIANO_PATTERNS, patternsForStyle } from '../src/engine/pianoPatterns'
 import { findByTitle, lessonUrl, readLessonLink, transposeTo } from '../src/lessons/lessonLink'
@@ -54,7 +55,7 @@ describe('the program', () => {
     for (const item of ALL_STEPS) {
       const link = item.link
       if (!link) continue
-      const lickCharts = licks.playlists.flatMap((list) => list.charts.map((chart) => ({ chart, list: list.name })))
+      const lickCharts = [...licks.playlists, ...bachParts.playlists].flatMap((list) => list.charts.map((chart) => ({ chart, list: list.name })))
       // An exercise built for the step (Exercises Sightreading, or its chords in Free Improvisation)
       if (link.exercise) {
         const spec = readSpec(link.exercise)
@@ -199,8 +200,8 @@ describe('Baroque improvisation (Unit 10)', () => {
   test('grows week by week: block chords before figurations, a part before the whole, major before minor', () => {
     const first = (predicate: (step: LessonStep) => boolean) => steps.findIndex((step) => !!step.link?.exercise && predicate(step))
     expect(first((step) => specOf(step).texture === 'block')).toBeLessThan(first((step) => specOf(step).texture !== 'block'))
-    expect(first((step) => specOf(step).texture === 'broken')).toBeLessThan(first((step) => step.kind === 'song' && specOf(step).texture === 'bach'))
-    expect(first((step) => step.kind === 'song' && specOf(step).texture === 'bach')).toBeLessThan(first((step) => specOf(step).texture === 'neighbour'))
+    expect(first((step) => specOf(step).texture === 'broken')).toBeLessThan(first((step) => step.kind === 'hands' && specOf(step).texture === 'bach'))
+    expect(first((step) => step.kind === 'hands' && specOf(step).texture === 'bach')).toBeLessThan(first((step) => specOf(step).texture === 'neighbour'))
     expect(first((step) => specOf(step).mode === 'major')).toBeLessThan(first((step) => specOf(step).mode === 'minor'))
     for (const section of ['opener', 'march', 'cadence', 'ending'] as const) {
       expect(first((step) => specOf(step).section === section), section).toBeLessThan(first((step) => specOf(step).section === 'prelude'))
@@ -219,6 +220,46 @@ describe('Baroque improvisation (Unit 10)', () => {
     for (const section of ['opener', 'march', 'cadence', 'ending', 'prelude', 'toKey', 'falling', 'rising', 'route'] as const) {
       const block = first((step) => step.kind === 'hands' && [section, 'close'].includes(specOf(step).section) && specOf(step).texture === 'block')
       expect(block, section).toBeGreaterThanOrEqual(0)
+    }
+  })
+})
+
+describe('Unit 10: Bach\'s own pieces', () => {
+  const unit = PROGRAM.find((item) => item.id === 'baroque')!
+  const songs = unit.weekList.flatMap((week) => week.steps).filter((item) => item.kind === 'song')
+  const bach = lessonSongs.playlists.find((list) => list.name === 'Bach pieces')!.charts
+  const parts = bachParts.playlists[0].charts
+
+  test('every song step is a real piece by its exact title, in the Baroque band', () => {
+    expect(songs.length).toBeGreaterThanOrEqual(10)
+    for (const item of songs) {
+      expect(item.link?.song, item.id).toMatch(/BWV/)
+      // A whole piece is a song of the catalogue; a part is an exercise
+      const part = /\(bars /.test(item.link!.song!)
+      expect((part ? parts : bach).some((chart) => chart.title === item.link!.song), item.link!.song).toBe(true)
+      expect(item.link?.route).toBe(part ? ROUTES.exerciseSightreading : ROUTES.leadSheetSightreading)
+      expect(item.link?.style).toBe('baroque')
+    }
+  })
+
+  test('the Prelude in C major is learnt in parts before the whole', () => {
+    const at = (title: string) => songs.findIndex((item) => item.link?.song === title)
+    const parts = ['(bars 1–4)', '(bars 5–19)', '(bars 20–35)'].map((bars) => at(`Prelude in C major, BWV 846 ${bars}`))
+    expect(parts.every((index, i) => index >= 0 && (i === 0 || index > parts[i - 1]))).toBe(true)
+    expect(at('Prelude in C major, BWV 846')).toBeGreaterThan(parts[2])
+  })
+
+  test('the pieces are whole, their chords readable, their bars full', () => {
+    const lengths = Object.fromEntries(bach.map((chart) => [chart.title, chart.bars.length]))
+    expect(lengths).toMatchObject({ 'Prelude in C major, BWV 846': 35, 'Prelude in C minor, BWV 999': 43, 'Minuet in G, BWV Anh. 114': 32, 'Little Prelude in C major, BWV 939': 16 })
+    expect(parts.map((chart) => chart.title)).toEqual(['Prelude in C major, BWV 846 (bars 1–4)', 'Prelude in C major, BWV 846 (bars 5–19)',
+      'Prelude in C major, BWV 846 (bars 20–35)', 'Prelude in C minor, BWV 999 (bars 1–16)', 'Minuet in G, BWV Anh. 114 (bars 1–16)'])
+    for (const chart of [...bach, ...parts]) {
+      for (const bar of chart.bars) for (const chord of bar.chords) expect(parseChord(chord.symbol!), `${chart.title} ${chord.symbol}`).toBeTruthy()
+      const barBeats = chart.time[0] * 4 / chart.time[1]
+      const filled = new Map<number, number>()
+      for (const note of chart.melody!.notes) filled.set(note.bar, (filled.get(note.bar) ?? 0) + note.beats)
+      for (const [bar, beats] of filled) expect(beats, `${chart.title} bar ${bar + 1}`).toBeLessThanOrEqual(barBeats + 1e-6)
     }
   })
 })

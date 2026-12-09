@@ -310,3 +310,17 @@ test('two voices: the upper voice read and judged, then two voices of your own i
   await expect.poll(() => page.locator('[class*="tone-note-"], .abcjs-note').count()).toBeGreaterThan(0)
   expect(errors).toEqual([])
 })
+
+// Unit 10's song steps are Bach's own pieces: the first four bars of the Prelude in C major (a
+// part: an exercise, not a catalogue song) open in Exercises Sightreading with the Baroque band
+test('a Unit 10 song step opens a real Bach piece', async ({ page }) => {
+  await page.goto('/lessons/step?id=baroque1-bach1')
+  await page.getByRole('button', { name: 'Understood, start' }).click()
+  await expect(page.locator('.readout')).toContainText('Prelude in C major, BWV 846 (bars 1–4)', { timeout: 60_000 })
+  await expect(page).toHaveURL(/sightreading\/exercises/)
+  await expect(page.locator('.lead-sheet')).toContainText('(Baroque)')
+  await expect(page.locator('.abcjs-note:not(.lead-preview)')).toHaveCount(48) // 4 bars of 12 (played twice: the next time's first bar is previewed)
+  const settings = page.getByRole('button', { name: 'Settings' })
+  if (await settings.isVisible()) await settings.click()
+  await expect(page.getByRole('combobox', { name: /^Style/ })).toHaveValue('baroque')
+})

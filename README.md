@@ -58,19 +58,39 @@ so you can play along.
 
 - **Find a song** by title, or by the progressions it contains (a ii-V-I, a
   I-V-vi-IV...).
-- **Arrange it**: eight styles (Swing, Jazz Waltz, Bossa Nova, Latin, Ballad,
-  Blues, Pop/Rock, Baroque), 29 piano patterns, any key, tempo and number of choruses,
+- **Arrange it**: eight styles (Swing, Jazz Waltz, Bossa Nova, Latin, Baroque, Ballad,
+  Blues, Pop/Rock), 31 piano patterns, any key, tempo and number of choruses,
   or your own groove made in the **Pattern Creator**. A new style, pattern or
   number of choruses goes on from where the band is; a new key starts the
   song again. A style chosen before the song starts brings its own tempo;
   once the song plays or is paused, the tempo stays as you set it.
+- **The melody's instrument**: the Mixer's **Melody** button opens a menu where
+  the instrument is ticked: saxophone (the default), piano, violin, guitar or
+  flute, kept from one screen to the next. With a MIDI keyboard connected, the
+  sight-readers mute what you play (your keyboard sounds it): the melody when
+  Scoring checks the melody, the piano when it checks the chords; changing
+  Scoring changes the Mixer, and you can turn any part back on. The app does
+  not sound your keyboard's keys either (the keyboard makes its own sound).
+  Once connected, the keyboard's button is a menu: **Delay check** (opens the
+  Mixer), **Play MIDI keys sound through the app** (off by default, for a
+  keyboard with no speaker) and **Disconnect**.
+- **Readable sheets**: the bars of each staff line are drawn the same width,
+  whatever their number of notes, and in every player and sight-reader, while
+  another chorus follows, the first bar of the next one is shown faded after
+  the last bar, in its key (Display > Next chorus preview, on by default).
 - **Any meter**: the band divides 5/4, 6/4 and 7/4 bars into groups of beats
   (3 + 2, 3 + 3, 4 + 3), the drums accenting each group and the bass and piano
   starting their figure again on it; 6/8, 9/8 and 12/8 bars have their own
   grooves, with straight eighths even in a swing style.
-- **Practice**: loop bars, go round the keys, speed up each chorus; a metronome
-  and a mixer, whose **Delay check** sets the Sync for Bluetooth speakers or
-  headphones; pause and go on from the same place.
+- **Practice**: loop bars, go round the keys, speed up each chorus; a mixer,
+  whose **Delay check** sets the Sync for Bluetooth speakers or headphones (the
+  band's patterns give the time: there is no metronome track); pause and go on
+  from the same place. The Mixer and the Display are kept for each mode, so
+  going back to a screen finds them as you left them.
+- **Baroque band**: a style of every menu, with three piano patterns: held
+  chords, basso continuo (a chord on each beat, as the thoroughbass treatises
+  teach) and Bach's figure (the chord broken in sixteenths, as in the Prelude in
+  C major), each written for the bar's meter (3/4, 6/8...).
 - **Substitutions**: the band plays chord substitutions (the ii added, the
   tritone substitution, a passing diminished chord...), drawn in blue on the
   sheet with their Roman numerals.
@@ -147,7 +167,8 @@ with the band.
 
 Improvise with the band over a song or endless progressions. Every key you play
 is written on the sheet and coloured: chord tone, colour tone, approach tone or
-outside.
+outside. Over a lesson song, **Lesson scales only** turns a note green only
+when it is in the scales the lesson suggests for that chord.
 
 ### Lessons
 
@@ -157,7 +178,9 @@ A 57-week jazz piano program of 20 to 30 minutes a day, in ten units (the first
 song, the blues, the ii-V-I, the minor ii-V-i, song form, altered dominants, the
 minor blues, ballad and bossa, modal playing, and Baroque improvisation: preludes
 in the style of Bach built on the ii-V-I, journeys through the neighbouring keys
-and two voices in 3rds and 6ths) and a review. Each week has hands
+and two voices in 3rds and 6ths, with Bach's own pieces as its songs: the
+Prelude in C major BWV 846, the Prelude in C minor BWV 999, the Little Prelude
+BWV 939 and the Minuet in G) and a review. Each week has hands
 together, a song learnt in stages, improvising and ear training. Each step has a
 page that explains what to do and the theory behind it, with staves and
 progressions you can hear, then opens its screen already set up and ticks
@@ -548,7 +571,9 @@ OpenStand, which is under the AGPL, so the app and the rest of this project's
 code are too. You may use, change and share it, also commercially, as long as
 everyone who uses your version, including over a network, can get its source
 code under the same license. The app links to its own source (`source.zip`)
-for that reason.
+for that reason, and its home page links the GitHub repository
+([dylan-sam/piano-practice-companion](https://github.com/dylan-sam/piano-practice-companion))
+next to it.
 
 **Data: [CC BY 4.0](data/LICENSE.md).** The database and the catalogs built
 from it (`data/`, `studio/public/catalog/`, `studio/public/exercises/`) are
@@ -614,7 +639,10 @@ authors. Google Play has no such restriction. This is not legal advice.
   of Figuration Preludes" (*Journal of Music Theory Pedagogy* 27, 2013) and
   K. Camus, *Improvise ton premier prélude, comme Bach*, M. Callahan,
   "Improvising Motives" (*Integral* 24, 2010) and R. Gjerdingen, *Music in the
-  Galant Style* (2007), ideas only.
+  Galant Style* (2007), ideas only. Its Bach pieces come from the Mutopia
+  Project's scores (typeset by T. Erbsland, J. Bagterp and A. Garvin, public
+  domain; BWV 939 by H. Dezelski, CC BY-SA 3.0, its lead sheet shared under the
+  same licence): [DATA.md](docs/DATA.md#lessons-tunes).
 - **Ideas** (no code taken): the Check menu of the reading screens (melody,
   chords or both hands) follows the hand choice of
   [PianoBooster](https://github.com/pianobooster/PianoBooster) (GPL); the note

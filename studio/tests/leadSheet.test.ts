@@ -125,3 +125,25 @@ describe('melody playback', () => {
     expect(events.every((e) => e.channel === 3)).toBe(true)
   })
 })
+
+describe('the next chorus previewed', () => {
+  test('its first bar is written after the last, in its key, without drawn events', () => {
+    const c = chart([note(0, 0, 4, 72), note(1, 0, 4, 74)])
+    const plain = melodyToAbc(c, 0, DEFAULT_DISPLAY)
+    const ahead = melodyToAbc(c, 0, DEFAULT_DISPLAY, 4, {}, 5)
+    expect(ahead.events).toEqual(plain.events)
+    const last = ahead.abc.trimEnd().split('\n').at(-1)!
+    expect(last).toBe('"CΔ7"c16 | "CΔ7"d16 | [K:F] "FΔ7"f16 |') // C up a fourth: F
+    // In the same key: no key signature is written again
+    expect(melodyToAbc(c, 0, DEFAULT_DISPLAY, 4, {}, 0).abc).not.toContain('[K:')
+  })
+
+  test('it is shown only while a chorus follows, and not with a loop', async () => {
+    const { nextChorusPreview } = await import('../src/engine/keyOrder')
+    expect(nextChorusPreview({ keyStep: 5 }, 3, false, 0)).toBe(5)
+    expect(nextChorusPreview({ keyStep: 5 }, 3, true, 1)).toBe(-2) // two fourths up: Bb, written down
+    expect(nextChorusPreview({ keyStep: 5 }, 3, true, 2)).toBeNull()
+    expect(nextChorusPreview({}, 1, false, 0)).toBeNull()
+    expect(nextChorusPreview({ loop: [2, 4] }, 4, true, 0)).toBeNull()
+  })
+})

@@ -1,7 +1,7 @@
 // Chord and Lead Sheet Sightreading: the strip of mistakes per bar over the sheet
 
 import { expect, test } from '@playwright/test'
-import { fakeMidiKeyboard, play, setTempo } from './helpers'
+import { barNumber, fakeMidiKeyboard, play, setTempo, tapMidiKey } from './helpers'
 
 // The mistakes per bar: chords left unplayed turn their bars red in the strip over the sheet, its
 // button loops the hardest bars, and Display > Mistakes per bar hides it
@@ -62,4 +62,116 @@ test('Adapt the tempo slows the band down after a chorus played badly', async ({
   const tempo = page.locator('.control-tempo input[type=range]')
   await expect(tempo).toHaveValue('300')
   await expect(tempo).toHaveValue('285', { timeout: 60_000 })
+})
+
+// Play from the beginning while the band is well into the song: the notes missed before turn back
+// to black, and the clock of the song replaced does not mark the new play-through's notes missed
+test('Play from the beginning clears the notes missed', async ({ page }) => {
+  test.setTimeout(120_000)
+  await fakeMidiKeyboard(page)
+  await page.goto('/sightreading/lead-sheets')
+  await page.getByRole('button', { name: /Connect/ }).first().click()
+  await expect(page.getByRole('button', { name: 'Test keys' })).toBeVisible()
+  await page.locator('.library-list .tune-title').first().click()
+  await setTempo(page, 300)
+  await play(page)
+  const missed = page.locator('.lead-note-missed')
+  await expect.poll(() => barNumber(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(6)
+  expect(await missed.count()).toBeGreaterThan(3)
+  await page.getByRole('button', { name: 'Play from the beginning' }).click()
+  await page.waitForTimeout(400)
+  expect(await missed.count()).toBeLessThanOrEqual(2)
+})
+
+// With a chorus to come (here the key goes up a fourth each chorus) the first bar of the next
+// chorus is written faded after the last bar, in its key; a single chorus has none
+test('the next chorus\'s first bar is previewed after the last bar', async ({ page }) => {
+  await page.goto('/sightreading/exercises?song=Mixolydian scale over C7')
+  await expect(page.locator('.abcjs-note').first()).toBeVisible({ timeout: 60_000 })
+  await expect(page.locator('.lead-preview')).toHaveCount(0)
+  const settings = page.getByRole('button', { name: 'Settings' })
+  if (await settings.isVisible()) await settings.click()
+  await page.getByRole('button', { name: 'Practice', exact: true }).click()
+  await page.getByRole('combobox').filter({ has: page.locator('option', { hasText: 'Stay in the written key' }) })
+    .selectOption({ label: 'Up a fourth each chorus (all 12 keys)' })
+  await expect(page.locator('.lead-preview.abcjs-note').first()).toBeVisible()
+  await expect(page.locator('.lead-preview.abcjs-key-signature')).toHaveCount(1)
+})
+
+// Free Improvisation over a lesson song with a scale map: Lesson scales only is on, can be
+// turned off, and the choice is kept; a song with no suggestions has no such check
+test('Free Improvisation offers Lesson scales only where scales are suggested', async ({ page }) => {
+  await page.goto('/improvisation/free?song=Avalon')
+  const check = page.getByRole('checkbox', { name: /Lesson scales only/ })
+  await expect(check).toBeChecked({ timeout: 60_000 })
+  await check.uncheck()
+  await page.reload()
+  await expect(page.getByRole('checkbox', { name: /Lesson scales only/ })).not.toBeChecked({ timeout: 60_000 })
+  await page.goto('/improvisation/free?song=A Foggy Day')
+  await expect(page.locator('.abcjs-staff').first()).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('checkbox', { name: /Lesson scales only/ })).toHaveCount(0)
+})
+
+// Free Improvisation writes the keys as they are played: the bars of a line keep their width
+// while notes are written into them
+test('Free Improvisation keeps the bar widths while notes are written', async ({ page }) => {
+  test.setTimeout(120_000)
+  await fakeMidiKeyboard(page)
+  await page.goto('/improvisation/free?song=Avalon')
+  await page.getByRole('button', { name: /Connect/ }).first().click()
+  await expect(page.getByRole('button', { name: 'Test keys' })).toBeVisible()
+  const barLines = () => page.locator('.abcjs-staff-wrapper').first().locator('.abcjs-bar')
+    .evaluateAll((bars) => bars.map((bar) => Math.round(bar.getBoundingClientRect().left)))
+  await expect(page.locator('.abcjs-staff').first()).toBeVisible({ timeout: 60_000 })
+  const before = await barLines()
+  await setTempo(page, 200)
+  await play(page)
+  await expect.poll(() => barNumber(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(1)
+  for (const note of [60, 62, 64, 65, 67, 69, 71, 72, 74, 76]) await tapMidiKey(page, note, 60)
+  await expect(page.locator('.tone-note-chord, .tone-note-color, .tone-note-approach, .tone-note-outside').first()).toBeVisible()
+  const after = await barLines()
+  expect(after.length).toBe(before.length)
+  after.forEach((x, i) => expect(Math.abs(x - before[i]), `bar line ${i + 1}`).toBeLessThanOrEqual(3))
+})
+
+// The chord chart of the Chord Player previews the next chorus's first bar too (Display > Next
+// chorus preview, on by default)
+test('the Chord Player previews the next chorus\'s first bar', async ({ page }) => {
+  await page.goto('/play-along/chords')
+  await expect(page.locator('.bar').first()).toBeVisible({ timeout: 60_000 })
+  // Several choruses by default: the next one's first bar is shown after the last
+  await expect(page.locator('.bar-preview')).toHaveCount(1)
+  const settings = page.getByRole('button', { name: 'Settings' })
+  if (await settings.isVisible()) await settings.click()
+  await page.getByRole('button', { name: /^Display/ }).click()
+  await page.getByRole('button', { name: /Next chorus preview On/ }).click()
+  await expect(page.locator('.bar-preview')).toHaveCount(0)
+})
+
+// A key written on the sheet redraws it: the colours of the notes already written never flash off
+// for a frame (watched on every animation frame)
+test('Free Improvisation keeps the notes coloured while new ones are written', async ({ page }) => {
+  test.setTimeout(120_000)
+  await fakeMidiKeyboard(page)
+  await page.goto('/improvisation/free?song=Avalon')
+  await page.getByRole('button', { name: /Connect/ }).first().click()
+  await expect(page.getByRole('button', { name: 'Test keys' })).toBeVisible()
+  await expect(page.locator('.abcjs-staff').first()).toBeVisible({ timeout: 60_000 })
+  await setTempo(page, 160)
+  await play(page)
+  await expect.poll(() => barNumber(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(1)
+  await page.evaluate(() => {
+    const w = window as unknown as { uncoloured: number }
+    w.uncoloured = 0
+    const look = () => {
+      const notes = [...document.querySelectorAll('.lead-sheet .abcjs-note')]
+      const bare = notes.filter((note) => ![...note.classList].some((name) => name.startsWith('tone-note-'))).length
+      w.uncoloured = Math.max(w.uncoloured, bare)
+      requestAnimationFrame(look)
+    }
+    requestAnimationFrame(look)
+  })
+  for (const note of [60, 64, 67, 72, 71, 69, 67, 65, 64, 62]) await tapMidiKey(page, note, 80)
+  await expect(page.locator('.tone-note-chord, .tone-note-color').first()).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { uncoloured: number }).uncoloured)).toBe(0)
 })

@@ -4,7 +4,9 @@
 // note messages (onMidiData) instead of owning the inputs. A screen leaving no longer disconnects
 // the keyboard the next one uses. Connect with no keyboard there looks for one for SEARCH_MS, says
 // it was not found for NOT_FOUND_MS, then offers Connect again (one plugged in later is still found).
+// Disconnect (the MIDI keyboard menu) stops listening until Connect is pressed again.
 
+import type { PluginListenerHandle } from '@capacitor/core'
 import { Midi, usesNativeMidi } from './nativeMidi'
 import { midiNoteChange } from './midiInput'
 
@@ -27,6 +29,8 @@ let state: MidiConnection = { connected: false, devices: [], notFound: false, er
 let connecting: Promise<void> | null = null
 let opened: { access: MIDIAccess | null } | null = null // MIDI listened to (Web MIDI's access, or null in the app)
 let searchTimer = 0
+let listening = false // between Connect and Disconnect: keyboards' messages are taken
+let nativeHandles: PluginListenerHandle[] = [] // the app plugin's listeners, removed on Disconnect
 const stateListeners = new Set<() => void>()
 const dataListeners = new Set<DataListener>()
 const listenedInputs = new WeakSet<MIDIInput>()
@@ -80,6 +84,7 @@ export function onMidiData(listener: DataListener): () => void {
  * message also proves a keyboard is there, should its name not have been reported (yet).
  */
 function receive(data: Uint8Array | readonly number[]): void {
+  if (!listening) return // disconnected: the keyboard is ignored
   if (!state.devices.length) setDevices(['MIDI keyboard'])
   if (midiNoteChange(data)?.pressed) window.dispatchEvent(new CustomEvent(MIDI_KEY_EVENT, { detail: performance.now() }))
   for (const listener of dataListeners) listener(data)
@@ -87,6 +92,7 @@ function receive(data: Uint8Array | readonly number[]): void {
 
 /** Listen to every connected Web MIDI input, each once, and note their names. */
 function refreshInputs(access: MIDIAccess): void {
+  if (!listening) return // disconnected: a keyboard plugged in does not connect itself
   const inputs = [...access.inputs.values()].filter((input) => input.state === 'connected')
   for (const input of inputs) {
     if (listenedInputs.has(input)) continue
@@ -104,14 +110,17 @@ function refreshInputs(access: MIDIAccess): void {
  * Asked again after a search gave up, it looks again with the connection already open.
  */
 async function openConnection(): Promise<void> {
+  listening = true
   if (opened) {
     if (opened.access) refreshInputs(opened.access) // the app's plugin reports its keyboards as they come
     search()
     return
   }
   if (usesNativeMidi()) {
-    await Midi.addListener('message', ({ data }) => receive(data))
-    await Midi.addListener('devices', ({ devices }) => setDevices(devices))
+    nativeHandles = [
+      await Midi.addListener('message', ({ data }) => receive(data)),
+      await Midi.addListener('devices', ({ devices }) => { if (listening) setDevices(devices) }),
+    ]
     opened = { access: null }
     setDevices((await Midi.start()).devices)
     search()
@@ -135,6 +144,24 @@ export function connectMidi(): Promise<void> {
     setState({ error: `MIDI access failed: ${String(cause)}` })
   }).finally(() => { connecting = null })
   return connecting
+}
+
+/**
+ * Disconnect the MIDI keyboards (the MIDI keyboard menu): their keys are no longer taken until
+ * Connect is pressed again. The app's plugin closes the devices; in a browser the inputs stay
+ * open but are ignored (Web MIDI cannot give its access back).
+ */
+export async function disconnectMidi(): Promise<void> {
+  window.clearTimeout(searchTimer)
+  listening = false
+  setState({ connected: false, devices: [], notFound: false, error: '' })
+  if (usesNativeMidi() && opened) {
+    opened = null
+    const handles = nativeHandles
+    nativeHandles = []
+    await Promise.all(handles.map((handle) => handle.remove().catch(() => {})))
+    await Midi.stop().catch(() => {})
+  }
 }
 
 /** Whether this device can read MIDI keyboards at all. */

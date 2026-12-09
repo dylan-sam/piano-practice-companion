@@ -41,8 +41,9 @@ function GameOptions({ falling, runner }: { falling?: FallingChoice; runner?: bo
 
 /**
  * The chart display options: the sheet size, Roman numerals, how minor is written, % for a repeated
- * bar and the sheet auto-scroller. `roman` is false where numerals would give an answer away (Name the
- * progression); `autoScroll` is shown where a whole sheet is read (player and sightreader).
+ * bar, the sheet auto-scroller and the next chorus preview. `roman` is false where numerals would give
+ * an answer away (Name the progression); `autoScroll` (with the next chorus preview) is shown where a
+ * whole sheet is read (player and sightreader).
  */
 export function DisplayOptions({ roman = true, autoScroll = false, falling, runner, mistakes = false }: {
   roman?: boolean; autoScroll?: boolean; falling?: FallingChoice; runner?: boolean
@@ -81,6 +82,12 @@ export function DisplayOptions({ roman = true, autoScroll = false, falling, runn
         <button className="share-option" aria-pressed={display.autoScroll} onClick={() => setDisplay({ autoScroll: !display.autoScroll })}>
           <span className="share-name">Sheet auto-scroller {display.autoScroll ? 'On' : 'Off'}</span>
           <span className="share-desc">While playing, scroll a long sheet so the highlighted bar stays near the middle of the screen.</span>
+        </button>
+      )}
+      {autoScroll && (
+        <button className="share-option" aria-pressed={display.nextChorus} onClick={() => setDisplay({ nextChorus: !display.nextChorus })}>
+          <span className="share-name">Next chorus preview {display.nextChorus ? 'On' : 'Off'}</span>
+          <span className="share-desc">With more choruses to come, the first bar of the next one is shown faded after the last bar, in its key.</span>
         </button>
       )}
       {mistakes && (

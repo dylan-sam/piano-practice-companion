@@ -3,6 +3,7 @@ import type { Part } from '../engine/arrange'
 import { BAND_PARTS, SYNC_RANGE } from '../audio/useMixer'
 import { Popover } from './Popover'
 import { DelayCheck } from './DelayCheck'
+import { MELODY_INSTRUMENTS, type MelodyInstrument } from '../audio/melodyInstrument'
 
 interface MixerProps {
   parts?: Part[] // omit an instrument that is not part of this exercise
@@ -19,18 +20,36 @@ interface MixerProps {
   onSync: (ms: number) => void
   playClicks?: (count: number, interval: number) => Promise<number[]> // the delay check's clicks
   level: () => { peak: number; rms: number } // output level in dBFS
+  melodyInstrument?: MelodyInstrument // the instrument the melody is played on
+  onMelodyInstrument?: (id: MelodyInstrument) => void // choose another (the Melody strip's name is a menu)
 }
 
+/**
+ * The name over the Melody strip, drawn as a button: it opens the menu of the melody's
+ * instruments, the one chosen ticked. It is the browser's own menu (a select laid over the name),
+ * so it opens whole wherever the mixer is, even in a scrolling panel, and as the system's picker
+ * on a phone.
+ */
+function MelodyMenu({ label, instrument, onChoose }: { label: string; instrument: MelodyInstrument; onChoose: (id: MelodyInstrument) => void }) {
+  return (
+    <label className="label melody-menu">
+      <span className="melody-menu-name">{label} <span aria-hidden="true">▾</span></span>
+      <select aria-label={`${label} instrument`} value={instrument} onChange={(event) => onChoose(event.target.value as MelodyInstrument)}>
+        {MELODY_INSTRUMENTS.map((item) => <option key={item.id} value={item.id}>{item.id === instrument ? `✓ ${item.name}` : item.name}</option>)}
+      </select>
+    </label>
+  )
+}
 
-/** Mix the instrument parts offered by the current screen, the metronome (Click, muted until turned on) and the Sync. */
+/** Mix the instrument parts offered by the current screen (the melody's instrument chosen from its name) and the Sync. */
 export function Mixer({ parts = BAND_PARTS, labels, volumes, muted, onVolume, onMute, master, masterMuted, onMaster, onMasterMute,
-  sync, onSync, playClicks, level }: MixerProps) {
-  const strips: Part[] = [...parts, 'click']
+  sync, onSync, playClicks, level, melodyInstrument, onMelodyInstrument }: MixerProps) {
+  const strips: Part[] = parts
   return (
     <Popover
       id="mixer"
       className="band"
-      active={parts.some((p) => muted[p]) || masterMuted || !muted.click || sync !== 0}
+      active={parts.some((p) => muted[p]) || masterMuted || sync !== 0}
       label={
         <>
           <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -45,7 +64,9 @@ export function Mixer({ parts = BAND_PARTS, labels, volumes, muted, onVolume, on
         <div className="mixer" aria-label="Mixer">
           {strips.map((part) => (
             <div key={part} className={`strip${muted[part] ? ' strip-muted' : ''}`}>
-              <span className="label">{labels[part]}</span>
+              {part === 'melody' && melodyInstrument && onMelodyInstrument
+                ? <MelodyMenu label={labels[part]} instrument={melodyInstrument} onChoose={onMelodyInstrument} />
+                : <span className="label">{labels[part]}</span>}
               <input
                 className="fader"
                 type="range"

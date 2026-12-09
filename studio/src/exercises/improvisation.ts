@@ -4,6 +4,7 @@
 // next key resolves it.
 
 import { barAtBeat, chordAfter, slotAtBeat, type Bar, type Slot, type Timeline } from '../engine/timeline'
+import type { Chord } from '../music/chords'
 import type { MelodyNote } from '../music/melody'
 import type { KeyCentre } from '../music/roman'
 import { NO_TONES, resolvesApproach, toneColor, type ToneColor, type ToneCounts } from './toneColors'
@@ -60,6 +61,12 @@ function chordSlotAt(timeline: Timeline, beat: number): Slot | undefined {
   return slot && slot.measure >= 0 && beat < slot.start + slot.beats ? slot : undefined
 }
 
+/**
+ * The notes suggested over a chord of a written bar (in sounding pitch classes; its key in force
+ * given in the sounding key), or null where nothing is suggested (suggestedNotes.ts).
+ */
+export type Suggest = (measure: number, chord: Chord, next: Chord | null, key: KeyCentre | undefined) => Set<number> | null
+
 /** Whether a note starts on a strong beat of its bar (1 and 3 in 4/4, the downbeat otherwise) and lasts a beat or more. */
 const longOnStrongBeat = (at: number, beats: number, barBeats: number) =>
   beats >= 1 - 1e-6 && Math.abs(at - Math.round(at)) < 1e-6 && (barBeats === 4 ? Math.round(at) % 2 === 0 : Math.round(at) === 0)
@@ -72,10 +79,12 @@ const longOnStrongBeat = (at: number, beats: number, barBeats: number) =>
  * (repeats) shows its last pass. Each note is coloured on the chord sounding where it starts,
  * the chord after it and the key of its bar (`keys`: the written key of each bar, barKeyCentres); a
  * short outside note followed by a half step onto a chord or colour tone is an approach tone,
- * a long one on a strong beat stays outside.
+ * a long one on a strong beat stays outside. With `suggest` (Lesson scales only) a note that
+ * is not a chord tone is green only when it is one of the notes suggested there, outside otherwise
+ * (an approach tone stays one); where nothing is suggested the general colours apply.
  */
 export function writeLine(keys: readonly PlayedKey[], timeline: Timeline, chorus: number, transpose: number, swing: number,
-  now: number, barKey: readonly KeyCentre[] = []): WrittenLine {
+  now: number, barKey: readonly KeyCentre[] = [], suggest?: Suggest): WrittenLine {
   // The keys of this chorus on the grid, the highest of keys struck together
   const starts = new Map<number, { key: PlayedKey; bar: Bar; barIndex: number }>()
   for (const key of keys) {
@@ -103,7 +112,11 @@ export function writeLine(keys: readonly PlayedKey[], timeline: Timeline, chorus
     const slot = chordSlotAt(timeline, start)
     const written = barKey[bar.measure]
     const inForce = written && { tonic: (written.tonic + transpose + 12) % 12, minor: written.minor }
-    colors.push(slot ? toneColor(key.pitch, slot.chord, { next: chordAfter(timeline, slot), key: inForce }) : 'outside')
+    const next = slot ? chordAfter(timeline, slot) : null
+    let color: ToneColor = slot ? toneColor(key.pitch, slot.chord, { next, key: inForce }) : 'outside'
+    const suggested = slot && suggest ? suggest(bar.measure, slot.chord, next ?? null, inForce) : null
+    if (suggested && (color === 'color' || color === 'outside')) color = suggested.has(((key.pitch % 12) + 12) % 12) ? 'color' : 'outside'
+    colors.push(color)
   })
   // A short outside note resolved a half step onto a chord or colour tone was an approach
   for (let i = 0; i + 1 < colors.length; i++) {

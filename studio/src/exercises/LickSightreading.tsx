@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useDisplayMode } from '../ui/display'
 import type { Player } from '../audio/player'
 import { MELODY_PARTS, useMixer } from '../audio/useMixer'
 import { useHeardBeat, usePausedAt, usePlayer } from '../audio/usePlayer'
 import { BASE_BPM, type Arrangement } from '../engine/arrange'
 import type { MelodyOccurrence } from '../engine/melody'
 import { defaultPatternForStyle, patternsForStyle, PIANO_PATTERNS } from '../engine/pianoPatterns'
-import { barAtBeat, chorusKeyOffset, type Timeline } from '../engine/timeline'
+import { barAtBeat, chorusKeyOffset, nextChorusPreview, type Timeline } from '../engine/timeline'
 import { warmUpMidi } from '../engine/warmup'
 import { reportError } from '../errorReports'
 import { loadBundledLeadSheets } from '../library/bundled'
@@ -41,11 +42,11 @@ import { useLessonGoal } from '../lessons/useLessonGoal'
 import { LessonDone } from '../lessons/LessonDone'
 import { infiniteLine, type InfiniteLine } from './sightReading'
 import { useEndlessLine } from './useEndlessLine'
-import { DEFAULT_READING, isReadingSettings, leftHandStage, useMelodyJudging, type ReadingSettings } from './useMelodyJudging'
+import { checkMode, DEFAULT_READING, isReadingSettings, leftHandStage, useMelodyJudging, type ReadingSettings } from './useMelodyJudging'
 import { useProgressionSources, useSongSource, type SourceMode } from './useSongSource'
 import { useBand } from './useBand'
 import { SongsToggle, SongWorkspace } from './SongWorkspace'
-import { arrangeMelody } from './melodyReading'
+import { arrangeMelody, checksChords, checksMelody } from './melodyReading'
 
 // The settings of this screen, kept on this device: how notes are judged, the lick and its layout
 interface LickSettings extends ReadingSettings {
@@ -98,6 +99,7 @@ function prepare(chart: ChartData, styleId: string, patternId: string | null, tr
 
 /** Play one lick over every chord of a song or of an endless line of progressions, on a MIDI keyboard. */
 export function LickSightreading() {
+  useDisplayMode('lick-sightreading') // this mode's own Display settings
   const playerRef = useRef<Player | null>(null)
   // Where the band was paused: Play goes on from there, the notes before it judged already
   const { pausedAt, hold: holdPause, forget: forgetPause } = usePausedAt(playerRef)
@@ -120,7 +122,7 @@ export function LickSightreading() {
   const band = useBand<string | null>(defaultPatternForStyle, BPM_RANGE)
   const { styleId, patternId, keyChoice, setKeyChoice, transpose, setTranspose, bpm, setBpm, choruses, setChoruses, practice, setPractice } = band
 
-  const { keyboard, feedback, chordFeedback, settleThrough, begin, resume, clear, keyListenerRef, ...reading } = useMelodyJudging(playerRef)
+  const { keyboard, feedback, chordFeedback, settleThrough, begin, go, resume, clear, keyListenerRef, ...reading } = useMelodyJudging(playerRef)
   // The arrangement playing, for the falling notes
   const [playingNotes, setPlayingNotes] = useState<MelodyOccurrence[]>([])
   const source = useSongSource({
@@ -196,9 +198,10 @@ export function LickSightreading() {
     // The next chunk of an infinite line waits on the second synthesizer (no gap at the hand-over)
     if (fromSeconds > 0) await player.play(prepared.arrangement.midi, fromSeconds)
     else await endless.play(prepared)
+    go() // the new song (or chunk) is playing: its beats judge its notes
     player.setRate(liveBpmRef.current / BASE_BPM)
     setPlaying(true)
-  }, [begin, resume, settings, endless, forgetPause])
+  }, [begin, go, resume, settings, endless, forgetPause])
 
   /** Arrange and play a song with the lick over it. */
   const startPlayback = useCallback(async (nextChart: ChartData, nextStyle = styleId, nextPattern = patternId,
@@ -253,7 +256,9 @@ export function LickSightreading() {
     forgetPause()
     if (endless.missed()) void switchToNext()
   }, () => STYLES.map(warmUpMidi))
-  const mixer = useMixer(playerRef, readiness, lesson?.mute)
+  // What Scoring checks is muted in the band once a keyboard is connected (the keyboard sounds it)
+  const mixer = useMixer(playerRef, readiness, { mode: 'lick-sightreading', mutedAtFirst: lesson?.mute,
+    played: { melody: checksMelody(checkMode(settings)), chords: checksChords(checkMode(settings)) } })
   const mixerProps = mixer(getStyle(styleId).comp.program)
   // The lesson's target: a whole song judged, or enough of an infinite line, right enough and fast enough
   const count = readingCount(reading)
@@ -438,7 +443,7 @@ export function LickSightreading() {
         <Wordmark>Lick Sightreading</Wordmark>
         <span className="topbar-spacer" />
         <DisplayMenu autoScroll falling={{ unavailable: falling.unavailable ?? undefined }} />
-        <MidiButton keyboard={keyboard} />
+        <MidiButton keyboard={keyboard} delayCheck />
         <SongsToggle source={source} />
       </header>
 
@@ -478,7 +483,8 @@ export function LickSightreading() {
           {falling.on && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} playClicks={mixerProps.playClicks} />}
           {shownChart && !falling.on && <ReadingSheet chart={shownChart} style={style} transpose={shownTranspose} position={position} beat={beat}
             playing={playing} loopPicking={loopPicking} loop={practice.loop} feedback={feedback} chordFeedback={chordFeedback} reading={reading}
-            bpm={liveBpm} hint={readingHint(reading.checking, 'the lick over each chord', leftHandStage(settings))} />}
+            bpm={liveBpm} hint={readingHint(reading.checking, 'the lick over each chord', leftHandStage(settings))}
+            preview={mode === 'infinite' ? null : nextChorusPreview(practice, choruses, playing, currentChorus, transpose)} />}
           {!chart && mode === 'pick' && <p className="sight-hint">Choose a chord chart (search the ChoCo catalog, or your own imported iReal Pro charts) and a lick: the lick is written over every chord of the chart.</p>}
           {!licks.length && <p className="sight-hint">Loading the licks...</p>}
           <HeldNotes held={keyboard.held} keyPc={heldKey} />

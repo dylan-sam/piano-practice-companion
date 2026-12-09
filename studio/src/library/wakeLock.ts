@@ -6,22 +6,33 @@
 // Adapted from PianoTeacher's src/state/wakeLock.ts (https://github.com/raxp122/PianoTeacher),
 // MIT License, Copyright (c) 2026 raxp122: take the lock only when wanted, take it again when the
 // page comes back into view (the browser gives it back when hidden), and accept a refusal
-// (battery saver).
+// (battery saver). In the native app (Android and iOS web views have no Screen Wake Lock) the
+// app's Midi plugin keeps the screen on instead (keepAwake / allowSleep).
 
 import { useEffect } from 'react'
 import { lastActivityAt, markActivity } from './practiceLog'
 import { onMidiData } from '../audio/midiConnection'
+import { Midi, usesNativeMidi } from '../audio/nativeMidi'
 
 const AWAKE_FOR = 10 * 60_000 // ms after the last activity the screen stays on
 const CHECK_EVERY = 30_000
 
 let lock: WakeLockSentinel | null = null
 let requesting = false
+let nativeAwake = false // the native app's keep-screen-on flag is set
 
-/** Take the lock when the screen should stay on, give it back when not. */
-async function update(practising: boolean): Promise<void> {
-  if (!('wakeLock' in navigator)) return
+/** Set or clear the native app's keep-screen-on flag (only when it changes). */
+async function updateNative(wanted: boolean): Promise<void> {
+  if (wanted === nativeAwake) return
+  nativeAwake = wanted
+  await (wanted ? Midi.keepAwake() : Midi.allowSleep()).catch(() => { nativeAwake = !wanted })
+}
+
+/** Take the lock (or set the native flag) when the screen should stay on, give it back when not. */
+export async function update(practising: boolean): Promise<void> {
   const wanted = practising && document.visibilityState === 'visible' && Date.now() - lastActivityAt() < AWAKE_FOR
+  if (usesNativeMidi()) return updateNative(wanted)
+  if (!('wakeLock' in navigator)) return
   if (wanted && !lock && !requesting) {
     requesting = true
     try {

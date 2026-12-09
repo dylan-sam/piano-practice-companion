@@ -140,7 +140,7 @@ describe('substitutions in the band and the downloads', () => {
     // The chord helper knows the chord written there
     expect(chordsOfBar(timeline, 0, 1)[1].written?.root).toBe(7)
     expect(chordsOfBar(timeline, 0, 0)[1].written).toBeUndefined()
-    const muted = { bass: false, comp: false, melody: false, click: true, drums: false }
+    const muted = { bass: false, comp: false, melody: false, drums: false }
     const request = { chart: iiVI, style: getStyle('swing'), patternId: null, transpose: 0, choruses: 2, bpm: 120, muted }
     expect(exportMidi({ ...request, practice })).not.toEqual(exportMidi({ ...request, practice: NO_PRACTICE }))
   })

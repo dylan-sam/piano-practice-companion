@@ -1,7 +1,8 @@
 import { MIDIControllers } from 'spessasynth_core'
 import { Sequencer, WorkletSynthesizer } from 'spessasynth_lib'
 import processorUrl from 'spessasynth_lib/dist/spessasynth_processor.min.js?url'
-import { lockVolume, masterGainFor, outputStage, SOUNDFONT_URL } from './mastering'
+import { lockProgram, lockVolume, masterGainFor, outputStage, SOUNDFONT_URL } from './mastering'
+import { keyVelocity } from './keyboardSound'
 
 const UNLOCK_EVENTS = ['pointerdown', 'touchend', 'keydown'] as const
 
@@ -67,8 +68,13 @@ export class Player {
   private queuedReady = false
   private startedAt = 0 // when the playing song was started (performance.now())
   private volumes = new Map<number, number>()
+  private programs = new Map<number, number>() // instruments chosen in the mixer (the melody's), locked on their channels
   // Loads go one at a time, so a warm-up load can't replace the song the user asked for
   private loading: Promise<void> = Promise.resolve()
+  // Counts the songs asked for (play, stop, a new arrangement taking over): a load that finishes
+  // after a newer request is dropped, so an older song (the question before, its old style) can
+  // never start or swap in over the newer one
+  private generation = 0
   private playRequested = false
   private waiting = false // wait mode: the band stands still until the keys due are played
   onEnded: () => void = () => {}
@@ -219,9 +225,10 @@ export class Player {
 
   // Loads the MIDI and starts playing from the given time (seconds of MIDI time)
   async play(midi: Uint8Array, fromSeconds = 0): Promise<void> {
-    const seq = this.requireSeq()
+    this.requireSeq()
     // Going on from where the band is (a new style, a new piano pattern...): no reset can be heard
     if (fromSeconds > 0 && this.isPlaying && this.bank) return this.takeOver(midi)
+    const generation = ++this.generation
     this.swapFloor = null // a song started anew is not held where an earlier one was
     this.playRequested = true
     // A song replacing a playing one (the next chunk of an endless exercise, a new arrangement
@@ -232,6 +239,8 @@ export class Player {
     const resumed = this.ctx.resume()
     await this.load(midi, 'arrangement.mid')
     await resumed
+    if (generation !== this.generation) return // a newer song was asked for (or Stop) while this one loaded
+    const seq = this.requireSeq() // (the deck it was loaded on: a newer request would have changed the generation)
     this.applyVolumes()
     // The start, set on the sequencer's private paused time too (see takeOver), so its clock does
     // not start from where the song before stopped
@@ -258,10 +267,13 @@ export class Player {
   private async takeOver(midi: Uint8Array): Promise<void> {
     this.queued = null
     this.queuedReady = false
+    const generation = ++this.generation
     const spare = await this.spareDeck()
     const next = this.loading.then(async () => {
+      if (generation !== this.generation) return // a newer song or Stop came first
       spare.seq.pause()
       await this.loadOn(spare.seq, midi, 'arrangement.mid')
+      if (generation !== this.generation) return // asked for something newer while it loaded: no swap
       const playing = this.seq
       const synth = this.synth
       if (!playing || !synth) return
@@ -355,8 +367,8 @@ export class Player {
   }
 
   private load(midi: Uint8Array, fileName: string): Promise<void> {
-    const seq = this.requireSeq()
-    const next = this.loading.then(() => this.loadOn(seq, midi, fileName))
+    // On the deck playing when its turn comes (a takeover before it may have swapped the decks)
+    const next = this.loading.then(() => this.loadOn(this.requireSeq(), midi, fileName))
     this.loading = next
     return next
   }
@@ -374,6 +386,7 @@ export class Player {
 
   stop(): void {
     if (!this.seq || !this.synth) return
+    this.generation++ // a song still loading does not start after Stop
     this.swapFloor = null
     this.startCeiling = null
     this.waiting = false
@@ -468,11 +481,26 @@ export class Player {
     for (const synth of this.synths()) this.applyVolume(synth, channel, volume)
   }
 
+  /** Play a channel on an instrument (a General MIDI program), whatever the songs loaded later ask for. */
+  setProgram(channel: number, program: number): void {
+    this.programs.set(channel, program)
+    for (const synth of this.synths()) lockProgram(synth, channel, program)
+  }
+
   /** Sound a player's MIDI key on a separate acoustic piano channel (always on the first synthesizer). */
   liveNoteOn(note: number, velocity: number): void {
     if (!this.live) return
     this.live.programChange(LIVE_PIANO_CHANNEL, 0)
     this.live.noteOn(LIVE_PIANO_CHANNEL, note, velocity)
+  }
+
+  /**
+   * A key of the person's MIDI keyboard: sounded on the live piano only when the Mixer's Keyboard
+   * strip is on (off by default: the keyboard makes its own sound), at its volume.
+   */
+  keyNoteOn(note: number, velocity: number): void {
+    const sounded = keyVelocity(velocity)
+    if (sounded !== null) this.liveNoteOn(note, sounded)
   }
 
   /** Release a player's monitored MIDI key without changing the backing track. */
@@ -495,10 +523,11 @@ export class Player {
     }
   }
 
-  // The mixer's volumes on a synthesizer (the playing one by default), after a song is loaded
+  // The mixer's volumes and instruments on a synthesizer (the playing one by default), after a song is loaded
   private applyVolumes(synth = this.synth): void {
     if (!synth) return
     this.volumes.forEach((v, ch) => this.applyVolume(synth, ch, v))
+    this.programs.forEach((program, ch) => lockProgram(synth, ch, program))
   }
 
   // Locks the volume so controllers in the MIDI file cannot override the mixer

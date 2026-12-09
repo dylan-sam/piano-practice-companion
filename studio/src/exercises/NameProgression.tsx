@@ -7,7 +7,7 @@ import { Mixer } from '../ui/Mixer'
 import { Popover } from '../ui/Popover'
 import { TopbarMenu } from '../ui/TopbarMenu'
 import { DisplayOptions } from '../ui/DisplayMenu'
-import { useDisplayChanged } from '../ui/display'
+import { useDisplayChanged, useDisplayMode } from '../ui/display'
 import { arrange, BASE_BPM } from '../engine/arrange'
 import { defaultPatternForStyle, patternsForStyle, PIANO_PATTERNS } from '../engine/pianoPatterns'
 import type { Timeline } from '../engine/timeline'
@@ -71,6 +71,7 @@ interface Arrangement {
 
 /** The Name the progression exercise: one question at a time, rounds of ten, levels and results. */
 export function NameProgression() {
+  useDisplayMode('name-progression') // this mode's own Display settings
   const playerRef = useRef<Player | null>(null)
   const timelineRef = useRef<Timeline | null>(null)
   const recent = useRef(new Set<string>())
@@ -114,7 +115,7 @@ export function NameProgression() {
     },
     () => STYLES.map(warmUpMidi),
   )
-  const mixer = useMixer(playerRef, readiness)
+  const mixer = useMixer(playerRef, readiness, { mode: 'name-progression' })
 
 
 

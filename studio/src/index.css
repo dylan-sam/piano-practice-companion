@@ -649,6 +649,11 @@ button:disabled {
 }
 
 /* A looped stretch is bracketed underneath, like a pencil mark */
+/* The next chorus's first bar after the last one: a faded look ahead */
+.bar-preview {
+  opacity: 0.35;
+}
+
 .bar-in-range::before {
   content: '';
   position: absolute;
@@ -775,6 +780,11 @@ button:disabled {
 .lead-note-missed path {
   fill: #d95757;
   stroke: #d95757;
+}
+
+/* The next chorus's first bar, after the last bar: a faded look ahead */
+.lead-preview {
+  opacity: 0.35;
 }
 
 /* Free Improvisation: each note written out, coloured by how it sits on its chord (chord tones keep the ink) */
@@ -1511,6 +1521,21 @@ input[type='range']::-moz-range-thumb {
   accent-color: var(--ink);
 }
 
+/* Free Improvisation: Lesson scales only (a long label that wraps on a phone) */
+.impro-check {
+  display: flex;
+  height: auto;
+  align-items: flex-start;
+  margin: 8px 0;
+  line-height: 1.4;
+}
+
+.impro-check input {
+  margin-top: 3px;
+  flex: none;
+}
+
+
 .sheet-input {
   min-width: 0;
   padding: 0;
@@ -1537,10 +1562,13 @@ input.sheet-title {
 
 .strip {
   display: grid;
+  grid-template-rows: 24px; /* the name's row, as tall as the Melody strip's menu, so the faders line up */
   justify-items: center;
   gap: 10px;
   width: 72px;
 }
+
+.strip > .label { align-self: end; }
 
 input.fader {
   writing-mode: vertical-lr;
@@ -1564,6 +1592,33 @@ input.fader::-webkit-slider-thumb {
 input.fader::-moz-range-thumb {
   width: 14px;
   height: 8px;
+}
+
+/* The Melody strip's name: drawn as a button, a select laid over it opens the menu of the melody's instruments */
+.melody-menu {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--control);
+  cursor: pointer;
+}
+
+.melody-menu:hover,
+.melody-menu:focus-within { border-color: var(--ink-2); }
+
+.melody-menu-name { white-space: nowrap; }
+
+.melody-menu select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px; /* no zoom on a phone when it opens */
 }
 
 .strip-value {
@@ -3360,13 +3415,17 @@ input.fader::-moz-range-thumb {
   .topbar-menu-items .strip,
   .topbar-menu-items .strip-master {
     grid-template-columns: 72px minmax(0, 1fr) 32px 64px;
+    grid-template-rows: none;
     align-items: center;
     gap: 10px;
     width: auto;
   }
 
   .settings-sheet .strip .label,
-  .topbar-menu-items .strip .label { justify-self: start; }
+  .topbar-menu-items .strip .label { justify-self: start; align-self: center; }
+
+  .settings-sheet .melody-menu,
+  .topbar-menu-items .melody-menu { justify-items: start; }
 
   .settings-sheet input.fader,
   .topbar-menu-items input.fader {
@@ -3807,7 +3866,10 @@ input.fader::-moz-range-thumb {
 .week-stop:first-child { padding-left: 0; }
 .week-line { position: absolute; left: 0; top: 19px; width: 26px; height: 3px; background: var(--line); }
 .week-done .week-line, .week-current .week-line, .week-started .week-line { background: var(--accent-2); }
-.week-stop small { margin-top: 3px; color: var(--muted); font-size: 11px; }
+/* The label clears the current week's larger circle, its glow and the selection ring (all labels
+   at the same height, so they stay in a row) */
+.week-stop small { margin-top: 12px; color: var(--muted); font-size: 11px; line-height: 1; }
+.week-current small { color: var(--ink); font-weight: 600; }
 
 .week-node {
   display: grid;

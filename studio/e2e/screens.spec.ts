@@ -206,3 +206,11 @@ test('the screen stays on while practising, not on the menus', async ({ page }) 
   await page.getByRole('link', { name: /^Back to the menu/ }).click()
   await expect.poll(log).toBe('on off')
 })
+
+// The home page's footer links the source download and, next to it, the GitHub repository
+test('the home page links the source and the GitHub repository', async ({ page }) => {
+  await page.goto('/')
+  const footer = page.locator('.home-footer')
+  await expect(footer.getByRole('link', { name: 'Source' })).toHaveAttribute('href', /source\.zip$/)
+  await expect(footer.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/dylan-sam/piano-practice-companion')
+})

@@ -39,7 +39,7 @@ and **ear training** (2 to 4).
 | 7 | 35 to 38 | The minor blues | Minor Study Blues, Black and Tan Fantasy |
 | 8 | 39 to 42 | Ballad and bossa | Embraceable You, 'S Wonderful, Tea for Two |
 | 9 | 43 to 45 | Modal playing | Modal Study |
-| 10 | 46 to 56 | Baroque Improvisation | figuration preludes: the opener, the march in fifths, the stretched cadence, the ending, a whole prelude; journeys to the neighbouring keys, the falling bass and the Monte; two voices in 3rds and 6ths ([below](#baroque-improvisation-unit-10)) |
+| 10 | 46 to 56 | Baroque Improvisation | figuration preludes: the opener, the march in fifths, the stretched cadence, the ending, a whole prelude; journeys to the neighbouring keys, the falling bass and the Monte; two voices in 3rds and 6ths; Bach's own pieces as the songs: the Prelude in C major BWV 846, the Prelude in C minor BWV 999, the Little Prelude BWV 939, the Minuet in G ([below](#baroque-improvisation-unit-10)) |
 | Review | 57 | Each unit's last song in a new key, faster; a recording of a blues and a standard | |
 
 The units and weeks are numbered from the program (`numberWeeks`; `unitName`
@@ -383,16 +383,40 @@ right hand two voices of its own, in 3rds and 6ths.
 
 Every step plays a section of a prelude, written by the exercise builder's
 **Baroque preludes** kind ([EXERCISES.md](EXERCISES.md#baroque-preludes)) and
-played by the **Baroque** band (straight, 60 BPM, a piano bass and a soft pulse),
+played by the exercise's own band (straight, 60 BPM, a piano bass and a soft pulse: the Baroque style),
 in one of four ways, each judged as it should be:
 
 | Way | Kind of step | Check (Scoring) | What is judged |
 |---|---|---|---|
 | Block chords | hands together | Chords only, any rhythm | each chord complete, its bass as the lowest note |
-| A written figuration read | the song | Melody and chords, bass note only | the right hand note by note, the left hand's bass |
+| A written figuration read | hands together | Melody and chords, bass note only | the right hand note by note, the left hand's bass |
+| One of Bach's pieces | the song (Lead Sheet Sightreading) | Melody and chords, bass note only | the right hand as Bach wrote it, the bass of each chord |
 | A figuration of your own | improvise | Chords only, on each beat | each chord complete, its bass lowest, a key on every beat |
 | Two voices of your own | improvise (Free Improvisation) | none | the chords alone (`exercise` in the link), every key written out and coloured by how it sits on the chord; a self-check |
 | Heard | listen | Melody only | nothing: the band plays the figuration and the bass |
+
+The **songs** of the unit are Bach's own pieces, written as lead sheets (the
+right hand on the staff, the harmony in chord symbols, the left hand's bass
+after the slash) and learnt part by part, each part on the week whose pattern
+it uses:
+
+| Week | Piece | Why there |
+|---|---|---|
+| 46 | Prelude in C major, BWV 846, bars 1 to 4 | the opener, in Bach's figure |
+| 47 | Prelude in C minor, BWV 999, bars 1 to 16 | the opener over a pedal, in minor |
+| 48 | BWV 846, bars 5 to 19 | a II-V-I to G, the falling bass, the ii-V-I home |
+| 49 | BWV 846, bars 20 to 35 | the long dominant pedal and the ending over the tonic |
+| 50 | BWV 846, whole | the plan of a whole prelude |
+| 51 | Little Prelude in C major, BWV 939 | a journey to the dominant key and back |
+| 52 | BWV 999, whole | the long way to G minor and a dominant pedal |
+| 53, 54 | BWV 939, then BWV 846, at tempo | the journeys again, as pieces for an audience |
+| 55, 56 | Minuet in G, BWV Anh. 114, bars 1 to 16, then whole | two voices of a real piece, and a journey to D |
+
+They come from the Mutopia Project's LilyPond scores (`studio/scripts/bach-pieces.mjs`,
+[DATA.md](DATA.md#lessons-tunes)). The whole pieces are songs of the catalogue
+(Lead Sheet Sightreading); the parts open in Exercises Sightreading, where they
+are listed under "Bach pieces in parts", and are not in the song catalogue. The
+exercise steps that read a written figuration are hands-together steps.
 
 When you play, the band's piano, bass and melody are muted (your two hands are
 the piano). The order follows the teaching of the sources: a progression in

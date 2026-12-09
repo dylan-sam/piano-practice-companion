@@ -1,6 +1,7 @@
 import Capacitor
 import CoreMIDI
 import Foundation
+import UIKit
 
 /// MIDI keyboard input for Chord Sightreading (iOS web views have no Web MIDI).
 /// Connects every CoreMIDI source (USB, Bluetooth, network), reads their MIDI 1.0
@@ -13,6 +14,8 @@ public class MidiPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "keepAwake", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "allowSleep", returnType: CAPPluginReturnPromise),
     ]
 
     private var client = MIDIClientRef()
@@ -44,6 +47,18 @@ public class MidiPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// Disconnect every source.
+    /// Keep the screen on while practising (MIDI notes are not touches): src/library/wakeLock.ts.
+    @objc func keepAwake(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = true }
+        call.resolve()
+    }
+
+    /// Let the screen go dark again when idle.
+    @objc func allowSleep(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = false }
+        call.resolve()
+    }
+
     @objc func stop(_ call: CAPPluginCall) {
         for source in connected { MIDIPortDisconnectSource(port, source) }
         connected = []

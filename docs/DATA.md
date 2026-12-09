@@ -580,7 +580,7 @@ catalog holds 143,324 passages. The exercises are built from them
 
 ## Piano patterns
 
-`data/left_hand_patterns.json` holds the 29 piano patterns offered in the app
+`data/left_hand_patterns.json` holds the 31 piano patterns offered in the app
 (the Lessons tab's song patterns among them, most after Siskind, Levine and
 Winn: [LESSONS.md](LESSONS.md)),
 with their styles and notes. Rebuild it with `python left_hand_patterns.py`;
@@ -705,6 +705,33 @@ Citation: M. Pfleiderer, K. Frieler, J. Abeßer, W.-G. Zaddach and B. Burkhart
 (eds.), *Inside the Jazzomat: New Perspectives for Jazz Research*, Schott
 Campus, Mainz (2017).
 
+## Lessons tunes
+
+`studio/public/leadsheets/lessons.json` holds the Lessons tab's tunes that are
+not in the catalog, built by `pnpm run lesson-songs`
+(`studio/scripts/build-lesson-songs.mjs`): the study tunes written for the
+Lessons tab (CC BY 4.0), What Is This Thing Called Love?, and a **Bach pieces**
+playlist for Unit 10. The parts its steps learn one at a time are in
+`studio/public/leadsheets/bach-parts.json` ("Bach pieces in parts"), read only
+by Exercises Sightreading, so the song catalogue lists each piece once:
+
+| Piece | Bars | Source score (Mutopia Project) | Licence |
+|---|---|---|---|
+| Prelude in C major, BWV 846 | 35 (parts 1–4, 5–19, 20–35) | typeset by Tobias Erbsland | public domain |
+| Prelude in C minor, BWV 999 | 43, in 3/4 (part 1–16) | typeset by Jakob Bagterp, for guitar in D minor: written here a step lower, in Bach's key | public domain |
+| Minuet in G, BWV Anh. 114 (Christian Petzold) | 32, in 3/4 (part 1–16) | typeset by Allen Garvin | public domain |
+| Little Prelude in C major, BWV 939 | 16 | typeset by Hajo Dezelski | CC BY-SA 3.0: the lead sheet adapted from it is shared under the same licence |
+
+The pieces were taken from the LilyPond scores of the Mutopia Project
+(github.com/MutopiaProject/MutopiaProject, `ftp/BachJS`): LilyPond played each
+score to MIDI, the notes were read from it, and the right hand's line (BWV 999:
+its upper voice, the sixteenths) became the melody. The chords were named from
+all the notes of each bar (the lowest note after the slash) and checked by hand
+against the score; the Minuet's ornament in bar 7 is left out. The result is
+kept as text in `studio/scripts/bach-pieces.mjs`, so building the file needs no
+LilyPond. The band of these pieces is the Baroque band of Unit 10, and their
+chord symbols are written as Bach spells them (F♯°7 in C minor).
+
 ## Rights
 
 ChoCo licenses its data under CC BY 4.0, except the collections derived from
@@ -721,6 +748,10 @@ Credit: J. de Berardinis, A. Meroño-Peñuela, A. Poltronieri and V. Presutti,
 "ChoCo: a Chord Corpus and a Data Transformation Workflow for Musical Harmony
 Knowledge Graphs", *Scientific Data* 10, 641 (2023).
 [Dataset](https://github.com/smashub/choco).
+
+The Lessons tunes are separate from the catalog ([above](#lessons-tunes)): the
+Bach pieces are public domain, except the Little Prelude BWV 939, adapted from
+a CC BY-SA 3.0 score and shared under that licence with its credit.
 
 Before publishing anything built on this catalog, check the rights for the
 songs, charts and titles you show: ChoCo's license covers its annotations, not

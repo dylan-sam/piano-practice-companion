@@ -58,3 +58,15 @@ export function chorusKeyOffset(plan: KeyPlan, chorus: number, transpose = 0): n
 export function newRandomKeySeed(): number {
   return Math.floor(Math.random() * 0x7fffffff)
 }
+
+/**
+ * The transposition of the next chorus's first bar, shown faded after the last bar of the sheet
+ * (null when no chorus follows: the last one playing, a single chorus, or a Practice loop, whose
+ * end is not the end of the sheet). Stopped, the next chorus is the second.
+ */
+export function nextChorusPreview(plan: KeyPlan & { loop?: [number, number] | null }, choruses: number, playing: boolean,
+  chorus: number, transpose = 0): number | null {
+  if (plan.loop || choruses < 2) return null
+  const next = playing ? chorus + 1 : 1
+  return next < choruses ? chorusKeyOffset(plan, next, transpose) : null
+}

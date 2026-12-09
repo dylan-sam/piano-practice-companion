@@ -4,7 +4,7 @@ import { JAZZ_WALTZ } from './jazzWaltz'
 import { longGroups } from '../engine/meter'
 import type { Chart } from '../music/chart'
 
-// The presets: the project's accompaniment styles, and the Baroque band of the prelude exercises.
+// The presets: the project's accompaniment styles; and the band an exercise brings (EXERCISE_STYLES), in no menu.
 const hit = (at: number, drum: DrumName, velocity: number): DrumHit => [at, drum, velocity]
 const countIn: DrumHit[] = [0, 1, 2, 3].map((at) => hit(at, 'sidestick', 70))
 
@@ -63,14 +63,17 @@ const withDrumFit = (style: StyleDefinition, fit: Partial<Record<number, number[
   ({ ...style, drums: { ...style.drums, fit } })
 
 /**
- * Baroque: a band for the prelude exercises (Lessons, Unit 10), straight and quiet. The bass is a
- * piano bass note held for each half bar, as in Bach's figuration preludes; the comp is a close
- * chord held for the bar; the drums only keep a soft pulse (a closed hi-hat on each beat).
+ * Baroque: the band of Unit 10's preludes and Bach pieces, also a style of every menu; straight and
+ * quiet. The bass is a piano bass note held for each half bar, as in Bach's figuration preludes; the
+ * comp (Held chords) is a close chord held for the bar, and its piano patterns are the basso
+ * continuo (a chord on each beat) and Bach's figure (the chord broken in sixteenths); the drums
+ * only keep a soft pulse (a closed hi-hat on each beat).
  */
 const BAROQUE: StyleDefinition = {
   id: 'baroque', name: 'Baroque', family: 'pop', swing: 0.5, tempo: { default: 60, min: 40, max: 300 },
   bass: { mode: 'pattern', program: 0, range: [36, 55], patterns: {
     '4': [[{ at: 0, dur: 1.95, tone: 'R' }, { at: 2, dur: 1.95, tone: 'R', vel: 80 }]],
+    '3': [[{ at: 0, dur: 2.95, tone: 'R' }]], // 3/4: held for the bar (the Prelude BWV 999, the Minuet)
     '2': [[{ at: 0, dur: 1.95, tone: 'R' }]],
     '1': [[{ at: 0, dur: 0.95, tone: 'R' }]],
   } },
@@ -108,12 +111,13 @@ export const STYLES: StyleDefinition[] = [
       hit(1, 'snare', 78), hit(1, 'hhClosed', 44), hit(1.5, 'hhClosed', 35),
       hit(2, 'kick', 76), hit(2, 'hhClosed', 44), hit(2.5, 'hhClosed', 35),
       hit(3, 'snare', 81), hit(3, 'hhClosed', 46), hit(3.5, 'hhClosed', 35)]),
+  BAROQUE,
   makeStyle('ballad', 'Ballad', 'pop', 0.5, 75, balladBass,
     [[[0, 2.8], [3, 0.9]], [[0, 3.8]]],
     [hit(0, 'kick', 55), hit(0, 'hhClosed', 31), hit(1, 'hhClosed', 27),
       hit(2, 'snare', 48), hit(2, 'hhClosed', 32), hit(3, 'hhClosed', 28)]),
-  BAROQUE,
 ]
+
 
 // A built-in style by id (swing when unknown)
 export function getStyle(id: string): StyleDefinition {
@@ -123,9 +127,12 @@ export function getStyle(id: string): StyleDefinition {
 
 /**
  * The style a song starts with: a song in 3/4 is played as a Jazz Waltz, whatever its chart
- * says (a 3/4 swing, ballad or folk tune alike); other songs take their chart's style.
+ * says (a 3/4 swing, ballad or folk tune alike), except a piece with its own band (Baroque); other
+ * songs take their chart's style.
  */
 export function styleForChart(chart: Pick<Chart, 'style' | 'time'>): string {
+  // The band a piece brings (the Baroque band of Unit 10's Bach pieces) plays its 3/4 as it is
+  if (chart.style === BAROQUE.id) return chart.style
   return chart.time?.[0] === 3 && chart.time[1] === 4 ? JAZZ_WALTZ.id : chart.style
 }
 

@@ -50,6 +50,15 @@ Web MIDI in the browser, so Chord Sightreading works the same everywhere.
 | Android | `android/app/src/main/java/com/eartraining/app/MidiPlugin.java` (`android.media.midi`, registered in `MainActivity`) | USB, Bluetooth and virtual devices; the manifest declares MIDI optional, so phones without it can install the app |
 | iOS | `ios/App/App/MidiPlugin.swift` (CoreMIDI, registered by `MainViewController`, set in `Main.storyboard`) | every MIDI source, MIDI 1.0 note messages |
 
+The same plugin keeps the screen on while you practise (`keepAwake` and
+`allowSleep`): the web views have no Screen Wake Lock, and notes from a MIDI
+keyboard are not touches, so the screen would go dark in the middle of a song.
+Android sets the window's `FLAG_KEEP_SCREEN_ON`, iOS turns the idle timer off;
+`studio/src/library/wakeLock.ts` asks for it on a practice screen while there
+was activity (a tap, a key, Play, a MIDI note) in the last 10 minutes, and gives
+it back after. An app built before these methods simply lets the screen sleep:
+rebuild the APK (or the iOS app) to get them.
+
 ### The Android back button
 
 The back button never quits the app by surprise

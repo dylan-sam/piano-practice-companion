@@ -9,6 +9,10 @@ export interface MidiPlugin {
   start(): Promise<{ devices: string[] }>
   /** Disconnect every MIDI source. */
   stop(): Promise<void>
+  /** Keep the screen on (the web view has no Screen Wake Lock): the window's keep-screen-on flag. */
+  keepAwake(): Promise<void>
+  /** Let the screen go dark again when idle. */
+  allowSleep(): Promise<void>
   /** A note message from a device: status, note and velocity bytes. */
   addListener(event: 'message', listener: (message: { data: number[] }) => void): Promise<PluginListenerHandle>
   /** The connected device names changed. */

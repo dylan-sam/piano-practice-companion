@@ -213,11 +213,15 @@ function HomeScreen({ page }: { page: MenuPage }) {
         Chord data from <a href="https://github.com/smashub/choco">ChoCo</a> (CC BY 4.0).
         Studio is based on <a href="https://github.com/canbmaj7/openstand">OpenStand</a> (AGPL-3.0).{' '}
         <a href={`${import.meta.env.BASE_URL}source.zip`}>Source</a>
+        {' · '}<a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
         <div className="home-reset"><BackupData /><DeleteAllData /><RecoverAppSongs /></div>
       </footer>
     </div>
   )
 }
+
+// The project's repository on GitHub (the home page's footer links it next to the source download)
+const REPOSITORY_URL = 'https://github.com/dylan-sam/piano-practice-companion'
 
 /** A menu page: the home screen, or an area's menu (its screens, with a way back). */
 export function Menu({ path }: { path: string }) {

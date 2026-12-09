@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useDisplayMode } from '../ui/display'
 import { barReadout } from './readingText'
 import type { Player } from '../audio/player'
 import { useMidiKeyboard } from '../audio/useMidiKeyboard'
@@ -8,7 +9,7 @@ import { arrange, BASE_BPM, type Part } from '../engine/arrange'
 import { defaultPatternForStyle, patternsForStyle, PIANO_PATTERNS } from '../engine/pianoPatterns'
 import type { Timeline } from '../engine/timeline'
 import { warmUpMidi } from '../engine/warmup'
-import { loadBundledLeadSheets } from '../library/bundled'
+import { isBachPart, loadBundledLeadSheets } from '../library/bundled'
 import { loadTunes } from '../library/db'
 import { useStoredSettings } from '../library/useStoredSettings'
 import { melodyClef, type NoteWriting, type Spelled } from '../music/abc'
@@ -84,6 +85,7 @@ function shownChart(excerpt: Excerpt, guesses: Record<number, Guess>, transpose:
 
 /** Melodic Dictation: hear an excerpt of a song or a lick, write its hidden notes on the staff, then check them. */
 export function MelodicDictation() {
+  useDisplayMode('melodic-dictation') // this mode's own Display settings
   const playerRef = useRef<Player | null>(null)
   const timelineRef = useRef<Timeline | null>(null)
 
@@ -119,7 +121,7 @@ export function MelodicDictation() {
     setPosition(null)
     forgetPause()
   }, () => STYLES.map(warmUpMidi))
-  const mixer = useMixer(playerRef, readiness)
+  const mixer = useMixer(playerRef, readiness, { mode: 'melodic-dictation' })
 
   /** Stop whatever is playing; the next Play starts the excerpt over. */
   const stop = useCallback(() => {
@@ -170,7 +172,8 @@ export function MelodicDictation() {
     void Promise.all([loadTunes(), loadBundledLeadSheets({ licks: true })])
       .then(([saved, bundled]) => {
         if (!active) return
-        const all = [...saved, ...bundled]
+        // (the parts of the Bach pieces repeat the whole pieces: left out)
+        const all = [...saved, ...bundled.filter((tune) => !isBachPart(tune.id))]
         setTunes(all)
         nextExcerpt(all)
       })
@@ -344,7 +347,7 @@ export function MelodicDictation() {
 
   // A MIDI keyboard writes the selected note (spelled by the key) and goes on to the next one
   const keyboard = useMidiKeyboard((note, _held, velocity) => {
-    playerRef.current?.liveNoteOn(note, velocity)
+    playerRef.current?.keyNoteOn(note, velocity)
     if (selected !== null && !results) write(selected, { pitch: note }, true)
   }, (note) => playerRef.current?.liveNoteOff(note))
 
@@ -436,7 +439,7 @@ export function MelodicDictation() {
       <header className="topbar">
         <Wordmark>Melodic Dictation</Wordmark>
         <span className="topbar-spacer" />
-        <MidiButton keyboard={keyboard} />
+        <MidiButton keyboard={keyboard} delayCheck />
         <Popover id="dictation-options" className="share exercise-display" label="Options"
           title="Choose how many notes to guess, where excerpts come from and what is shown"
           active={settings.chords || !settings.band || settings.sound || settings.alterations !== 'any'}>
@@ -492,7 +495,7 @@ export function MelodicDictation() {
           <>
             <LeadSheet chart={sheetChart} style={style} transpose={transpose}
               activeMeasure={at?.measure ?? null} beatInBar={at?.beatInBar ?? 0} barBeats={at?.barBeats ?? 4}
-              writing={writing} noteClasses={noteClasses} staffInput={staffInput} zoom={SHEET_ZOOM} />
+              writing={writing} noteClasses={noteClasses} staffInput={staffInput} zoom={SHEET_ZOOM} fixedBars />
 
             <section className="dictation-pad" aria-label="Write the notes">
               <KeyReferenceButtons minor={minor} shortcuts={REFERENCE_KEYS} playing={playing}

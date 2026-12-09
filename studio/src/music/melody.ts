@@ -11,12 +11,10 @@ export interface MelodyNote {
 
 export interface Melody {
   notes: MelodyNote[] // in time order
-  program?: number // General MIDI instrument of the melody (default: alto sax)
+  program?: number // General MIDI instrument of the melody, as its file gives it (the band plays the one chosen in the Mixer, audio/melodyInstrument.ts)
   source?: string // where the melody comes from, e.g. a transcription
 }
 
-// The instrument a melody is played with when its chart does not choose one
-export const DEFAULT_MELODY_PROGRAM = 65 // alto sax
 
 /** Whether a value is a valid melody (used when charts are imported or shared). */
 export function isMelody(value: unknown): value is Melody {
@@ -32,9 +30,6 @@ export function isMelody(value: unknown): value is Melody {
   }) && (melody.program === undefined || (Number.isInteger(melody.program) && Number(melody.program) >= 0 && Number(melody.program) <= 127)) &&
     (melody.source === undefined || typeof melody.source === 'string')
 }
-
-/** The program a melody plays with: its own, else the default. */
-export const melodyProgram = (melody: Melody): number => melody.program ?? DEFAULT_MELODY_PROGRAM
 
 /** A melody's notes grouped by written bar, in time order. */
 export function notesByBar(melody: Melody | undefined): Map<number, MelodyNote[]> {

@@ -233,7 +233,7 @@ kept under the result.
 | **Hear the key**: *Tonic* (T) and *Cadence* (Y) | the tonic triad, and I-IV-V-I in major or i-iv-V-i in minor |
 | **Key** | the source's key, a random key for each excerpt, or one fixed tonic. Placed notes move with a key change. |
 | **Style**, **Tempo**, **Choruses** | the band's style (with or without the band, it sets the swing), the tempo (excerpts start at most at 100), and how many times the excerpt plays |
-| **Mixer** | melody, bass, piano, drums and master volume, shared with the player; with the band off, melody and drums (the count-in) |
+| **Mixer** | melody, bass, piano, drums and master volume, shared with the player; with the band off, melody and drums (the count-in); the Melody strip's name chooses the melody's instrument (saxophone, piano, violin, guitar, flute) |
 
 ## Chord Sightreading
 
@@ -271,8 +271,8 @@ notes you play sound through an acoustic piano.
 
 | Control | Choices |
 |---|---|
-| Style | the drum groove: Swing, Bossa Nova, Latin, Ballad, Blues, Straight Pop/Rock, Baroque; a new style or bass pattern goes on from where the band is (in infinite mode too), and the chords already played keep their colours |
-| Bass pattern | Walking Bass, Boogie Walking Bass, Latin Bassline, Ballad Bassline, Root-Fifth Bassline, Baroque Bassline, for any style |
+| Style | the drum groove: Swing, Bossa Nova, Latin, Ballad, Blues, Straight Pop/Rock; a new style or bass pattern goes on from where the band is (in infinite mode too), and the chords already played keep their colours |
+| Bass pattern | Walking Bass, Boogie Walking Bass, Latin Bassline, Ballad Bassline, Root-Fifth Bassline, for any style |
 | Key | the song's key, a random key (chosen when a song loads), or any key |
 | Tempo, choruses, Practice | as in the player (loop, keys, speed up); choosing keys or a speed-up while the band plays goes on from where it is, with the choruses needed to go round the keys, and the chords already played keep their colours; a new loop starts over |
 | Substitutions | as in the players (not in infinite mode): the band plays the chosen chord substitutions, the sheet shows them in blue, and the chords to play are the substitutes |
@@ -287,7 +287,6 @@ Each style starts with its natural bass:
 | Bossa Nova, Latin | Latin Bassline |
 | Ballad | Ballad Bassline |
 | Straight Pop/Rock | Root-Fifth Bassline |
-| Baroque | Baroque Bassline (each chord's bass held for a half bar) |
 
 In other meters the bass follows the drums: a bar of 5/4, 6/4 or 7/4 is played in
 groups of beats (3 + 2, 3 + 3, 4 + 3), the bass pattern starting again on each
@@ -424,7 +423,35 @@ auto-scroller On/Off).
 | Key | the song's key, a random key, or any key; the sheet is redrawn in that key |
 | Tempo, choruses, Practice | as in the players (loop, keys, speed up); keys and speed-up apply without starting over, as in Chord Sightreading |
 | Substitutions | as in the players: the band plays the chosen substitutes (in blue on the sheet; with Check > Both, the left hand plays them), never under a melody note of a beat or more it clashes with |
-| Mixer | bass, piano, drums and melody: the band plays the melody too, so turn the Melody slider down or mute it to read on your own |
+| Mixer | bass, piano, drums and melody: the band plays the melody too, so turn the Melody slider down or mute it to read on your own; with a MIDI keyboard connected, what Scoring checks is muted, since your keyboard sounds it: the melody when the melody is scored, the piano when the chords are (Chord Sightreading: the piano). A change of Scoring mutes the new part and turns back on a part muted this way that is no longer played; a part you turn on or off yourself stays as you set it. The **Melody** button opens the menu of its instruments, the one playing ticked. Levels and mutes are kept for each mode (each screen), the master volume and the Sync for all; there is no metronome strip. The app does not sound your MIDI keyboard's keys (the keyboard makes its own sound, and the app's would double each note, a little late): see the MIDI keyboard menu below |
+
+**The MIDI keyboard menu.** Once a keyboard is connected (or being looked
+for), the top bar's button shows its name and opens a menu: **Delay check**
+(opens the Mixer, where the check measures the whole delay: the app's sound
+reaching you, through the speakers or Bluetooth headphones, plus your MIDI keys
+reaching the app; the Sync is set to make up for both),
+**Play MIDI keys sound through the app** (Off by default: turn it on only if the
+keyboard has no speaker or is muted and you want to hear it through this device;
+one setting for every screen, the games too) and **Disconnect** (the keyboard is
+ignored until Connect is pressed again).
+
+**Display > Next chorus preview** (on by default, in every player and
+sight-reader: chord charts and lead sheets) shows the next chorus's first bar
+faded after the last bar, as below; Free Improvisation shows its chords only.
+Each mode keeps its own Display settings.
+
+The sheet is drawn for reading time at a glance: the bars of each staff line
+have the same width, whatever their number of notes (abcjs spaces notes by
+their count; `studio/src/ui/evenBars.ts` stretches or narrows each bar after
+drawing, a crowded bar keeping at least 70% of its width). While another
+chorus follows (several choruses, no Practice loop), the first bar of the next
+chorus is written faded after the last bar, in its key (with Practice > Keys, the
+new key signature shows): you see where the music goes before the sheet goes
+back up. It is not judged.
+
+**Play from the beginning** starts the judging again: the colours of the notes
+played before are cleared, and the clock of the song being replaced cannot mark
+the new play-through's notes missed while the new one loads.
 
 The notes you play sound through an acoustic piano. Swing and Blues play
 eighth-note "ands" late, and the notes are expected where the band swings them.
@@ -472,8 +499,17 @@ the step asks for this exercise.
 
 The kind of Unit 10 of the Lessons ([LESSONS.md](LESSONS.md#baroque-improvisation-unit-10)),
 in `studio/src/exercises/builder/baroque.ts`: a section of a figuration prelude in
-the style of J. S. Bach, a chord a bar, played straight and slowly (60 BPM) by the
-**Baroque** band (a piano bass held for each half bar, a soft hi-hat on each beat).
+the style of J. S. Bach, a chord a bar, played straight and slowly (60 BPM) by a
+band of its own (a piano bass held for each half bar, a soft hi-hat on each beat,
+held chords): **Baroque**, also a style of every menu. Its piano patterns are
+Held chords (the band's own comping), **Basso continuo** (a chord in the right
+hand with each beat, as the thoroughbass treatises of Gasparini and Heinichen
+teach the keyboard player) and **Arpeggio (Bach's figure)** (an eighth's rest,
+then the triad broken upwards in sixteenths, as in the Prelude in C major). Both
+are written for each meter rather than fitted from 4/4: in 3/4 the continuo
+strikes three chords and the figure runs through the whole bar (as in the
+Prelude BWV 999), in 5/4 it starts again after three beats, in 6/8 the chord
+falls on each dotted quarter and the figure starts on each one.
 
 | Setting | Choices |
 |---|---|
@@ -660,6 +696,10 @@ starts again at each chorus (each sheet of an infinite line).
   until its key goes up or the next note starts; a held key grows with the band.
 - Notes are written in the key of the song, so they are spelled with its
   sharps or flats.
+- Every bar of a staff line keeps the same width while notes are written into
+  it (a crowded bar is narrowed rather than widened), so the sheet does not
+  move as you play; only the notes inside a bar are spaced again. Melodic
+  Dictation's sheet does the same as you write notes.
 
 Each note is coloured after the note coloration of Impro-Visor, on the chord
 sounding where it starts, and the line under the sheet counts each kind (with
@@ -708,6 +748,21 @@ the band is, the page kept. For a lesson song, the song's
 **scale ideas** for the part being played (**Show all** lists every part) sit
 under the sheet, from its scale map (`studio/src/lessons/scaleMaps.ts`,
 [LESSONS.md](LESSONS.md#scales)).
+
+**Lesson scales only** (under the colour counts, kept on the device, on by
+default) appears where the step suggests notes: a lesson song with a scale map,
+or the chords of a lesson's exercise (Unit 10's two voices). With it on, a note
+that is not a chord tone is green only when it is one of the suggested notes
+over the chord sounding, and red otherwise (it can still turn blue as an
+approach tone); off, the general colours above apply. The suggested notes
+(`studio/src/exercises/suggestedNotes.ts`) are the scales of the map's ideas
+for the part being played that apply to the chord: an idea for the whole part
+applies to every chord, one naming chords ("over the {7}7 bars") to the chords
+on those roots, one "going to" a chord only when that chord follows; a scale's
+name is read from the idea ("{0} major pentatonic, or {0} blues scale", chord
+tones listed, "Mixolydian of each" dominant). Where no idea applies, the general
+colours apply. An exercise suggests the scale of the key in force (harmonic minor
+in a minor key).
 
 Keys in the count-in are not written. Opened from a lesson, the band's piano
 starts muted so your left hand is heard.

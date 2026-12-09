@@ -69,11 +69,14 @@ const chordKey = (slot: Slot) => `${slot.measure}:${slot.chordIndex}`
 
 /**
  * The judge of what is played on the MIDI keyboard: keys are judged against the melody notes and
- * the chords due, what has passed is settled, and every key sounds on the live piano. Checking
+ * the chords due, what has passed is settled, and every key sounds on the live piano when the Mixer's Keyboard strip is on. Checking
  * both, a key that is not the melody note due but belongs to the chord goes to the chords only.
  */
 export function useMelodyJudging(playerRef: RefObject<Player | null>) {
   const judgeRef = useRef<MelodyJudge | null>(null)
+  // A new play-through is begun but its song is still loading: the clock still reads the song it
+  // replaces, so its beats must not settle (and mark missed) the new notes
+  const holdRef = useRef(false)
   const chordJudgeRef = useRef<ChordJudge | null>(null)
   const chordScoreRef = useRef<ChordScore>(NO_CHORDS)
   const scoringRef = useRef(false)
@@ -109,6 +112,7 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
 
   /** Show the notes and chords whose time has ended as wrong or missed (in wait mode, the band first waits for those due). */
   const settleThrough = useCallback((targetBeat: number) => {
+    if (holdRef.current) return
     wait(targetBeat)
     const missedChords = chordJudgeRef.current?.expire(targetBeat) ?? []
     if (scoringRef.current) {
@@ -167,11 +171,11 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     setScore({ ...judge.score })
   }, [markChords])
 
-  /** Judge a key against the melody note and the chord due now, and sound it on the live piano. */
+  /** Judge a key against the melody note and the chord due now, and sound it on the live piano if the Keyboard strip is on. */
   const onNoteOn = useCallback((note: number, held: Set<number>, velocity: number) => {
     const player = playerRef.current
-    player?.liveNoteOn(note, velocity)
-    if (!player?.isPlaying || !scoringRef.current) return
+    player?.keyNoteOn(note, velocity)
+    if (!player?.isPlaying || !scoringRef.current || holdRef.current) return
     const beat = player.heardPosition * BASE_BPM / 60
     judgeKey(beat, note, held)
     if (player.isWaiting) wait(beat) // the band goes on once all that is due is played
@@ -196,6 +200,7 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     }
     judgeRef.current = melody
     chordJudgeRef.current = chords
+    holdRef.current = true // until go(): the song of this play-through is not playing yet
     setFeedback({})
     setChordFeedback({})
     clearBarMistakes() // the bars of a new play-through (or of an endless exercise's next chunk)
@@ -225,10 +230,14 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     setChordTotal(chords ? doneChords + chords.total - timeline.slots.filter((s) => s.chordIndex >= 0 && s.start + s.beats <= fromBeat).length : 0)
   }, [])
 
+  /** The song of the play-through begun is playing: its beats settle its notes from now on. */
+  const go = useCallback(() => { holdRef.current = false }, [])
+
   /** Forget the judges and the scores (another song is on the stand). */
   const clear = useCallback(() => {
     judgeRef.current = null
     chordJudgeRef.current = null
+    holdRef.current = false
     chordScoreRef.current = NO_CHORDS
     setFeedback({})
     setChordFeedback({})
@@ -245,5 +254,5 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     judged: score.correct + score.wrong + score.missed + chordScore.correct + chordScore.missed,
   }), [score, chordScore])
 
-  return { keyboard, feedback, chordFeedback, barMistakes, answers, score, chordScore, total, chordTotal, checking, waiting, settleThrough, begin, resume, clear, keyListenerRef }
+  return { keyboard, feedback, chordFeedback, barMistakes, answers, score, chordScore, total, chordTotal, checking, waiting, settleThrough, begin, go, resume, clear, keyListenerRef }
 }

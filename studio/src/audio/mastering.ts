@@ -2,7 +2,8 @@
 // sounds like the band in the app: the mixer's channel volumes, the master gain and the limiter.
 // No SpessaSynth import here, so the export can use it without loading the live player.
 
-export const SOUNDFONT_URL = `${import.meta.env.BASE_URL}soundfonts/openstand.sf3`
+// The sound bank; its query names its version, so a browser fetches it again when it changes (2: violin and flute added)
+export const SOUNDFONT_URL = `${import.meta.env.BASE_URL}soundfonts/openstand.sf3?v=2`
 
 // About +10 dB: brings the band from around -28 dBFS (RMS) to the level of other music
 const MASTER_GAIN = 3.2
@@ -29,6 +30,21 @@ export function outputStage(ctx: BaseAudioContext, volume: number): { input: Gai
 export interface VolumeTarget {
   midiChannels: readonly ({ lockController(controller: number, isLocked: boolean): void } | undefined)[]
   controllerChange(channel: number, controller: number, value: number): void
+}
+
+/** A synthesizer whose channel instruments can be set and locked (SpessaSynth's live one). */
+export interface ProgramTarget {
+  midiChannels: readonly ({ setSystemParameter(parameter: 'presetLock', value: boolean): void } | undefined)[]
+  programChange(channel: number, program: number): void
+}
+
+/** Set a channel's instrument and lock it, so the program changes in the MIDI file cannot override the mixer's choice. */
+export function lockProgram(synth: ProgramTarget, channel: number, program: number): void {
+  const midiChannel = synth.midiChannels[channel]
+  if (!midiChannel) return
+  midiChannel.setSystemParameter('presetLock', false)
+  synth.programChange(channel, program)
+  midiChannel.setSystemParameter('presetLock', true)
 }
 
 /** Set a channel's volume and lock it, so the volume controllers in the MIDI file cannot override the mixer. */

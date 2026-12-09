@@ -43,8 +43,9 @@ export function Transport(props: TransportProps) {
   const loading = readiness.kind === 'loading'
   // Keep a tempo inside the allowed range
   const clampBpm = (v: number) => Math.max(bpmRange[0], Math.min(bpmRange[1], v))
-  const styleName = [...STYLES, ...(props.extraStyles ?? [])].find((style) => style.id === props.styleId)?.name ?? 'Style'
-  const compName = props.styleId === 'bossa-nova' ? 'Bossa chord comp 1' : `${styleName} chord comping`
+  const styles = [...STYLES, ...(props.extraStyles ?? [])]
+  const styleName = styles.find((style) => style.id === props.styleId)?.name ?? 'Style'
+  const compName = props.styleId === 'baroque' ? 'Held chords' : props.styleId === 'bossa-nova' ? 'Bossa chord comp 1' : `${styleName} chord comping`
 
   // Arrangement settings, plus the screen's own (practice, mixer): in the bar, or in the Settings panel on phones and tablets
   const settings = (
@@ -53,7 +54,7 @@ export function Transport(props: TransportProps) {
       <label className="control">
         <span className="label">Style</span>
         <select className="select" value={props.styleId} onChange={(e) => props.onStyle(e.target.value)}>
-          {[...STYLES, ...(props.extraStyles ?? [])].map((s) => (
+          {styles.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
             </option>

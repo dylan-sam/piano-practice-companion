@@ -6,7 +6,7 @@ import { useMixer } from '../audio/useMixer'
 import { useHeardBeat, usePausedAt, usePlayer } from '../audio/usePlayer'
 import { arrange, BASE_BPM, type Arrangement } from '../engine/arrange'
 import { BASS_PATTERNS, defaultBassPatternForStyle, type BassPatternId } from '../engine/bassPatterns'
-import { barAtBeat, slotAtBeat, chorusKeyOffset, type Slot, type Timeline } from '../engine/timeline'
+import { barAtBeat, slotAtBeat, chorusKeyOffset, nextChorusPreview, type Slot, type Timeline } from '../engine/timeline'
 import { warmUpMidi } from '../engine/warmup'
 import { reportError } from '../errorReports'
 import { loadTunes } from '../library/db'
@@ -23,7 +23,7 @@ import { RunnerView, type RunnerEvents } from '../game/runner/RunnerView'
 import { GameSync } from '../game/GameSync'
 import { chordLabel } from '../music/chords'
 import { symbolText } from '../music/chordText'
-import { displayText, readerFromAddress, useDisplay } from '../ui/display'
+import { displayText, readerFromAddress, useDisplay, useDisplayMode } from '../ui/display'
 import { ImportDialog } from '../ui/ImportDialog'
 import { Mixer } from '../ui/Mixer'
 import { Practice } from '../ui/Practice'
@@ -53,6 +53,8 @@ type Feedback = Record<string, 'correct' | 'missed'>
 const MISTAKES_KEY = 'eartraining:sightreading:mistakes'
 const SEVENTHS_KEY = 'eartraining:sightreading:sevenths' // percent of 7th-chord versions
 const VOICING_KEY = 'eartraining:sightreading:voicing' // how chords must be voiced (voicing drills)
+// Chord Sightreading: you play the chords (the band's piano is muted for a MIDI keyboard)
+const CHORDS_PLAYED = { melody: false, chords: true }
 const INFINITE_GOAL_CHORDS = 16 // a line reaches a lesson's target after this many chords judged
 const MIDI_PARTS = ['bass', 'drums'] as const
 // The three sources of chords
@@ -86,6 +88,7 @@ function feedbackKey(slot: Slot): string {
 
 /** Practice reading song chords or an endless stream using a MIDI keyboard. */
 export function ChordSightreading() {
+  useDisplayMode('chord-sightreading') // this mode's own Display settings
   const playerRef = useRef<Player | null>(null)
   // Where the band was paused: Play goes on from there, the chords before it judged already
   const { pausedAt, hold: holdPause, forget: forgetPause } = usePausedAt(playerRef)
@@ -183,7 +186,7 @@ export function ChordSightreading() {
   /** Accept a complete MIDI voicing during the slot in which it is played. */
   const onNoteOn = useCallback((note: number, held: Set<number>, velocity: number) => {
     const player = playerRef.current
-    player?.liveNoteOn(note, velocity)
+    player?.keyNoteOn(note, velocity)
     if (!player?.isPlaying) return
     const currentBeat = player.heardPosition * BASE_BPM / 60
     const slot = judgeRef.current?.accept(currentBeat, held)
@@ -292,7 +295,7 @@ export function ChordSightreading() {
     // Normally the next chunk starts just before this one ends; this covers a missed switch
     if (endless.missed()) void switchToNext()
   }, () => STYLES.map(warmUpMidi))
-  const mixer = useMixer(playerRef, readiness, lesson?.mute)
+  const mixer = useMixer(playerRef, readiness, { mode: 'chord-sightreading', mutedAtFirst: lesson?.mute, played: CHORDS_PLAYED })
   const mixerProps = mixer(style.comp.program)
 
   useEffect(() => {
@@ -484,7 +487,7 @@ export function ChordSightreading() {
         <span className="topbar-spacer" />
         {/* The infinite line scrolls on its own, so the sheet auto-scroller is not offered there */}
         <DisplayMenu autoScroll={mode !== 'infinite'} runner mistakes={mode !== 'infinite'} />
-        <MidiButton keyboard={keyboard} />
+        <MidiButton keyboard={keyboard} delayCheck />
         <SongsToggle source={source} />
       </header>
 
@@ -536,7 +539,8 @@ export function ChordSightreading() {
             transpose={shownTranspose} activeMeasure={position?.measure ?? null}
             beatInBar={position ? beat - position.start : 0} barBeats={position?.beats ?? 4}
             chordFeedback={feedback} selectedBar={loopPicking.firstBar}
-            onBarClick={loopPicking.picking ? loopPicking.chooseBar : undefined} autoScroll={playing} />}
+            onBarClick={loopPicking.picking ? loopPicking.chooseBar : undefined} autoScroll={playing}
+            preview={nextChorusPreview(practice, choruses, playing, currentChorus, transpose)} />}
           {reachedGoal && <LessonDone />}
           {waiting && <p className="melody-score" role="status"><span className="score-waiting">Waiting for you: play the chord due</span></p>}
           {chart && <p className="sight-hint">Play each chord on your keyboard before the next chord begins{voicing === 'any' ? '' : `, voiced as asked: ${VOICINGS.find((option) => option.id === voicing)?.text}`}. Green means correct; red means its time expired.</p>}

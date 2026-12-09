@@ -15,7 +15,8 @@ import { boxIn, classNumber, lineOf, staffBoxes, symbolBox, union, type Box, typ
 import { useTwoBarRows } from './useNarrowScreen'
 import { useStaffInput, type Ghost, type StaffInput } from './useStaffInput'
 import { spelledName } from '../music/staff'
-import { loadAbcjs } from './abcjsLoad'
+import { loadAbcjs, loadedAbcjs, type Abcjs } from './abcjsLoad'
+import { evenBars, MIN_SCALE } from './evenBars'
 
 interface LeadSheetProps {
   chart: ChartData
@@ -35,10 +36,14 @@ interface LeadSheetProps {
   noteClasses?: Record<number, string> // a class for the drawing of some melody notes, by index
   staffInput?: StaffInput | null // notes that can be written on the staff
   zoom?: number // draw the music larger (short excerpts): the layout width is divided by it
+  preview?: number | null // the first bar of the next chorus, in this transposition, drawn faded after the last bar
+  fixedBars?: boolean // every bar of a line exactly the same width, however crowded (notes written as they are played)
+  previewNotes?: boolean // the preview shows the bar's melody (false: its chords only, the notes being yours)
 }
 
 
 const STAFF_WIDTH = 900 // abcjs layout width; the drawing then scales to the sheet's width
+const FIXED_MIN_SCALE = 0.25 // fixedBars: a crowded bar may be narrowed this far to keep the widths equal
 const PHONE_STAFF_WIDTH = 520
 const CLICK_ABOVE = 50 // a bar can be picked from this far above its staff (its chord symbols)...
 const CLICK_BELOW = 20 // ...and below it
@@ -169,12 +174,58 @@ function chordElementsByBar(score: Element, drawnBars: number[]): Map<number, El
 }
 
 /** Render a chart that has a melody as an engraved lead sheet that follows playback. */
+const RESULT_CLASSES = ['lead-note-correct', 'lead-note-wrong', 'lead-note-missed']
+
+/**
+ * Colour the drawn notes a player has played right, wrong or missed: each result goes to the
+ * drawn note of its bar that starts nearest to it (the drawing rounds starts to its grid), the
+ * result given last winning. Returns the elements coloured.
+ */
+function paintFeedback(notes: readonly DrawnNote[], feedback: Record<string, 'correct' | 'wrong' | 'missed'> | undefined): Element[] {
+  const marked: Element[] = []
+  for (const [key, result] of Object.entries(feedback ?? {})) {
+    const [bar, at] = key.split(':').map(Number)
+    const drawn = notes.filter((n) => n.bar === bar && !n.rest && Math.abs(n.at - at) < FEEDBACK_REACH)
+      .sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0]
+    if (!drawn) continue
+    drawn.element.classList.remove(...RESULT_CLASSES)
+    drawn.element.classList.add(`lead-note-${result}`)
+    marked.push(drawn.element)
+  }
+  return marked
+}
+
+/** Give drawn notes the classes an exercise asks for, by note index. Returns each element and class given. */
+function paintClasses(notes: readonly DrawnNote[], classes: Record<number, string> | undefined): [Element, string][] {
+  const marked: [Element, string][] = []
+  if (!classes) return marked
+  for (const note of notes) {
+    const name = note.note === undefined ? undefined : classes[note.note]
+    if (!name) continue
+    for (const part of name.split(' ')) {
+      note.element.classList.add(part)
+      marked.push([note.element, part])
+    }
+  }
+  return marked
+}
+
+/** Colour a new drawing at once with the results and classes of the moment (the effects keep them up to date after). */
+function paintNotes(notes: readonly DrawnNote[], feedback: Record<string, 'correct' | 'wrong' | 'missed'> | undefined,
+  classes: Record<number, string> | undefined): void {
+  paintFeedback(notes, feedback)
+  paintClasses(notes, classes)
+}
+
 export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, barBeats, range, onBarClick, autoScroll, noteFeedback,
-  chordFeedback, writing, noteClasses, staffInput, zoom = 1 }: LeadSheetProps) {
+  chordFeedback, writing, noteClasses, staffInput, zoom = 1, preview: previewAsked = null, fixedBars = false, previewNotes = true }: LeadSheetProps) {
   const display = useDisplay()
+  // Display > Next chorus preview turns the look ahead off
+  const preview = display.nextChorus ? previewAsked : null
   const phone = useTwoBarRows()
   const keyPc = (chart.key + transpose + 12) % 12
-  const { abc, events } = useMemo(() => melodyToAbc(chart, transpose, display, phone ? 2 : 4, writing), [chart, transpose, display, phone, writing])
+  const { abc, events } = useMemo(() => melodyToAbc(chart, transpose, display, phone ? 2 : 4, writing, preview, previewNotes),
+    [chart, transpose, display, phone, writing, preview, previewNotes])
   // The chart bars abcjs draws, in order (spacers are left out)
   const drawnBars = useMemo(() => chart.bars.flatMap((bar, index) => (bar.spacer ? [] : [index])), [chart])
   const sheetRef = useRef<HTMLElement>(null)
@@ -186,10 +237,18 @@ export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, b
     clickRef.current = onBarClick
   }, [onBarClick])
 
-  // Engrave the sheet whenever its music or the layout changes
-  useEffect(() => {
+  // The colours to give the notes as soon as a new drawing is made (see the engraving below)
+  const coloursRef = useRef({ noteFeedback, noteClasses })
+  useLayoutEffect(() => { coloursRef.current = { noteFeedback, noteClasses } }, [noteFeedback, noteClasses])
+
+  // Engrave the sheet whenever its music or the layout changes. Once the engraver is here, it is
+  // drawn before the screen is painted, with the notes' colours put on at once: a note written as
+  // it is played (Free Improvisation) or judged redraws the sheet, and the colours of the others
+  // must not flash off for a frame
+  useLayoutEffect(() => {
     let cancelled = false
-    void loadAbcjs().then((abcjs) => {
+    /** Draw the sheet with the engraver. */
+    const engrave = (abcjs: Abcjs) => {
       const score = scoreRef.current
       if (cancelled || !score) return
       abcjs.renderAbc(score, abc, {
@@ -212,12 +271,25 @@ export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, b
         },
         ariaLabel: `${chart.title} lead sheet`,
       })
-      setNotes(pairNotes(score, events, drawnBars))
-    })
+      // Bars of a line drawn the same width, so the time reads at a glance (and a bar does not
+      // change width as notes are written into it while playing)
+      evenBars(score.querySelector('svg'), fixedBars ? FIXED_MIN_SCALE : MIN_SCALE)
+      // The next chorus's first bar (drawn after the last written bar) is faded: a look ahead, not judged
+      // (abcjs numbers a bar at the end of the bar before it)
+      if (preview !== null) {
+        for (const element of score.querySelectorAll(`.abcjs-mm${drawnBars.length}, .abcjs-bar-number.abcjs-mm${drawnBars.length - 1}`)) element.classList.add('lead-preview')
+      }
+      const drawn = pairNotes(score, events, drawnBars)
+      paintNotes(drawn, coloursRef.current.noteFeedback, coloursRef.current.noteClasses)
+      setNotes(drawn)
+    }
+    const ready = loadedAbcjs()
+    if (ready) engrave(ready)
+    else void loadAbcjs().then(engrave)
     return () => {
       cancelled = true
     }
-  }, [abc, events, drawnBars, phone, chart.title, zoom, display.sheetScale])
+  }, [abc, events, drawnBars, phone, chart.title, zoom, display.sheetScale, preview, fixedBars])
 
   // The drawing scales with the sheet: measure the highlight again after a resize
   useEffect(() => {
@@ -235,7 +307,7 @@ export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, b
     for (const note of notes) if (note.bar === activeMeasure && note.at <= beatInBar + 1e-3) found = note
     return found
   }, [notes, activeMeasure, beatInBar])
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!current || current.rest) return
     current.element.classList.add('lead-note-playing')
     return () => current.element.classList.remove('lead-note-playing')
@@ -243,24 +315,15 @@ export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, b
 
   // Colour the notes a player has played right, wrong or missed: each result goes to the drawn
   // note of its bar that starts nearest to it (the drawing rounds starts to its grid)
-  useEffect(() => {
-    if (!noteFeedback) return
-    const marked: Element[] = []
-    for (const [key, result] of Object.entries(noteFeedback)) {
-      const [bar, at] = key.split(':').map(Number)
-      const drawn = notes.filter((n) => n.bar === bar && !n.rest && Math.abs(n.at - at) < FEEDBACK_REACH)
-        .sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0]
-      if (!drawn) continue
-      drawn.element.classList.add(`lead-note-${result}`)
-      marked.push(drawn.element)
-    }
+  useLayoutEffect(() => {
+    const marked = paintFeedback(notes, noteFeedback)
     return () => {
-      for (const element of marked) element.classList.remove('lead-note-correct', 'lead-note-wrong', 'lead-note-missed')
+      for (const element of marked) element.classList.remove(...RESULT_CLASSES)
     }
   }, [notes, noteFeedback])
 
   // Colour the substitutes the band plays (Substitutions menu) in place of the written chords
-  useEffect(() => {
+  useLayoutEffect(() => {
     const score = scoreRef.current
     if (!score || !notes.length) return
     const byBar = chordElementsByBar(score, drawnBars)
@@ -277,7 +340,7 @@ export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, b
   }, [notes, chart, drawnBars])
 
   // Colour the chords played and missed
-  useEffect(() => {
+  useLayoutEffect(() => {
     const score = scoreRef.current
     if (!chordFeedback || !score || !notes.length) return
     const byBar = chordElementsByBar(score, drawnBars)
@@ -295,17 +358,8 @@ export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, b
   }, [notes, chordFeedback, drawnBars])
 
   // Classes an exercise gives some notes (hidden, selected, placed, right or wrong)
-  useEffect(() => {
-    if (!noteClasses) return
-    const marked: [Element, string][] = []
-    for (const note of notes) {
-      const name = note.note === undefined ? undefined : noteClasses[note.note]
-      if (!name) continue
-      for (const part of name.split(' ')) {
-        note.element.classList.add(part)
-        marked.push([note.element, part])
-      }
-    }
+  useLayoutEffect(() => {
+    const marked = paintClasses(notes, noteClasses)
     return () => {
       for (const [element, name] of marked) element.classList.remove(name)
     }

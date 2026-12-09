@@ -4,6 +4,8 @@
 // - leadsheets/lessons.json: the Lessons tab tunes not in the catalog (two study tunes and What
 //   Is This Thing Called Love?), built by
 //   `pnpm run lesson-songs` (scripts/build-lesson-songs.mjs)
+// - leadsheets/bach-parts.json: the parts of Unit 10's Bach pieces its steps learn one at a time,
+//   built with lessons.json; read with the licks, by Exercises Sightreading only
 // - licks/licks.json: the lick and exercise database, built by `pnpm run licks`
 //   (scripts/lickCatalog.ts, docs/LICKS.md); only the screens that use it load it
 import type { Tune } from '../music/songs'
@@ -11,7 +13,10 @@ import { reportError } from '../errorReports'
 import { parseStudioPlaylists } from './playlistExport'
 
 const LEAD_SHEETS = ['leadsheets/catalog.json', 'leadsheets/lessons.json']
-const LICKS = ['licks/licks.json']
+// The lick database, and the parts of Unit 10's Bach pieces (exercises, not catalogue songs)
+const LICKS = ['licks/licks.json', 'leadsheets/bach-parts.json']
+/** Whether a bundled tune is one of the parts of a Bach piece (Exercises Sightreading only). */
+export const isBachPart = (id: string) => id.startsWith('bundled:bach-parts.json:')
 
 /** The lead sheets of one bundled file (a path under public/), or none when the build does not have it. */
 async function loadFile(path: string): Promise<Tune[]> {

@@ -1,6 +1,8 @@
 // The tunes of the Lessons tab that are not in the shipped lead sheets (docs/LESSONS.md): three
-// study tunes written for it and What Is This Thing Called Love?, as a bundled lead sheet file:
-// public/leadsheets/lessons.json. Run with `pnpm run lesson-songs` after changing a tune here.
+// study tunes written for it, What Is This Thing Called Love? and the Bach pieces of Unit 10
+// (bach-pieces.mjs), as a bundled lead sheet file: public/leadsheets/lessons.json; and the parts of
+// the Bach pieces its steps learn one at a time, for Exercises Sightreading only:
+// public/leadsheets/bach-parts.json. Run with `pnpm run lesson-songs` after changing a tune here.
 //
 // Each bar is written as its chords (sharing the bar evenly; "NC" for no chord) and its melody, a
 // list of "pitch:length" (length in quarter notes, or a fraction for triplets; "r" is a rest; a
@@ -11,6 +13,7 @@
 
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { BWV846, BWV939, BWV999, MINUET_IN_G } from './bach-pieces.mjs'
 
 const STEPS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
 
@@ -32,8 +35,9 @@ const length = (text) => {
   return Number(top) / Number(bottom)
 }
 
-/** A chart in the app's format from its bars (see above); every bar is 4/4. `minor`: a minor key. */
-export function chart({ title, composer, style, key, minor, bpm, bars, source }) {
+/** A chart in the app's format from its bars (see above), in 4/4 or another `time`. `minor`: a minor key. */
+export function chart({ title, composer, style, key, minor, bpm, bars, source, time = [4, 4] }) {
+  const barBeats = time[0] * 4 / time[1]
   const notes = []
   let tied = null // a note tied over the bar line, waiting for its continuation
   const written = bars.map(([chords, melody], index) => {
@@ -47,14 +51,14 @@ export function chart({ title, composer, style, key, minor, bpm, bars, source })
       tied = item.endsWith('~') ? notes.at(-1) : null
       at += beats
     }
-    if (Math.abs(at - 4) > 1e-6) throw new Error(`${title}, bar ${index + 1}: ${at} beats`)
+    if (Math.abs(at - barBeats) > 1e-6) throw new Error(`${title}, bar ${index + 1}: ${at} beats`)
     return {
-      chords: symbols.map((symbol) => ({ symbol: symbol === 'NC' ? null : symbol, beats: 4 / symbols.length })),
+      chords: symbols.map((symbol) => ({ symbol: symbol === 'NC' ? null : symbol, beats: barBeats / symbols.length })),
       cells: 4,
       ...(index % 4 === 0 ? { rowStart: true } : {}),
     }
   })
-  return { format: 'openstand-chart', version: 1, title, composer, style, key, ...(minor ? { minor: true } : {}), bpm, time: [4, 4],
+  return { format: 'openstand-chart', version: 1, title, composer, style, key, ...(minor ? { minor: true } : {}), bpm, time,
     bars: written, melody: { notes, source } }
 }
 
@@ -121,12 +125,35 @@ const THIS_THING = chart({
   ],
 })
 
+// Unit 10's Bach pieces, whole and in the parts its steps learn one at a time
+const MUTOPIA = 'Mutopia Project (mutopiaproject.org)'
+const BACH = [
+  { title: 'Prelude in C major, BWV 846', bars: BWV846, key: 0, bpm: 66, parts: [[1, 4], [5, 19], [20, 35]],
+    source: `J. S. Bach, Well-Tempered Clavier I (1722): the right hand, from the ${MUTOPIA} score typeset by Tobias Erbsland (public domain)` },
+  { title: 'Prelude in C minor, BWV 999', bars: BWV999, key: 0, minor: true, bpm: 60, time: [3, 4], parts: [[1, 16]],
+    source: `J. S. Bach, Prelude for lute: the upper voice, from the ${MUTOPIA} score typeset by Jakob Bagterp (public domain), written a step lower in Bach's key` },
+  { title: 'Minuet in G, BWV Anh. 114', bars: MINUET_IN_G, key: 7, bpm: 100, time: [3, 4], parts: [[1, 16]], composer: 'Christian Petzold (once given to J. S. Bach)',
+    source: `Notebook for Anna Magdalena Bach (1725): the right hand, from the ${MUTOPIA} score typeset by Allen Garvin (public domain)` },
+  { title: 'Little Prelude in C major, BWV 939', bars: BWV939, key: 0, bpm: 72, parts: [],
+    source: `J. S. Bach, Five Little Preludes: the right hand, adapted from the ${MUTOPIA} score typeset by Hajo Dezelski (CC BY-SA 3.0; this lead sheet is shared under the same licence)` },
+]
+const BACH_CHARTS = BACH.map(({ title, bars, composer = 'J. S. Bach', parts: _parts, ...rest }) => chart({ title, composer, style: 'baroque', bars, ...rest }))
+// The parts the steps learn one at a time: Exercises Sightreading only (not the song catalogue)
+const BACH_PARTS = BACH.flatMap(({ title, bars, parts, composer = 'J. S. Bach', ...rest }) =>
+  parts.map(([first, last]) => chart({ title: `${title} (bars ${first}–${last})`, composer, style: 'baroque', bars: bars.slice(first - 1, last), ...rest })))
+
 const FILE = {
   format: 'ear-training-studio-playlists', version: 1,
-  playlists: [{ name: 'Lessons study tunes', charts: [STUDY_BLUES, MINOR_STUDY_BLUES, MODAL_STUDY, THIS_THING] }],
+  playlists: [
+    { name: 'Lessons study tunes', charts: [STUDY_BLUES, MINOR_STUDY_BLUES, MODAL_STUDY, THIS_THING] },
+    { name: 'Bach pieces', charts: BACH_CHARTS },
+  ],
 }
+const PARTS_FILE = { format: 'ear-training-studio-playlists', version: 1, playlists: [{ name: 'Bach pieces in parts', charts: BACH_PARTS }] }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   writeFileSync(new URL('../public/leadsheets/lessons.json', import.meta.url), `${JSON.stringify(FILE)}\n`)
-  console.log(`public/leadsheets/lessons.json: ${FILE.playlists[0].charts.length} tunes`)
+  console.log(`public/leadsheets/lessons.json: ${FILE.playlists.map((list) => `${list.charts.length} ${list.name}`).join(', ')}`)
+  writeFileSync(new URL('../public/leadsheets/bach-parts.json', import.meta.url), `${JSON.stringify(PARTS_FILE)}\n`)
+  console.log(`public/leadsheets/bach-parts.json: ${BACH_PARTS.length} parts`)
 }

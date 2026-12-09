@@ -4,10 +4,10 @@ import { MELODY_PARTS, useMixer } from '../audio/useMixer'
 import { useHeardBeat, usePausedAt, usePlayer } from '../audio/usePlayer'
 import { BASE_BPM } from '../engine/arrange'
 import { defaultPatternForStyle, patternsForStyle, PIANO_PATTERNS } from '../engine/pianoPatterns'
-import { barAtBeat, chorusKeyOffset, type Timeline } from '../engine/timeline'
+import { barAtBeat, chorusKeyOffset, nextChorusPreview, type Timeline } from '../engine/timeline'
 import { warmUpMidi } from '../engine/warmup'
 import { reportError } from '../errorReports'
-import { loadBundledLeadSheets } from '../library/bundled'
+import { isBachPart, loadBundledLeadSheets } from '../library/bundled'
 import { loadTunes } from '../library/db'
 import { LEAD_SOURCES } from '../library/importTunes'
 import { useStoredSettings } from '../library/useStoredSettings'
@@ -35,15 +35,15 @@ import { useLessonSong } from '../lessons/useLessonSong'
 import { useLessonOverride } from '../lessons/useLessonOverride'
 import { useLessonGoal } from '../lessons/useLessonGoal'
 import { LessonDone } from '../lessons/LessonDone'
-import { DEFAULT_READING, isReadingSettings, leftHandStage, useMelodyJudging, type ReadingSettings } from './useMelodyJudging'
+import { checkMode, DEFAULT_READING, isReadingSettings, leftHandStage, useMelodyJudging, type ReadingSettings } from './useMelodyJudging'
 import { useSongSource } from './useSongSource'
 import { useBand } from './useBand'
 import { SongsToggle, SongWorkspace } from './SongWorkspace'
-import { arrangeMelody, averageOffsetMs } from './melodyReading'
+import { arrangeMelody, averageOffsetMs, checksChords, checksMelody } from './melodyReading'
 import { buildExercise, categoryList, EXAMPLES, exerciseCategory, FAMILY_DEFAULTS, readSpec, type ExercisePreset, type ExerciseSpec } from './builder/exerciseBuilder'
 import { presetOfTune, presetTune, usePresetTunes, useUserPresets } from './builder/exercisePresets'
 import { ExerciseBuilder } from './builder/ExerciseBuilder.tsx'
-import { readerFromAddress, useDisplay } from '../ui/display'
+import { readerFromAddress, useDisplay, useDisplayMode } from '../ui/display'
 import { FallingView } from '../game/falling/FallingView'
 import { useFallingReader } from '../game/falling/useFallingReader'
 import { GameSync } from '../game/GameSync'
@@ -74,12 +74,13 @@ function exerciseTune(id: string, spec: ExerciseSpec): Tune {
   return { id, source: 'example', playlist: categoryList(exerciseCategory(spec)), addedAt: 0, chart: buildExercise(spec) }
 }
 
-/** Whether a tune belongs on a reading screen: a lead sheet (with a melody, not a lick), or an exercise or lick. */
+/** Whether a tune belongs on a reading screen: a lead sheet (with a melody, not a lick), or an exercise, a lick or a part of a Bach piece. */
 const readable = (kind: ReadingKind) => (tune: Tune) =>
-  kind === 'exercises' ? !!tune.chart.lick : hasMelody(tune.chart) && !tune.chart.lick
+  kind === 'exercises' ? !!tune.chart.lick || isBachPart(tune.id) : hasMelody(tune.chart) && !tune.chart.lick && !isBachPart(tune.id)
 
 /** Practice reading lead sheet melodies by playing them on a MIDI keyboard with the band. */
 export function MelodySightreading({ kind }: { kind: ReadingKind }) {
+  useDisplayMode(`${kind}-sightreading`) // this mode's own Display settings
   const words = KINDS[kind]
   const playerRef = useRef<Player | null>(null)
   // Where the band was paused: Play goes on from there, the notes before it judged already
@@ -96,7 +97,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
   const band = useBand<string | null>(defaultPatternForStyle, BPM_RANGE)
   const { styleId, patternId, keyChoice, setKeyChoice, transpose, bpm, setBpm, choruses, setChoruses, practice, setPractice } = band
 
-  const { keyboard, feedback, chordFeedback, barMistakes, settleThrough, begin, resume, clear, keyListenerRef, ...reading } = useMelodyJudging(playerRef)
+  const { keyboard, feedback, chordFeedback, barMistakes, settleThrough, begin, go, resume, clear, keyListenerRef, ...reading } = useMelodyJudging(playerRef)
   // The notes of the arrangement playing, for the falling notes
   const [melodyNotes, setMelodyNotes] = useState<MelodyOccurrence[]>([])
   const source = useSongSource({
@@ -164,20 +165,23 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
       setTimeline(timeline)
       forgetPause()
       await player.play(midi, fromSeconds)
+      go() // the new song is playing: its beats judge its notes
       player.setRate(liveBpm / BASE_BPM)
       setPlaying(true)
     } catch (cause) {
       setError(String(cause))
       reportError(cause, 'melody sight-reading playback')
     }
-  }, [styleId, patternId, transpose, choruses, practice, settings, liveBpm, begin, resume, forgetPause])
+  }, [styleId, patternId, transpose, choruses, practice, settings, liveBpm, begin, go, resume, forgetPause])
 
   const readiness = usePlayer(playerRef, () => {
     settleThrough(Infinity)
     setPlaying(false)
     forgetPause()
   }, () => STYLES.map(warmUpMidi))
-  const mixer = useMixer(playerRef, readiness, lesson?.mute)
+  // What Scoring checks is muted in the band once a keyboard is connected (the keyboard sounds it)
+  const mixer = useMixer(playerRef, readiness, { mode: `${kind}-sightreading`, mutedAtFirst: lesson?.mute,
+    played: { melody: checksMelody(checkMode(settings)), chords: checksChords(checkMode(settings)) } })
   const mixerProps = mixer(getStyle(styleId).comp.program)
   // The lesson's target: the whole piece judged, right enough, fast enough
   const count = readingCount(reading)
@@ -314,7 +318,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
         <Wordmark>{words.title}</Wordmark>
         <span className="topbar-spacer" />
         <DisplayMenu autoScroll falling={{ unavailable: falling.unavailable ?? undefined }} mistakes />
-        <MidiButton keyboard={keyboard} />
+        <MidiButton keyboard={keyboard} delayCheck />
         <SongsToggle source={source} text={words.items} />
       </header>
 
@@ -333,7 +337,8 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
           {tune && !falling.on && <ReadingSheet chart={shownChart!} style={style} transpose={shownTranspose} position={position} beat={beat}
             playing={playing} loopPicking={loopPicking} loop={practice.loop} feedback={feedback} chordFeedback={chordFeedback} reading={reading}
             bpm={liveBpm} hint={readingHint(reading.checking, 'the melody', leftHandStage(settings))}
-            mistakes={{ bars: barMistakes, onLoop: setLoop }} />}
+            mistakes={{ bars: barMistakes, onLoop: setLoop }}
+            preview={nextChorusPreview(practice, choruses, playing, currentChorus, transpose)} />}
           {reachedGoal && <LessonDone />}
           {lessonSong.missing && <p className="sight-hint">The lesson's {words.item}, {lessonSong.missing}, is not in the app yet: choose another one, or import it.</p>}
           {!tune && mode === 'pick' && <p className="sight-hint">{words.choose}</p>}

@@ -4,6 +4,7 @@
 // wiped at each new chorus. A lesson step can open it on the chords of an exercise it builds (a
 // Baroque prelude of Unit 10), its melody left out.
 
+import { useDisplayMode } from '../ui/display'
 import { barReadout } from './readingText'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Player } from '../audio/player'
@@ -12,7 +13,7 @@ import { useMidiKeyboard } from '../audio/useMidiKeyboard'
 import { useHeardBeat, usePausedAt, usePlayer } from '../audio/usePlayer'
 import { BASE_BPM, type Arrangement } from '../engine/arrange'
 import { defaultPatternForStyle, patternsForStyle, PIANO_PATTERNS } from '../engine/pianoPatterns'
-import { barAtBeat, type Timeline } from '../engine/timeline'
+import { barAtBeat, nextChorusPreview, type Timeline } from '../engine/timeline'
 import { warmUpMidi } from '../engine/warmup'
 import { reportError } from '../errorReports'
 import { loadBundledLeadSheets } from '../library/bundled'
@@ -34,7 +35,9 @@ import { LeadSheet } from '../ui/LeadSheet'
 import { Mixer } from '../ui/Mixer'
 import { Transport } from '../ui/Transport'
 import { ExerciseStatus, HeldNotes, KeyChoiceControl, RandomSongPicker } from './ExerciseControls'
-import { writeLine, type PlayedKey } from './improvisation'
+import { writeLine, type PlayedKey, type Suggest } from './improvisation'
+import { keyScaleNotes, mapSuggestion } from './suggestedNotes'
+import { useStoredSettings } from '../library/useStoredSettings'
 import { SongScaleIdeas } from '../lessons/ScaleMap'
 import { ChordHelperButton, ChordHelperPanel } from '../ui/ChordHelper'
 import { Substitutions } from '../ui/Substitutions'
@@ -53,6 +56,7 @@ import { useEndlessLine } from './useEndlessLine'
 import { useProgressionSources, useSongSource, type SourceMode } from './useSongSource'
 
 const CHUNK_GROUPS = 12 // progressions in each sheet of an infinite line
+const CHECK_KEY = 'eartraining:impro-check' // Lesson scales only, kept on this device
 const SOURCES: { id: SourceMode; text: string }[] = [
   { id: 'pick', text: 'Pick a song' }, { id: 'random', text: 'Random song' }, { id: 'infinite', text: 'Infinite progressions' },
 ]
@@ -77,6 +81,7 @@ function prepare(chart: ChartData, styleId: string, patternId: string | null, tr
 
 /** Improvise freely over a chord chart with the band; every key is written out and coloured. */
 export function FreeImprovisation() {
+  useDisplayMode('free-improvisation') // this mode's own Display settings
   const playerRef = useRef<Player | null>(null)
   // Where the band was paused: Play goes on from there, the page kept
   const { pausedAt, hold: holdPause, forget: forgetPause } = usePausedAt(playerRef)
@@ -119,7 +124,7 @@ export function FreeImprovisation() {
   }
   // Each key down starts a note; its key up ends it
   const keyboard = useMidiKeyboard((note, _held, velocity) => {
-    playerRef.current?.liveNoteOn(note, velocity)
+    playerRef.current?.keyNoteOn(note, velocity)
     const at = heardBeat()
     if (at !== null) setKeys((current) => [...current, { pitch: note, start: at, end: null }])
   }, (note) => {
@@ -191,7 +196,7 @@ export function FreeImprovisation() {
     forgetPause()
     if (endless.missed()) void switchToNext()
   }, () => STYLES.map(warmUpMidi))
-  const mixer = useMixer(playerRef, readiness, lesson?.mute)
+  const mixer = useMixer(playerRef, readiness, { mode: 'free-improvisation', mutedAtFirst: lesson?.mute })
   useEffect(() => { playerRef.current?.setRate(bpm / BASE_BPM) }, [bpm])
 
   useHeardBeat(playing, playerRef, (current) => {
@@ -333,8 +338,20 @@ export function FreeImprovisation() {
   const chordHelper = useChordHelper({ chart: bandChart, transpose, keys: keysOfBars, keyPlan, chorus,
     sounding: position && position.measure >= 0 ? { measure: position.measure, beatInBar: beat - position.start } : null })
   const hear = useHear(playerRef, readiness.kind === 'ready')
-  const written = useMemo(() => (timeline ? writeLine(keys, timeline, chorus, transpose, style.swing, now, keysOfBars) : null),
-    [keys, timeline, chorus, transpose, style.swing, now, keysOfBars])
+  // Lesson scales only: a lesson song's scale map, or the key's scale of a lesson's exercise
+  const [check, setCheck] = useStoredSettings(CHECK_KEY, { suggestedOnly: true }, (value) => typeof (value as { suggestedOnly?: unknown })?.suggestedOnly === 'boolean')
+  const exercise = tune?.id === 'lesson-exercise' && mode !== 'infinite'
+  const suggestable = !!scaleMap || exercise
+  const suggest = useMemo<Suggest | undefined>(() => {
+    if (!check.suggestedOnly) return undefined
+    if (scaleMap) {
+      const mapKey = (scaleMap.tonic + transpose + 12) % 12
+      return (measure, chord, next) => mapSuggestion(scaleMap, mapKey, measure, chord, next)
+    }
+    return exercise ? (_measure, _chord, _next, key) => (key ? keyScaleNotes(key) : null) : undefined
+  }, [check.suggestedOnly, scaleMap, transpose, exercise])
+  const written = useMemo(() => (timeline ? writeLine(keys, timeline, chorus, transpose, style.swing, now, keysOfBars, suggest) : null),
+    [keys, timeline, chorus, transpose, style.swing, now, keysOfBars, suggest])
   const sheet = useMemo(() => (bandChart ? { ...substituteChart(bandChart, subs, chorus), melody: { notes: written?.notes ?? [] } } : null),
     [bandChart, subs, chorus, written])
   const noteClasses = useMemo(() => Object.fromEntries((written?.colors ?? []).map((color, index) => [index, `tone-note-${color}`])),
@@ -353,7 +370,7 @@ export function FreeImprovisation() {
         <Wordmark>Free Improvisation</Wordmark>
         <span className="topbar-spacer" />
         <DisplayMenu autoScroll />
-        <MidiButton keyboard={keyboard} />
+        <MidiButton keyboard={keyboard} delayCheck />
         <SongsToggle source={source} />
       </header>
 
@@ -368,8 +385,13 @@ export function FreeImprovisation() {
           <LeadSheet chart={sheet} style={style} transpose={transpose}
             activeMeasure={position && position.measure >= 0 ? position.measure : null}
             beatInBar={position ? beat - position.start : 0} barBeats={position?.beats ?? 4} autoScroll={playing}
-            noteClasses={noteClasses} onBarClick={chordHelper.open} />
+            noteClasses={noteClasses} onBarClick={chordHelper.open} fixedBars previewNotes={false}
+            preview={mode === 'infinite' ? null : nextChorusPreview(practice, choruses, playing, chorus, transpose)} />
           <ToneColorsLine tones={written?.counts ?? { chord: 0, color: 0, approach: 0, outside: 0 }} />
+          {suggestable && <label className="check impro-check">
+            <input type="checkbox" checked={check.suggestedOnly} onChange={(event) => setCheck({ suggestedOnly: event.target.checked })} />
+            Lesson scales only: a note turns green only when it is in the {scaleMap ? 'scales suggested below for that chord' : "key's scale"} (off: every colour tone counts)
+          </label>}
           {scaleMap && <SongScaleIdeas map={scaleMap} mapKey={(scaleMap.tonic + transpose + 12) % 12}
             bar={playing && position && position.measure >= 0 ? position.measure : null} />}
           <p className="sight-hint">{HINT}</p>

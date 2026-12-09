@@ -18,6 +18,10 @@ SISKIND = "Jeremy Siskind, Playing Solo Jazz Piano (2022): bass notes, Type A sh
 LEVINE = "Mark Levine, The Jazz Piano Book (1989): left-hand voicings (ch. 7), fourth chords"
 WINN = "Edward R. Winn, How to Play Ragtime (1913): the Winn bass"
 # The waltz's bass-chord-chord, with the bass played by the band's bass and rootless chords on 2 and 3
+# The Baroque band's piano: the basso continuo's chord on each beat over the bass (the right hand's
+# three voices struck with each bass note, as the thoroughbass treatises teach), and Bach's figure
+CONTINUO = "Basso continuo: a chord in the right hand with each beat of the bass (F. Gasparini, L'armonico pratico al cimbalo, 1708; J. D. Heinichen, Der General-Bass in der Composition, 1728)"
+BACH_FIGURE = "J. S. Bach, Prelude in C major BWV 846 and the Little Preludes: the chord broken in sixteenths after an eighth rest"
 WALTZ = "Waltz accompaniment: bass on 1, chords on 2 and 3 (Nathaniel School, 3/4 left-hand patterns)"
 SHUFFLE_POSITIONS = (0, .1875, .25, .4375, .5, .6875, .75, .9375)
 SHUFFLE_DURATIONS = (.1875, .0625) * 4
@@ -116,6 +120,12 @@ ALL_PATTERN_LIST = (
                              "root third fifth octave root third fifth octave".split()))),
     _make_scored_pattern("rolled_chords", "Rolled chords", "ballad classical", (CREATIVE,),
                          ((0, 1, "rolled"),)),
+    _make_scored_pattern("basso_continuo", "Basso continuo", "baroque classical", (CONTINUO,),
+                         tuple((index / 4, .2, "chord_high") for index in range(4)), transcribed=False),
+    _make_scored_pattern("bach_figure", "Arpeggio (Bach's figure)", "baroque classical", (BACH_FIGURE,),
+                         tuple((half / 2 + (2 + index) / 16, 1 / 16, role) for half in range(2)
+                               for index, role in enumerate("triad_low triad_mid triad_high triad_low triad_mid triad_high".split())),
+                         transcribed=False),
     _make_scored_pattern("stride", "Stride bass", "swing blues", (PHILIP, TOPMUSIC, CREATIVE, MELLIS),
                          ((0, .25, "octaves"), (.25, .25, "stride_chord"),
                           (.5, .25, "fifth_octaves"), (.75, .25, "stride_chord"))),
@@ -223,6 +233,7 @@ CURATED_PATTERN_IDS_BY_STYLE = {
     "latin": ("latin_montuno", "tango", "bossa_bass"),
     "straight pop/rock": ("pop_rock", "broken_chords", "open_fifths"),
     "jazz waltz": ("jazz_waltz_two_three",),
+    "baroque": ("basso_continuo", "bach_figure"),
     "ballad": ("broken_chords", "arpeggio_ascending", "rolled_chords", "broken_tenths", "quartal_pad",
                "rootless_held", "open_fifths", "type_a_shells", "fourths_from_ninth"),
 }
@@ -233,7 +244,7 @@ MENU_ORDER = (
     "boogie_walking_shells", "left_hand_shuffle", "new_orleans_bass", "ragtime_bass",
     "latin_montuno", "tango", "bossa_bass", "bossa_chord_comp", "pop_rock",
     "open_fifths", "block_chords", "broken_chords", "broken_tenths", "arpeggio_ascending",
-    "rolled_chords", "type_a_shells", "charleston", "shells_charleston", "type_a_charleston",
+    "rolled_chords", "basso_continuo", "bach_figure", "type_a_shells", "charleston", "shells_charleston", "type_a_charleston",
     "rootless_charleston", "rootless_held", "jazz_waltz_two_three", "quartal_pad", "fourths_from_ninth",
 )
 CURATED_PATTERN_IDS = frozenset(

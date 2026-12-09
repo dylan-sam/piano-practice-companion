@@ -7,6 +7,7 @@ import { buildTimeline } from '../src/engine/timeline'
 import { mapStyle } from '../src/formats/ireal'
 import { chartFromMeasures } from '../src/music/chart'
 import { getStyle, STYLES } from '../src/styles'
+import { defaultPatternForStyle, patternsForStyle } from '../src/engine/pianoPatterns'
 
 const waltz = chartFromMeasures({ title: 'W', style: 'swing', key: 0, bpm: 150, time: [3, 4] }, [
   ['D-7'],
@@ -82,3 +83,11 @@ describe('warm-up', () => {
     }
   })
 })
+
+test('Baroque is a style of the menus, with its piano patterns: basso continuo and Bach\'s figure', () => {
+  expect(STYLES.map((style) => style.id)).toContain('baroque')
+  expect(getStyle('baroque').swing).toBe(0.5)
+  expect(patternsForStyle('baroque').map((pattern) => pattern.name)).toEqual(['Basso continuo', "Arpeggio (Bach's figure)"])
+  expect(defaultPatternForStyle('baroque')).toBeNull() // Held chords, the band's own comping
+})
+

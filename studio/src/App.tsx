@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useDisplayMode } from './ui/display'
 import { arrange, BASE_BPM } from './engine/arrange'
 import { defaultPatternForStyle, patternsForStyle, PIANO_PATTERNS } from './engine/pianoPatterns'
 import { warmUpMidi } from './engine/warmup'
-import { buildTimeline, chordStartBeat, chorusKeyOffset, type Timeline } from './engine/timeline'
+import { buildTimeline, chordStartBeat, chorusKeyOffset, nextChorusPreview, type Timeline } from './engine/timeline'
 import { useHear } from './audio/hear'
 import { ChordHelperButton, ChordHelperPanel } from './ui/ChordHelper'
 import { Substitutions } from './ui/Substitutions'
@@ -135,6 +136,7 @@ function positionAt(timeline: Timeline, beat: number): Position | null {
 /** Run an accompaniment player (chords only, or lead sheets) and its local tune library. */
 export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
   const leadMode = mode === 'lead'
+  useDisplayMode(leadMode ? 'lead-sheet-player' : 'chord-player') // this mode's own Display settings
   const playerRef = useRef<Player | null>(null)
   const timelineRef = useRef<Timeline | null>(null)
 
@@ -198,7 +200,7 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
       return [first, ...STYLES.filter((s) => s !== first)].map(warmUpMidi)
     },
   )
-  const mixer = useMixer(playerRef, readiness)
+  const mixer = useMixer(playerRef, readiness, { mode: leadMode ? 'lead-sheet-player' : 'chord-player' })
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [practice, setPractice] = useState<PracticeSettings>(NO_PRACTICE)
   const [picking, setPicking] = useState<null | 'first' | { from: number }>(null)
@@ -707,6 +709,7 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
               range={picking && picking !== 'first' ? [picking.from, picking.from] : practice.loop}
               onBarClick={picking ? pickBar : chordHelper.open}
               autoScroll={playing}
+              preview={nextChorusPreview(practice, choruses, playing, chorus, transpose)}
             />
           ) : (
             <Chart
@@ -719,6 +722,7 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
               onBarClick={draft ? setEditBar : picking ? pickBar : chordHelper.open}
               startAt={draft || playing ? null : startMark}
               autoScroll={playing && !draft}
+              preview={draft ? null : nextChorusPreview(practice, choruses, playing, chorus, transpose)}
               header={draft ? <EditorHeader chart={draft.chart} onChange={(c) => setDraft({ ...draft, chart: c })} /> : undefined}
             />
           )}

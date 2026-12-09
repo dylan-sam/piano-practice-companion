@@ -1,7 +1,9 @@
-// How chord charts are drawn, chosen in the Display menu and kept between visits. The same
-// settings apply to every chart (Chord Player, Chord Sightreading, Name the progression).
+// How chord charts are drawn, chosen in the Display menu and kept between visits. Each mode (a
+// screen: the Chord Player, Chord Sightreading, Lead Sheet Sightreading...) keeps its own settings
+// (useDisplayMode), so going back to a mode finds them as they were left; a screen with no mode of
+// its own (a lesson's page) uses the settings kept for all.
 
-import { useSyncExternalStore, type CSSProperties } from 'react'
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { loadJson, saveJson } from '../library/storage'
 import { parseChord } from '../music/chords'
 import { romanRoot } from '../music/roman'
@@ -16,9 +18,10 @@ export interface DisplaySettings {
   fallingNotes: boolean // the melody sightreaders show falling notes instead of the sheet, where every note is known
   mistakeStrip: boolean // Chord and Lead Sheet Sightreading show the mistakes per bar over the sheet
   runner: boolean // Chord Sightreading shows the Runner instead of the chart
+  nextChorus: boolean // with more choruses to come, the next chorus's first bar is shown faded after the last bar
 }
 
-export const DEFAULT_DISPLAY: DisplaySettings = { roman: false, minor: '-', repeatSign: false, autoScroll: true, sheetScale: 100, fallingNotes: false, runner: false, mistakeStrip: true }
+export const DEFAULT_DISPLAY: DisplaySettings = { roman: false, minor: '-', repeatSign: false, autoScroll: true, sheetScale: 100, fallingNotes: false, runner: false, mistakeStrip: true, nextChorus: true }
 
 // The sheet sizes A- and A+ step through, in percent (idea from OpenStand #80)
 export const SHEET_SCALES = [70, 80, 90, 100, 115, 130, 150, 175]
@@ -45,6 +48,7 @@ function isDisplay(value: unknown): value is Partial<DisplaySettings> {
     && (v.fallingNotes === undefined || typeof v.fallingNotes === 'boolean')
     && (v.runner === undefined || typeof v.runner === 'boolean')
     && (v.mistakeStrip === undefined || typeof v.mistakeStrip === 'boolean')
+    && (v.nextChorus === undefined || typeof v.nextChorus === 'boolean')
 }
 
 // The game readers (falling notes, Runner) chosen in a sightreader's Display menu, each kept on its
@@ -55,12 +59,20 @@ const READERS_KEY = 'eartraining:sightreading-readers'
 const isReaders = (v: unknown): v is Partial<Record<Reader, boolean>> => !!v && typeof v === 'object' && !Array.isArray(v)
 const READERS: Reader[] = ['fallingNotes', 'runner']
 
-// Missing settings take their default (and so does a place of the scale ideas this version does not know)
-const stored = loadJson<Partial<DisplaySettings>>(STORAGE_KEY, DEFAULT_DISPLAY, isDisplay)
-const storedReaders = loadJson<Partial<Record<Reader, boolean>>>(READERS_KEY, {}, isReaders)
-let saved: DisplaySettings = { ...DEFAULT_DISPLAY, ...stored,
-  sheetScale: SHEET_SCALES.includes(stored.sheetScale ?? 0) ? stored.sheetScale! : DEFAULT_DISPLAY.sheetScale,
-  fallingNotes: storedReaders.fallingNotes === true, runner: storedReaders.runner === true }
+// The mode whose settings are shown (null: the settings kept for all), and where they are kept
+let mode: string | null = null
+const keyOf = (of: string | null) => (of ? `${STORAGE_KEY}:${of}` : STORAGE_KEY)
+
+/** The settings kept for a mode (the settings kept for all, for a mode not yet changed), missing ones at their default. */
+function loadSaved(of: string | null): DisplaySettings {
+  const all = loadJson<Partial<DisplaySettings>>(STORAGE_KEY, DEFAULT_DISPLAY, isDisplay)
+  const stored = of ? loadJson<Partial<DisplaySettings>>(keyOf(of), all, isDisplay) : all
+  const storedReaders = loadJson<Partial<Record<Reader, boolean>>>(READERS_KEY, {}, isReaders)
+  return { ...DEFAULT_DISPLAY, ...stored,
+    sheetScale: SHEET_SCALES.includes(stored.sheetScale ?? 0) ? stored.sheetScale! : DEFAULT_DISPLAY.sheetScale,
+    fallingNotes: storedReaders.fallingNotes === true, runner: storedReaders.runner === true }
+}
+let saved: DisplaySettings = loadSaved(null)
 // A page opened from a game (Games menu: ?reader=runner or ?reader=falling) shows its reader for
 // that visit only: turned on or off then, it changes nothing kept
 let visit: Partial<Record<Reader, boolean>> = {}
@@ -101,9 +113,33 @@ export function setDisplay(change: Partial<DisplaySettings>): void {
   }
   saved = { ...saved, ...kept }
   const { fallingNotes, runner, ...others } = saved
-  saveJson(STORAGE_KEY, others)
+  saveJson(keyOf(mode), others)
   saveJson(READERS_KEY, { fallingNotes, runner })
   publish()
+}
+
+/** Show a mode's own settings (a screen opening); returns how to go back to the settings kept for all. */
+export function enterDisplayMode(of: string): () => void {
+  if (mode !== of) {
+    mode = of
+    saved = loadSaved(of)
+    publish()
+  }
+  return () => {
+    if (mode !== of) return
+    mode = null
+    saved = loadSaved(null)
+    publish()
+  }
+}
+
+/**
+ * Use a mode's own display settings while the screen is open: they are shown from its first
+ * drawing (taken while the screen draws, before its sheets read them) and kept for that mode.
+ */
+export function useDisplayMode(of: string): void {
+  useState(() => enterDisplayMode(of))
+  useEffect(() => enterDisplayMode(of), [of])
 }
 
 /** Listen to display changes; returns the function that stops listening. */
@@ -121,7 +157,7 @@ export function useDisplay(): DisplaySettings {
 export function useDisplayChanged(roman = true, autoScroll = false): boolean {
   const display = useDisplay()
   return (roman && display.roman) || display.minor === 'm' || display.repeatSign || (autoScroll && !display.autoScroll) ||
-    display.sheetScale !== DEFAULT_DISPLAY.sheetScale
+    display.sheetScale !== DEFAULT_DISPLAY.sheetScale || (autoScroll && !display.nextChorus)
 }
 
 /**

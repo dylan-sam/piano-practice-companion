@@ -11,7 +11,7 @@ async function check(page: Page, filter: RegExp, names: string[]) {
   for (const name of names) await page.getByRole('checkbox', { name, exact: true }).click()
 }
 
-/** The number of songs listed, as the search box says ("Search 1483 songs"). */
+/** The number of songs listed, as the search box says ("Search 1487 songs"). */
 async function songCount(page: Page): Promise<number> {
   const placeholder = await page.getByRole('searchbox', { name: 'Search songs' }).getAttribute('placeholder')
   return Number(/Search (\d+)/.exec(placeholder ?? '')?.[1] ?? NaN)
@@ -20,7 +20,7 @@ async function songCount(page: Page): Promise<number> {
 test('one playlist of every shipped song, with no chooser until the person makes a playlist', async ({ page }) => {
   await page.goto('/play-along/lead-sheets')
   // The study tunes, the OpenEWLD lead sheets and the Nottingham folk tunes, in one list by title
-  await expect.poll(() => songCount(page)).toBe(1483)
+  await expect.poll(() => songCount(page)).toBe(1487)
   await expect(page.getByRole('combobox', { name: 'Playlist' })).toHaveCount(0)
   await page.getByRole('searchbox', { name: 'Search songs' }).fill('Blue Moon')
   await expect(page.locator('.library-list .tune-title').first()).toHaveText(/Blue Moon/)
@@ -68,20 +68,20 @@ test('one playlist of every shipped song, with no chooser until the person makes
   await page.getByRole('button', { name: 'Delete Jazz' }).click()
   await page.getByRole('button', { name: 'none of its songs' }).click()
   await expect(chooser).toHaveCount(0)
-  await expect.poll(() => songCount(page)).toBe(1483)
+  await expect.poll(() => songCount(page)).toBe(1487)
 
   // A song of the app deleted for good (Edit Song, two presses) is hidden; the main menu recovers it
   await page.locator('.playlist-panel').getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Edit Song' }).click()
   await page.getByRole('button', { name: 'Delete song' }).click()
   await page.getByRole('button', { name: 'Delete it for good?' }).click()
-  await expect.poll(() => songCount(page)).toBe(1482)
+  await expect.poll(() => songCount(page)).toBe(1486)
   await page.goto('/')
   await page.getByRole('button', { name: 'Restore all default songs' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Recovered 1 song.' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Restore all default songs' })).toBeDisabled()
   await page.goto('/play-along/lead-sheets')
-  await expect.poll(() => songCount(page)).toBe(1483)
+  await expect.poll(() => songCount(page)).toBe(1487)
 })
 
 test('exercises and licks are listed by category, in their order', async ({ page }) => {
@@ -101,10 +101,10 @@ test('the ChoCo charts are searched with the shipped songs', async ({ page }) =>
 
 test('the progressions are found in the shipped lead sheets, any of them by default', async ({ page }) => {
   await page.goto('/sightreading/lead-sheets')
-  await expect.poll(() => songCount(page)).toBe(1483)
+  await expect.poll(() => songCount(page)).toBe(1487)
   await check(page, /^Progressions/, ['vi – ii – V – I'])
   await expect(page.getByRole('button', { name: 'Any of them' })).toHaveAttribute('aria-pressed', 'true')
-  await expect.poll(() => songCount(page)).toBeLessThan(1483)
+  await expect.poll(() => songCount(page)).toBeLessThan(1487)
   await expect.poll(() => songCount(page)).toBeGreaterThan(10)
 })
 

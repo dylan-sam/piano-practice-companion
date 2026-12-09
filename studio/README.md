@@ -111,7 +111,6 @@ pattern replaces the style's own piano comping.
 | Latin | Latin montuno (2-3 clave) | Latin chord comping, tango bass, bossa bass |
 | Straight Pop/Rock | pop and rock bass | Straight Pop/Rock chord comping, root and open 5th, broken chords |
 | Ballad | ascending arpeggio | Ballad chord comping, root and open 5th, broken chords, broken chord with tenths, rolled chords, Type A shells, rootless voicings held, quartal pad, fourth chords from the 9th |
-| Baroque | Baroque chord comping (a close chord held for the bar) | every pattern (none is written for it); its bass is a piano bass held for each half bar, its drums a soft hi-hat on each beat; Chord Sightreading's Baroque Bassline plays the same bass |
 
 - Every menu lists its patterns in one order (`MENU_ORDER` in
   `left_hand_patterns.py`): bass lines, then broken and held chords, shells, the
@@ -120,6 +119,8 @@ pattern replaces the style's own piano comping.
 - The defaults are the same in the player and in Name the progression
   (`defaultPatternForStyle` in `src/engine/pianoPatterns.ts`).
 - Blues has no "chord comping" entry; its patterns are all left-hand figures.
+- Baroque (the band of Unit 10's preludes and Bach pieces) offers Held chords (its comping),
+  Basso continuo and Arpeggio (Bach's figure), written for each meter (`baroqueSteps`).
 - **Walking bass** patterns replace the style's bass line; their chord shells,
   when they have some, play on the piano. Swing chord comping uses the scored
   walking bass.
@@ -258,13 +259,21 @@ playlist, then the other saved playlists, then the catalog's results.
 
 Export a file before clearing the browser's storage, or the tunes are lost.
 
-The **Mixer** (part volumes, mutes, master volume, kept in the browser) is
-shared by the player and the exercises (`src/audio/useMixer.ts`). Its parts:
+The **Mixer** (part volumes, mutes, master volume, the melody's instrument, kept
+in the browser) is shared by the player and the exercises (`src/audio/useMixer.ts`).
+The Melody strip's name is a menu of the melody's instrument (`src/audio/melodyInstrument.ts`,
+`eartraining:melody-instrument`): saxophone (GM 65, the default), piano (0), violin
+(40), guitar (26, jazz guitar) or flute (73). The arrangement writes that program on
+the melody track (so the audio and MIDI exports have it, whatever program a chart
+gives its melody), and the player locks it on channel 3 (`Player.setProgram`, the
+channel's preset lock), so a change is heard at once, through loops and seeks.
+Violin and flute were added to the sound bank from GeneralUser GS
+(`scripts/add-melody-instruments.mjs`, Ogg Vorbis samples, about 370 KB); the bank's
+address carries its version (`?v=2`) so a browser fetches the new one. Its parts:
 
 | Part | Channel | Notes |
 |---|---|---|
 | Bass, Piano (or Guitar), Melody, Drums | 0, 1, 3, 9 | channel 2 is the live MIDI keyboard's piano |
-| Click | 4 | the metronome (`src/engine/click.ts`, adapted from OpenStand): a bell (GM note 34) on each downbeat, a click (33) on the other beats, every dotted quarter in 6/8, 9/8 and 12/8; none in the count-in (the drums count) or the ending. Channel 4 is made a percussion part by a Roland GS "use for rhythm part" message (`gsRhythmPart` in `midiWriter.ts`), so the click has its own fader apart from the drums. Always written, muted until turned on; on or off is kept in the browser |
 
 **Sync** (a number box, -300 to +300 ms, kept in the browser; a number out of range is brought back into it) is added to the output
 latency the browser reports (`player.ts` `heardPosition`): with Bluetooth
@@ -301,7 +310,49 @@ missed or wrong against its written bar; `hardestStretch` picks the loop of up t
 > Adapt the tempo** (`src/exercises/useAdaptiveTempo.ts`, `PracticeSettings.adaptive`): at each new
 chorus, the answers of the chorus just played set the tempo (`adaptedBpm`), applied live like the
 tempo slider. The screen stays on while a practice screen is in use (`src/library/wakeLock.ts`,
-Screen Wake Lock, from `Root.tsx`).
+Screen Wake Lock in the browser, the `Midi` plugin's `keepAwake` / `allowSleep` in the native app,
+from `Root.tsx`).
+
+**The sheet** (`src/ui/LeadSheet.tsx`): after abcjs draws it, `src/ui/evenBars.ts` gives the bars
+of each staff line the same width (each symbol moves with its bar, beams, ties, slurs and brackets
+stretch with it; a crowded bar keeps at least 70% of its width; with `fixedBars`, Free Improvisation and Melodic Dictation, where notes are written while playing, at least 25%, so the bar lines do not move). The sight-readers pass `preview`
+(`nextChorusPreview` in `src/engine/keyOrder.ts`) while another chorus follows: `melodyToAbc`
+writes that chorus's first bar after the last one, in its key, and the sheet draws it faded
+(`.lead-preview`), with no drawn events, so it is never judged. `useMelodyJudging`'s `begin` holds
+the judging until `go()` (called once the new song plays), so the clock of the song replaced by
+Play from the beginning cannot mark the new notes missed. A chord symbol keeps the chart's own
+spelling in the written key (F♯°7 in C minor).
+
+`useMixer(playerRef, readiness, { mode, mutedAtFirst, played })` keeps each
+mode's levels and mutes (`eartraining:mixer:<mode>`; master volume, Sync and the melody's instrument
+for all); with a MIDI keyboard connected it mutes the parts `played` names (what the screen's Scoring
+checks: the melody, the chords' piano) and turns back on a part it muted once that part is no longer
+played. There is no metronome track any more (no Click strip). The keys of a MIDI keyboard
+sound on the app's piano only when the MIDI keyboard menu's "Play MIDI keys sound through the app"
+is on (`MidiButton` in `src/exercises/ReadingControls.tsx`; `src/audio/keyboardSound.ts`, one setting
+for the app, off by default; `Player.keyNoteOn`). The menu's Delay check opens the Mixer with
+`openPopover('mixer')` (`src/ui/openPopover.ts`) (the Settings sheet opens with it on a narrow screen: `openFor`), and
+Disconnect calls `disconnectMidi` (`src/audio/midiConnection.ts`: messages ignored until Connect,
+the app's plugin stopped); the app's own notes (`hear.ts`, a note
+placed in Melodic Dictation) still use `liveNoteOn`. `LeadSheet` draws a new engraving in a layout
+effect once abcjs is loaded and puts the notes' colours on at once (`paintNotes`), so a sheet
+redrawn for a note written or judged never shows its notes uncoloured for a frame. `useDisplayMode(mode)` gives each
+screen its own Display settings (`openstand.display:<mode>`), and Display > Next chorus preview
+(`nextChorus`) gates the `preview` of `LeadSheet` and `Chart` (a faded `.bar-preview` bar for the
+chord charts).
+
+**The Baroque band** (`src/styles/index.ts`) is a style of every menu; its piano patterns
+(`left_hand_patterns.py`: `basso_continuo`, `bach_figure`) are written for each meter by
+`baroqueSteps` in `src/engine/pianoPatterns.ts` instead of being fitted from 4/4: the continuo's
+chord on each beat (each dotted quarter in 6/8), Bach's figure broken in sixteenths after an
+eighth's rest in each group of beats (`figureGroups`: 2+2 in 4/4, the whole bar in 3/4, 3+2 in 5/4,
+each pulse in 6/8). The parts of the Bach pieces are `public/leadsheets/bach-parts.json`, loaded
+with the licks (Exercises Sightreading only, `isBachPart`).
+
+**Free Improvisation, Lesson scales only** (`src/exercises/suggestedNotes.ts`): the notes a
+lesson song's scale map suggests over the chord sounding (or the key's scale for a lesson's
+exercise) are passed to `writeLine` as `suggest`; a note that is not a chord tone is then green
+only when suggested (kept in `eartraining:impro-check`).
 
 **Practice > Keys** (`src/music/practice.ts` `KEY_STEPS`, `src/engine/keyOrder.ts`):
 a step each chorus (a fourth or a fifth, a half step up or down, a whole step,
@@ -433,7 +484,7 @@ console.
 
 | Step | What happens |
 |---|---|
-| arrangement | `arrange` with the settings of the moment (style, piano pattern, choruses, loop, keys); the tracks of muted parts are left out (the click only when it is on) |
+| arrangement | `arrange` with the settings of the moment (style, piano pattern, choruses, loop, keys); the tracks of muted parts are left out |
 | MIDI file | written at the song's real tempo, a tempo change at each chorus with Practice's speed-up (`rampedBpm`), and time signatures where the meter changes (6/8 written in eighths). The app itself plays its files at 120 bpm and sets the speed |
 | audio | the MIDI file is rendered at 44.1 kHz by SpessaSynth's core synthesizer in a worker (`synthWorker.ts`; on the page where workers are missing), with the mixer's channel volumes locked like the player's, then passed through the same master gain and limiter as the live band (`mastering.ts` `outputStage`) on an `OfflineAudioContext` |
 | WAV | 16-bit stereo (about 10 MB a minute) |
@@ -475,6 +526,12 @@ number of choruses goes on from where the band is, as a new style does.
 
 Only a real start (a new song, key or loop, or Play) loads on the playing
 synthesizer, from the beginning.
+
+Every request (Play, Stop, a new arrangement going on) is numbered (`generation` in
+`player.ts`): a song whose loading finishes after a newer request is dropped. So a line still
+loading when Stop is pressed does not start afterwards, and a new arrangement of the previous
+question (its old style, its old chords) cannot swap in over the next question, as it could in
+Name the progression (`tests/playerGeneration.test.ts`).
 
 ## Building and running
 

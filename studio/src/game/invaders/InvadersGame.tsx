@@ -191,9 +191,9 @@ export function InvadersGame() {
     later(settings.mode === 'chords' ? REFERENCE_MS.cadence : REFERENCE_MS.tonic, () => { goTo('play'); ask() })
   }, [choices.length, settings, goTo, later, ask])
 
-  // Keys played on a MIDI keyboard answer too (and sound on the live piano)
+  // Keys played on a MIDI keyboard answer too (and sound on the live piano when the Mixer's Keyboard strip is on)
   const onNoteOn = useCallback((note: number, held: Set<number>, velocity: number) => {
-    playerRef.current?.liveNoteOn(note, velocity)
+    playerRef.current?.keyNoteOn(note, velocity)
     const r = run.current
     if (!r?.question || r.waiting || phaseRef.current !== 'play') return
     // A chord: judged once as many different notes are held as it has (a doubled root counts once)

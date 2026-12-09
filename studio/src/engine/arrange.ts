@@ -4,7 +4,6 @@ import { compoundStyle } from '../styles/compound'
 import type { StyleDefinition } from '../styles/types'
 import { generateBass } from './bass'
 import { generateBassPattern, type BassPatternId } from './bassPatterns'
-import { CLICK_CHANNEL, clickTrack } from './click'
 import { generateComp, pedalChanges } from './comp'
 import { generatePianoPattern, PIANO_PATTERNS, usesWalkingBass } from './pianoPatterns'
 import type { PianoPattern } from './pianoPatterns'
@@ -13,10 +12,10 @@ import { DRUM_CHANNEL, generateDrums } from './drums'
 import { writeMidi, type TrackSpec } from './midiWriter'
 import { buildTimeline, type PracticeOptions, type Timeline } from './timeline'
 import { melodyEvents } from './melody'
-import { melodyProgram } from '../music/melody'
+import { melodyInstrumentProgram } from '../audio/melodyInstrument'
 
 // Channel layout, shared with the mixer (channel 2 is the live MIDI keyboard's piano, player.ts)
-export const CHANNELS = { bass: 0, comp: 1, melody: 3, click: CLICK_CHANNEL, drums: DRUM_CHANNEL } as const
+export const CHANNELS = { bass: 0, comp: 1, melody: 3, drums: DRUM_CHANNEL } as const
 export type Part = keyof typeof CHANNELS
 
 // Playback rate is set relative to this tempo, so tempo changes don't regenerate the MIDI
@@ -126,12 +125,11 @@ export function arrange(
     ...(chart.melody?.notes.length && parts.melody !== false ? [{
       name: 'Melody',
       channel: CHANNELS.melody,
-      program: melodyProgram(chart.melody),
+      program: melodyInstrumentProgram(), // the instrument chosen in the Mixer
       pan: 54,
       reverb: 75,
       events: melodyEvents(chart, timeline, CHANNELS.melody, swing, transpose, practice),
     }] : []),
-    clickTrack(timeline),
   ]
   return { midi: writeMidi(BASE_BPM, tracks), timeline, pianoOnsets: attackBeats(patternEvents ?? comp), tracks }
 }
