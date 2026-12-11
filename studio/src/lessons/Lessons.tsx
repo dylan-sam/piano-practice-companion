@@ -1,4 +1,4 @@
-// The Lessons tab: a 51-week program for pianists new to jazz (program.ts), drawn as a path: each
+// The Lessons tab: a 57-week program for pianists new to jazz (program.ts), drawn as a path: each
 // unit a row of week circles (done, the current one, started, to come), a week opened showing its
 // steps as cards. Each step card has a title and one sentence; its Start button opens the step's
 // page (LessonStepPage.tsx: what to do, why, the theory), whose "Understood, start" opens the
@@ -86,7 +86,7 @@ function StepCard({ item, progress, onDone, next }: {
   )
 }
 
-/** One unit: its head (open or close), its path of weeks, and the week shown when open. */
+/** One unit: its learning bridge, week path, and recap of ideas to carry forward. */
 function UnitCard({ unit, progress, next, open, shownWeek, onToggle, onWeek, onDone }: {
   unit: LessonUnit
   progress: LessonProgress
@@ -129,6 +129,7 @@ function UnitCard({ unit, progress, next, open, shownWeek, onToggle, onWeek, onD
         })}
       </ol>
       {open && <div className="unit-body">
+        <p className="lesson-unit-introduction"><strong>Start here:</strong> {unit.introduction}</p>
         <p><strong>Goal:</strong> {unit.goal}</p>
         <p className="sight-hint">Source: {unit.source}</p>
         <section className="lesson-week" role="tabpanel" aria-label={`Week ${shown.week}`}>
@@ -139,6 +140,10 @@ function UnitCard({ unit, progress, next, open, shownWeek, onToggle, onWeek, onD
             ))}
           </ol>
         </section>
+        <div className="lesson-unit-recap">
+          <h3>What to remember</h3>
+          <p>{unit.recap}</p>
+        </div>
       </div>}
     </section>
   )

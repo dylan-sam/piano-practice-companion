@@ -35,9 +35,8 @@ export interface ScaleMap {
 }
 
 // The unit's new ideas
-const PENTATONIC = 'The major pentatonic of the key (its 1st, 2nd, 3rd, 5th and 6th notes) has no note that clashes with the ' +
-  "key's main chords, so almost anything you play over the song sounds right. Start there, then aim for the chord's own " +
-  'notes (root, 3rd, 5th) on beat 1.'
+const PENTATONIC = 'The major pentatonic of the key (1, 2, 3, 5, 6) is a simple starting set for many bars. ' +
+  'It does not fit every chord equally: over a secondary dominant, check its 3rd and 7th. Aim for a chord tone on beat 1 and use the other notes to lead into it.'
 const BLUES = "The blues plays the key's minor pentatonic or blues scale over every chord, even though its chords are major: " +
   'the minor 3rd rubbing against the major 3rd is the blues sound. Then follow the chords: each dominant 7th takes its ' +
   'Mixolydian scale (a major scale with a flat 7th).'
@@ -51,9 +50,8 @@ const PER_CHORD = "Fewer notes and more space: a major pentatonic built on each 
 const MINOR_KEY = "A minor ii-V-i takes its notes from the minor key's harmonic minor scale: Locrian with a natural 9th over the " +
   'ø7 (the ii), Mixolydian with a flat 9th and flat 13th over the V7, Dorian or melodic minor over the i. The b9 of the V wants ' +
   'to fall a half step to the 5th of the i: aim your lines there.'
-const MINOR_BLUES = "The minor blues plays the key's minor pentatonic and blues scale over every chord, as the blues does, and now " +
-  'nothing rubs: they are the notes of the minor key. Then follow the chords: Dorian over the i−7 and iv−7, Mixolydian over ' +
-  'the ♭VI7, and the b9 and b13 over the V7.'
+const MINOR_BLUES = "The key's minor pentatonic and blues scale give a recurring sound across the form, but their notes do not fit every chord equally. " +
+  'On a strong beat, aim for the current chord: Dorian over i−7 and iv−7, Mixolydian over ♭VI7, and the ♭9 or ♭13 resolving over V7.'
 const MODES = 'A modal tune stays on one chord for many bars: play its mode (Dorian over a minor 7th) and make phrases, not ' +
   'runs. The minor pentatonic a 5th above the chord (A minor pentatonic over Dm7) gives an open, modern sound.'
 

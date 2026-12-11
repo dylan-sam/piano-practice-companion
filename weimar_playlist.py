@@ -216,16 +216,19 @@ def solo_chart(db, melid):
 
 
 def build_playlist(db_path, limit=None, melids=None):
-    """A Studio export with one chart per solo (the first `limit`, or the listed melids)."""
+    """Build a Studio export and close the source database after reading every solo."""
     db = sqlite3.connect(db_path)
-    ids = melids or [row[0] for row in db.execute("select melid from solo_info order by melid")]
-    charts, skipped = [], []
-    for melid in ids[:limit] if limit else ids:
-        try:
-            charts.append(solo_chart(db, melid))
-        except (NotationError, ValueError, TypeError) as error:
-            skipped.append((melid, str(error)))
-    return {"format": FORMAT, "version": 1, "playlists": [{"name": "Weimar Jazz Database solos", "charts": charts}]}, skipped
+    try:
+        ids = melids or [row[0] for row in db.execute("select melid from solo_info order by melid")]
+        charts, skipped = [], []
+        for melid in ids[:limit] if limit else ids:
+            try:
+                charts.append(solo_chart(db, melid))
+            except (NotationError, ValueError, TypeError) as error:
+                skipped.append((melid, str(error)))
+        return {"format": FORMAT, "version": 1, "playlists": [{"name": "Weimar Jazz Database solos", "charts": charts}]}, skipped
+    finally:
+        db.close()
 
 
 def main():

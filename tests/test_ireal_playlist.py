@@ -81,9 +81,12 @@ def stored(chart_text):
     song = RawSong("T", "", "Jazz", "C", chart_text)
     track, _ = song_track(song, "t", {"corpus": "c", "collection": "c", "license": "", "name": "n"})
     db = sqlite3.connect(":memory:")
-    create_schema(db)
-    add_track(db, track, Counter())
-    return db.execute("SELECT kind, onset, duration, measure, beat FROM events ORDER BY kind, ordinal").fetchall()
+    try:
+        create_schema(db)
+        add_track(db, track, Counter())
+        return db.execute("SELECT kind, onset, duration, measure, beat FROM events ORDER BY kind, ordinal").fetchall()
+    finally:
+        db.close()
 
 
 class StoredPositionTests(unittest.TestCase):

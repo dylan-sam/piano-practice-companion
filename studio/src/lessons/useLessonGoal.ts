@@ -11,7 +11,7 @@ export interface GoalProgress {
   judged: number
   complete: boolean // the whole song, exercise or line has been judged
   bpm: number
-  offsetMs?: number | null // the average timing of the right notes (early < 0, late > 0), when measured
+  absoluteOffsetMs?: number | null // mean absolute timing error of correct notes, when measured
 }
 
 /**
@@ -20,10 +20,11 @@ export interface GoalProgress {
  * when the lesson asks for it.
  *
  *   goal 90, bpm 80: 19 right of 20 at 80 BPM, complete -> reached; at 70 BPM -> not yet
- *   ... timing 60: 45 ms late on average -> reached; 80 ms early -> not yet
+ *   ... timing 60: 45 ms from each note on average -> reached; 80 ms -> not yet
  */
 export function reachesGoal(lesson: Pick<LessonLink, 'goal' | 'bpm' | 'timing'>, progress: GoalProgress): boolean {
-  const onTime = !lesson.timing || (progress.offsetMs != null && Math.abs(progress.offsetMs) <= lesson.timing)
+  const onTime = !lesson.timing ||
+    (progress.absoluteOffsetMs != null && progress.absoluteOffsetMs <= lesson.timing)
   return !!lesson.goal && progress.complete && progress.judged > 0 && onTime &&
     progress.right * 100 >= lesson.goal * progress.judged && progress.bpm >= (lesson.bpm ?? 0)
 }

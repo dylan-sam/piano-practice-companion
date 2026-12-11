@@ -68,6 +68,7 @@ class PositionTests(unittest.TestCase):
                       collection="biab-internet-corpus", license="", chords=events,
                       keys=choco_positions([(1.1, 0, "Bb:major")]), meters=choco_positions([(1.1, 0, "4/4")]))
         db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
         create_schema(db)
         add_track(db, track, Counter())
         self.assertEqual(db.execute("SELECT onset, measure, beat FROM events WHERE kind='chord' ORDER BY ordinal").fetchall(),
@@ -82,6 +83,7 @@ class PositionTests(unittest.TestCase):
                       keys=choco_positions([(1.1, 0, "Ab:major")]), meters=choco_positions([(1.1, 8.0, "12/8")]),
                       beats=MUSIC21_BEATS, lengths=MUSIC21_BEATS)
         db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
         create_schema(db)
         add_track(db, track, Counter())
         self.assertEqual(db.execute("SELECT onset, duration, measure, beat FROM events WHERE kind='chord' ORDER BY ordinal").fetchall(),

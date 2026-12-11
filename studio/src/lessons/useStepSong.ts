@@ -13,15 +13,15 @@ let leadSheets: Promise<Tune[]> | null = null
 /** The step's song, when the step plays a song at a stage or listens to its pattern, once loaded. */
 export function useStepSong(step: LessonStep | undefined): Chart | null {
   const title = step && (step.kind === 'song' || step.kind === 'listen') ? step.link?.song : undefined
-  const [chart, setChart] = useState<Chart | null>(null)
+  const [loaded, setLoaded] = useState<{ title: string; chart: Chart | null } | null>(null)
   useEffect(() => {
     if (!title) return
     let live = true
     leadSheets ??= loadBundledLeadSheets()
     void leadSheets.then((tunes) => {
-      if (live) setChart(findByTitle(tunes, title)?.chart ?? null)
+      if (live) setLoaded({ title, chart: findByTitle(tunes, title)?.chart ?? null })
     })
     return () => { live = false }
   }, [title])
-  return title ? chart : null
+  return title && loaded?.title === title ? loaded.chart : null
 }

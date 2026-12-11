@@ -3,7 +3,7 @@ import { melodyOccurrences, type MelodyOccurrence } from '../src/engine/melody'
 import { buildTimeline } from '../src/engine/timeline'
 import { swingPlacer } from '../src/engine/events'
 import { chartFromMeasures } from '../src/music/chart'
-import { accuracy, averageOffsetMs, handsTogether, MelodyJudge, noteKey } from '../src/exercises/melodyReading'
+import { accuracy, averageAbsoluteOffsetMs, averageOffsetMs, handsTogether, MelodyJudge, noteKey } from '../src/exercises/melodyReading'
 
 /** A melody note starting at a beat. */
 const note = (start: number, pitch: number, measure = 0): MelodyOccurrence =>
@@ -63,10 +63,19 @@ describe('melody judge', () => {
   })
 
   test('score summary', () => {
-    const score = { correct: 3, wrong: 1, missed: 0, extra: 2, offset: 0.3 }
+    const score = { correct: 3, wrong: 1, missed: 0, extra: 2, offset: 0.3, absoluteOffset: 0.5 }
     expect(accuracy(score)).toBe(75)
     expect(averageOffsetMs(score, 120)).toBe(50) // 0.1 beat at 120 bpm
+    expect(averageAbsoluteOffsetMs(score, 120)).toBe(83)
     expect(noteKey(3, 1.3333333)).toBe('3:1.333')
+  })
+
+  test('early and late notes cannot cancel in the lesson timing target', () => {
+    const judge = new MelodyJudge([note(4, 60), note(5, 62)], 0.25, false)
+    judge.press(3.8, 60)
+    judge.press(5.2, 62)
+    expect(averageOffsetMs(judge.score, 60)).toBe(0)
+    expect(averageAbsoluteOffsetMs(judge.score, 60)).toBe(200)
   })
 })
 

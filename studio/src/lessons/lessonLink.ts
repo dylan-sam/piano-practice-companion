@@ -5,7 +5,7 @@
 // left as they were. A step with a target is ticked when the screen reaches it (useLessonGoal).
 
 import { useMemo } from 'react'
-import { FROM_LESSONS } from '../router'
+import { FROM_LESSONS, useRouteLocation } from '../router'
 import type { Part } from '../engine/arrange'
 import { CHECK_MODES, type CheckMode } from '../exercises/melodyReading'
 import { LEFT_HAND_STAGES, VOICINGS, type LeftHandStage, type Voicing } from '../exercises/sightReading'
@@ -98,16 +98,24 @@ export function readLessonLink(search: string): Omit<LessonLink, 'route'> | null
   }
 }
 
-/** The lesson settings the page was opened with, read once. */
+/** The lesson settings of the current address, updated when its query changes. */
 export function useLessonLink(): Omit<LessonLink, 'route'> | null {
-  return useMemo(() => (typeof window === 'undefined' ? null : readLessonLink(window.location.search)), [])
+  const location = useRouteLocation()
+  return useMemo(() => readLessonLink(location.includes('?') ? location.slice(location.indexOf('?')) : ''), [location])
 }
 
-/** The first of some items whose title starts with a lesson's song title (case ignored). */
-export function findByTitle<T extends { chart: { title: string } }>(items: readonly T[], title: string): T | undefined {
+/** Find a title, trying a preferred source before other exact or prefix matches. */
+export function findByTitle<T extends { chart: { title: string } }>(
+  items: readonly T[], title: string, preferred?: (item: T) => boolean,
+): T | undefined {
   const wanted = title.toLowerCase()
-  return items.find((item) => item.chart.title.toLowerCase() === wanted) ??
-    items.find((item) => item.chart.title.toLowerCase().startsWith(wanted))
+  for (const candidates of [preferred ? items.filter(preferred) : [], items]) {
+    const exact = candidates.find((item) => item.chart.title.toLowerCase() === wanted)
+    if (exact) return exact
+    const prefix = candidates.find((item) => item.chart.title.toLowerCase().startsWith(wanted))
+    if (prefix) return prefix
+  }
+  return undefined
 }
 
 /** The transposition that puts a chart in a lesson's key (the nearest way, -5 to +6), or none. */

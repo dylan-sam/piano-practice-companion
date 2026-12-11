@@ -42,7 +42,7 @@ function excerptCardsOf(step: LessonStep, song: Chart | null, keyPc: number, rom
   return [{ ...excerptCard(song, stage, step.link?.pattern, step.kind === 'listen', keyPc, roman, bars), match: () => true }]
 }
 
-/** The page. */
+/** Show a step's instructions, music, and unit context before opening its exercise. */
 export function LessonStepPage() {
   const step = stepOfUrl()
   const { progress, markDone, toggleTick } = useLessonProgress()
@@ -72,6 +72,9 @@ export function LessonStepPage() {
   }
 
   const place = placeOf(step)
+  const firstInUnit = place?.unit.weekList[0].steps[0] === step
+  const lastWeek = place?.unit.weekList.at(-1)
+  const lastInUnit = lastWeek?.steps.at(-1) === step
   const done = progress.done.includes(step.id)
   const ticked = progress.ticked[step.id] ?? []
 
@@ -97,6 +100,11 @@ export function LessonStepPage() {
           </div>
         </header>
 
+        {place && firstInUnit && <section className="lesson-panel" aria-labelledby="lesson-unit-intro">
+          <h2 id="lesson-unit-intro">In this unit</h2>
+          <p>{place.unit.introduction}</p>
+        </section>}
+
         <section className="lesson-panel" aria-labelledby="lesson-todo">
           <h2 id="lesson-todo">What to do</h2>
           <p className="lesson-what">{step.what}</p>
@@ -112,6 +120,11 @@ export function LessonStepPage() {
           <h2 id="lesson-why">Why</h2>
           <p>{step.why}</p>
         </section>
+
+        {place && lastInUnit && <section className="lesson-panel" aria-labelledby="lesson-unit-recap">
+          <h2 id="lesson-unit-recap">Unit recap</h2>
+          <p>{place.unit.recap}</p>
+        </section>}
 
         {cards.length > 0 && <section className="lesson-theory" aria-labelledby="lesson-theory">
           <div className="lesson-theory-head">

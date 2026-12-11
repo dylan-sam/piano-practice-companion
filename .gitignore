@@ -40,3 +40,4 @@ studio/public/licks/licks_weimar*
 # Browser test results (Playwright)
 studio/test-results/
 studio/playwright-report/
+studio/.playwright-browsers/

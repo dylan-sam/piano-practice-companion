@@ -52,9 +52,10 @@ export interface MelodyScore {
   missed: number // notes not played at all
   extra: number // keys pressed where no note was due
   offset: number // sum of the correct notes' timing errors, in beats (early < 0 < late)
+  absoluteOffset: number // sum of each correct note's distance from its start, in beats
 }
 
-export const EMPTY_SCORE: MelodyScore = { correct: 0, wrong: 0, missed: 0, extra: 0, offset: 0 }
+export const EMPTY_SCORE: MelodyScore = { correct: 0, wrong: 0, missed: 0, extra: 0, offset: 0, absoluteOffset: 0 }
 
 /** A note being judged: its window and what has been played in it so far. */
 interface Target extends MelodyOccurrence {
@@ -119,11 +120,13 @@ export class MelodyJudge {
     const byDistance = (a: Target, b: Target) => Math.abs(a.start - beat) - Math.abs(b.start - beat)
     const hit = open.filter((t) => this.matches(t, pitch)).sort(byDistance)[0]
     if (hit) {
+      const timingError = beat - hit.start
       hit.result = 'correct'
       hit.done = true
       this.score.correct++
-      this.score.offset += beat - hit.start
-      return { note: hit, result: 'correct', offset: beat - hit.start }
+      this.score.offset += timingError
+      this.score.absoluteOffset += Math.abs(timingError)
+      return { note: hit, result: 'correct', offset: timingError }
     }
     const nearest = open.sort(byDistance)[0]
     if (!nearest) {
@@ -176,9 +179,19 @@ export function accuracy(score: MelodyScore): number | null {
   return judged ? Math.round((score.correct / judged) * 100) : null
 }
 
-/** The average timing of the correct notes in milliseconds at a tempo (early < 0 < late). */
+/** Convert a sum of note timing errors to an average in milliseconds. */
+function averageTimingMs(totalBeats: number, count: number, bpm: number): number | null {
+  return count && bpm > 0 ? Math.round((totalBeats / count) * (60000 / bpm)) : null
+}
+
+/** The signed average timing of correct notes, showing a tendency to rush or drag. */
 export function averageOffsetMs(score: MelodyScore, bpm: number): number | null {
-  return score.correct ? Math.round((score.offset / score.correct) * (60000 / bpm)) : null
+  return averageTimingMs(score.offset, score.correct, bpm)
+}
+
+/** The average distance of correct notes from their starts, without early and late cancellation. */
+export function averageAbsoluteOffsetMs(score: MelodyScore, bpm: number): number | null {
+  return averageTimingMs(score.absoluteOffset, score.correct, bpm)
 }
 
 /** A chart arranged for the band, with its melody notes as the judge expects them. */

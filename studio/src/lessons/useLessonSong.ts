@@ -6,7 +6,7 @@ import type { LessonBand } from '../exercises/useBand'
 import { findByTitle, type LessonLink } from './lessonLink'
 
 /** A song of a screen's list. */
-interface Listed { id: string; chart: { title: string } }
+interface Listed { id: string; source?: string; chart: { title: string } }
 
 /**
  * Open a lesson's song once it is in `tunes` (with `open`, the screen's own way). Returns the
@@ -15,19 +15,20 @@ interface Listed { id: string; chart: { title: string } }
  */
 export function useLessonSong<T extends Listed, P = string | null>(lesson: Omit<LessonLink, 'route'> | null, tunes: readonly T[],
   open: (tune: T) => void) {
-  const opened = useRef<string | null>(null) // the song opened for the lesson
+  const opened = useRef<{ lesson: Omit<LessonLink, 'route'>; id: string } | null>(null)
   const openRef = useRef(open)
   useEffect(() => { openRef.current = open }, [open])
-  const found = lesson?.song ? findByTitle(tunes, lesson.song) : undefined
+  const preferredSource = lesson?.exercise ? 'example' : 'bundled'
+  const found = lesson?.song ? findByTitle(tunes, lesson.song, (item) => item.source === preferredSource) : undefined
 
   useEffect(() => {
-    if (!found || opened.current) return
-    opened.current = found.id
+    if (!lesson || !found || opened.current?.lesson === lesson) return
+    opened.current = { lesson, id: found.id }
     openRef.current(found)
-  }, [found])
+  }, [found, lesson])
 
   /** The lesson's band for a song being opened. */
-  const bandFor = (id: string): LessonBand<P> | undefined => (lesson && id === opened.current
+  const bandFor = (id: string): LessonBand<P> | undefined => (lesson && opened.current?.lesson === lesson && id === opened.current.id
     ? { style: lesson.style, pattern: lesson.pattern as P | undefined, key: lesson.key, bpm: lesson.bpm, subs: lesson.subs,
       choruses: lesson.choruses, keyStep: lesson.keyStep } : undefined)
   return { bandFor, missing: !!lesson?.song && tunes.length > 0 && !found ? lesson.song : null }

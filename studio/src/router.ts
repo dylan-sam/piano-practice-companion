@@ -96,9 +96,19 @@ export function currentPath(): string {
   return normalizePath(ROOT && path.startsWith(ROOT) ? path.slice(ROOT.length) : path)
 }
 
-/** The current route path, re-rendering when it changes (the main menu when rendered without a browser). */
+/** The current route path and query, so a query-only move also updates the active screen. */
+export function currentRoute(): string {
+  return currentPath() + window.location.search
+}
+
+/** Subscribe to route and query changes, with the main menu as the server fallback. */
+export function useRouteLocation(): string {
+  return useSyncExternalStore(subscribe, currentRoute, () => ROUTES.home)
+}
+
+/** The current route path, re-rendering when its path or query changes. */
 export function usePath(): string {
-  return useSyncExternalStore(subscribe, currentPath, () => ROUTES.home)
+  return useRouteLocation().split('?')[0]
 }
 
 /** The browser tab's title of each screen (the app's name alone on the main menu). */
@@ -128,7 +138,7 @@ export function replaceRoute(path: string): void {
 
 /** Go to an app route without reloading the page. */
 export function navigate(path: string): void {
-  if (currentPath() === normalizePath(path) && !window.location.hash) return
+  if (currentRoute() === normalizePath(path) && !window.location.hash) return
   history.pushState(null, '', routeUrl(path))
   window.dispatchEvent(new Event(NAVIGATE))
   window.scrollTo(0, 0)
