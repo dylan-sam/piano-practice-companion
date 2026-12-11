@@ -39,7 +39,7 @@ import { checkMode, DEFAULT_READING, isReadingSettings, leftHandStage, useMelody
 import { useSongSource } from './useSongSource'
 import { useBand } from './useBand'
 import { SongsToggle, SongWorkspace } from './SongWorkspace'
-import { arrangeMelody, averageOffsetMs, checksChords, checksMelody } from './melodyReading'
+import { arrangeMelody, averageAbsoluteOffsetMs, checksChords, checksMelody } from './melodyReading'
 import { buildExercise, categoryList, EXAMPLES, exerciseCategory, FAMILY_DEFAULTS, readSpec, type ExercisePreset, type ExerciseSpec } from './builder/exerciseBuilder'
 import { presetOfTune, presetTune, usePresetTunes, useUserPresets } from './builder/exercisePresets'
 import { ExerciseBuilder } from './builder/ExerciseBuilder.tsx'
@@ -187,7 +187,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
   const count = readingCount(reading)
   const reachedGoal = useLessonGoal(lesson, {
     right: count.right, judged: count.judged, complete: count.total > 0 && count.judged >= count.total, bpm: liveBpm,
-    offsetMs: averageOffsetMs(reading.score, liveBpm),
+    absoluteOffsetMs: averageAbsoluteOffsetMs(reading.score, liveBpm),
   })
 
   useEffect(() => { playerRef.current?.setRate(liveBpm / BASE_BPM) }, [liveBpm])

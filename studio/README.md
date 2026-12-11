@@ -327,7 +327,8 @@ spelling in the written key (F♯°7 in C minor).
 mode's levels and mutes (`eartraining:mixer:<mode>`; master volume, Sync and the melody's instrument
 for all); with a MIDI keyboard connected it mutes the parts `played` names (what the screen's Scoring
 checks: the melody, the chords' piano) and turns back on a part it muted once that part is no longer
-played. There is no metronome track any more (no Click strip). The keys of a MIDI keyboard
+played or the keyboard disconnects. There is no metronome track any more (no
+Click strip). The keys of a MIDI keyboard
 sound on the app's piano only when the MIDI keyboard menu's "Play MIDI keys sound through the app"
 is on (`MidiButton` in `src/exercises/ReadingControls.tsx`; `src/audio/keyboardSound.ts`, one setting
 for the app, off by default; `Player.keyNoteOn`). The menu's Delay check opens the Mixer with

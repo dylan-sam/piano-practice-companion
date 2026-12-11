@@ -33,6 +33,10 @@ describe('lesson links', () => {
 
   test('songs are found by the start of their title, keys by the nearest way', () => {
     expect(findByTitle(leadSheets, "'S Wonderful")?.chart.title).toBe("'S Wonderful!")
+    const saved = { id: 'saved', source: 'own', chart: { title: "'S Wonderful" } }
+    const bundledSong = { id: 'bundled', source: 'bundled', chart: { title: "'S Wonderful!" } }
+    expect(findByTitle([saved, bundledSong], "'S Wonderful", (item) => item.source === 'bundled'))
+      .toBe(bundledSong)
     expect(transposeTo(0, 5)).toBe(5)
     expect(transposeTo(0, 10)).toBe(-2)
     expect(transposeTo(3, undefined)).toBeUndefined()
@@ -43,6 +47,7 @@ describe('the program', () => {
   test('57 weeks in order, with unique step ids', () => {
     expect(PROGRAM.flatMap((unit) => unit.weekList.map((week) => week.week))).toEqual(Array.from({ length: 57 }, (_, i) => i + 1))
     expect(new Set(ALL_STEPS.map((item) => item.id)).size).toBe(ALL_STEPS.length)
+    expect(PROGRAM.every((unit) => unit.introduction.trim() && unit.recap.trim())).toBe(true)
   })
 
   test('a step that names another week names it as the Lessons tab numbers it', () => {
@@ -126,11 +131,11 @@ describe('targets', () => {
     expect(reachesGoal(lesson, { right: 17, judged: 20, complete: true, bpm: 90 })).toBe(false)
     expect(reachesGoal(lesson, { right: 10, judged: 10, complete: false, bpm: 90 })).toBe(false)
     expect(reachesGoal({ bpm: 80 }, { right: 10, judged: 10, complete: true, bpm: 90 })).toBe(false)
-    // With a timing target, the average must be within it (early or late)
+    // With a timing target, the mean absolute error must be within it.
     const timed = { goal: 90, bpm: 60, timing: 60 }
-    expect(reachesGoal(timed, { right: 20, judged: 20, complete: true, bpm: 60, offsetMs: 45 })).toBe(true)
-    expect(reachesGoal(timed, { right: 20, judged: 20, complete: true, bpm: 60, offsetMs: -80 })).toBe(false)
-    expect(reachesGoal(timed, { right: 20, judged: 20, complete: true, bpm: 60, offsetMs: null })).toBe(false)
+    expect(reachesGoal(timed, { right: 20, judged: 20, complete: true, bpm: 60, absoluteOffsetMs: 45 })).toBe(true)
+    expect(reachesGoal(timed, { right: 20, judged: 20, complete: true, bpm: 60, absoluteOffsetMs: 80 })).toBe(false)
+    expect(reachesGoal(timed, { right: 20, judged: 20, complete: true, bpm: 60, absoluteOffsetMs: null })).toBe(false)
     // Ear training has no tempo
     expect(reachesGoal({ goal: 80 }, { right: 8, judged: 10, complete: true, bpm: 0 })).toBe(true)
   })

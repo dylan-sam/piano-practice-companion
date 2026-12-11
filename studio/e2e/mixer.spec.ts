@@ -74,6 +74,12 @@ test('with a MIDI keyboard, the Mixer follows Scoring', async ({ page }) => {
   await openMixer()
   await expect(pianoMute).toHaveAttribute('aria-pressed', 'true')
   await expect(melodyMute).toHaveAttribute('aria-pressed', 'false')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Test keys' }).click()
+  await page.getByRole('button', { name: /^Disconnect\b/ }).click()
+  await openMixer()
+  await expect(pianoMute).toHaveAttribute('aria-pressed', 'false')
+  await expect(melodyMute).toHaveAttribute('aria-pressed', 'false')
 })
 
 // The Mixer and the Display are kept for each mode: a level set in Lead Sheet Sightreading is not

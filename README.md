@@ -375,7 +375,7 @@ python -m unittest discover     # the data pipeline, from the project root
 cd studio
 pnpm test                       # the app (vitest)
 pnpm run lint
-npx playwright install chromium # once, for the browser tests
+npx playwright install chromium # once, for the browser tests (set PLAYWRIGHT_BROWSERS_PATH to a writable folder if needed)
 pnpm run test:e2e               # the browser tests (Playwright) on the built app
 ```
 

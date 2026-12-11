@@ -8,6 +8,7 @@ says what it holds, how the screens are set up from it, and where it comes
 from.
 
 - [The program](#the-program)
+- [How the explanations are structured](#how-the-explanations-are-structured)
 - [How a song is learnt](#how-a-song-is-learnt)
 - [Time and the order of ideas](#time-and-the-order-of-ideas)
 - [Scales](#scales)
@@ -54,6 +55,37 @@ concrete target ("90% right at 80 BPM") rather than "until you know it". On the
 page, units start closed; an open unit shows one week at a time, with a tab for
 each week. The units opened and the weeks shown are kept for the visit, so going
 back from a step's screen finds the page as it was.
+
+## How the explanations are structured
+
+Each open unit now starts with a short introduction connecting the skill already
+learnt to the new musical problem. Its goal names the performance to work toward;
+the **What to remember** recap below the week's steps identifies the ideas to
+carry into the next unit. The recap is available before completion as a guide,
+not as another task. Unit 10 explains the transfer from jazz skills (bass,
+cadence and voice leading) to Baroque figuration while treating the styles as
+different musical languages. The first step page of a unit repeats its
+introduction; the last step page shows its recap, including for learners who
+arrive through Today's lesson.
+
+A step keeps one practical instruction under **What to do**, a brief musical
+reason under **Why**, and its existing measurable **Done when** target. The
+listening step gives the pattern's notes and rhythm; the following playing
+step refers back to that sound instead of repeating the full description.
+Scale maps present pentatonics as useful starting sounds, then name where a
+particular chord needs a chord-tone target or resolution. In particular,
+the bluesy minor 3rd can rub against a dominant chord's major 3rd; that sound
+is a choice to hear and shape, not a guarantee that every note fits every chord.
+
+This sequence follows Kelly, Rasmussen and Roberts's
+[introduction](https://open.maricopa.edu/exploringjazzimprovisationbook1ed2/front-matter/introduction/)
+to *A Guide to Exploring Jazz Improvisation* (earlier ideas carried into later
+modules and concrete goals), [Open Music Theory's ii-V-I voice leading](https://viva.pressbooks.pub/openmusictheory/chapter/ii-v-i/),
+and the focus on essential chord tones in [Siskind's sample chapter](https://jeremysiskind.com/wp-content/uploads/2022/12/Chapter-B-1.pdf).
+Mortensen's [introduction](https://api.pageplace.de/preview/DT0400.9780190920418_A39482766/preview-9780190920418_A39482766.pdf)
+starts historical improvisation with the accessible figuration prelude.
+The app's descriptions are written for its own lessons and do not reproduce
+the books' prose or examples.
 
 ## How a song is learnt
 
@@ -113,13 +145,13 @@ Each unit brings one new scale idea and keeps the earlier ones:
 
 | Unit | New idea |
 |---|---|
-| 1 | the major scale; the chord's own notes on beat 1, the major pentatonic of the key over the whole song |
+| 1 | the major scale; the chord's own notes on beat 1, the major pentatonic as a starting sound, with chord tones at changes |
 | 2 | Mixolydian, the dominant 7th arpeggio filled in, for every chord of a blues; the key's minor pentatonic, then the blues scale (the pentatonic and its blue note) over the whole blues |
 | 3 | the major scale harmonized (its seven 7th chords, I to viiø), so a ii-V-I is three chords of one key: Dorian, Mixolydian and major share the notes of the I's major scale; guide tones |
 | 4 | the natural minor (Aeolian) with its 7th raised, the harmonic minor; the minor ii-V-i from it: Locrian ♮2 over the ø7, Mixolydian ♭9 ♭13 over the V7; the ♭9 falling to the 5th of the i |
 | 5 | a V7 going to a minor chord takes Mixolydian ♭9 ♭13; the bebop dominant scale over a V7 going to major |
 | 6 | the altered dominant: half-whole over a 7♭9 going to major, the altered scale, the ♭9 and ♭13 resolved by a half step |
-| 7 | the minor blues: the key's minor pentatonic and blues scale over every chord; Dorian over i−7 and iv−7 |
+| 7 | the minor blues: a shared pentatonic or blues sound, with chord tones at changes; Dorian over i−7 and iv−7 |
 | 8 | a pentatonic on each chord's root (minor over a minor chord), long notes and space |
 | 9 | Aeolian and Dorian compared: one note apart, the 6th, the characteristic note of a mode; Dorian over long minor chords; the minor pentatonic a 5th up |
 
@@ -147,7 +179,7 @@ they were, unless you change one on the screen:
 
 | Setting | Screens | What it does |
 |---|---|---|
-| `song` | Lead Sheet and Exercises Sightreading, Free Improvisation | opens the first song or exercise whose title starts with it |
+| `song` | Lead Sheet and Exercises Sightreading, Free Improvisation | opens the matching song or exercise; bundled course charts take precedence over saved charts with the same title |
 | `exercise` | Exercises Sightreading, Free Improvisation | the settings of the exercise the step builds (`exercise=arpeggio;chord=dom7;notes=1-3-5-7`, [the builder](EXERCISES.md#the-exercise-builder)), locked for the step; `song` is its title. Free Improvisation plays its chords alone (the Baroque two-voice steps) |
 | `key`, `bpm`, `style`, `pattern` | the same | the band for that song |
 | `check`, `leftHand` | Lead Sheet and Exercises Sightreading | Scoring > Check and Left hand |
@@ -240,8 +272,8 @@ A step with a target is **ticked by itself** when its screen reaches it
 - hands-together, song, lick and voicing steps ("90% right at 80 BPM", "every
   chord green"): the whole song or exercise judged (32 notes or 16 chords of an
   endless line), at least that percent right, at the step's tempo or faster;
-  Embraceable You's stage 2 also wants the notes on time within 60 ms on
-  average;
+  Embraceable You's stage 2 also wants an average distance of at most 60 ms
+  from each note's start; early and late notes cannot cancel each other;
 - ear training: a round of 10 questions of Name the progression with 8 right
   (the screen counts the round at its top: "3/10 answered · 2 correct"), or 20
   notes or more of Melodic Dictation with 80% right.
@@ -463,7 +495,7 @@ from C.
 ## Sources
 
 - The order of Units 1 to 4, the drills and the step lists for the blues and
-  song form: Keith B. Kelly and Eric Rasmussen,
+  song form: Keith B. Kelly, Eric Rasmussen and Adam Roberts,
   [A Guide to Exploring Jazz Improvisation, Book 1](https://open.maricopa.edu/exploringjazzimprovisationbook1/)
   (Maricopa Open Digital Press, 2023, CC BY 4.0), in our own words.
 - ii-V-I and chord scales: [Open Music Theory](https://viva.pressbooks.pub/openmusictheory/part/jazz/)

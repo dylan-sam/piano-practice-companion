@@ -3894,6 +3894,10 @@ input.fader::-moz-range-thumb {
 .week-node[aria-selected='true'] { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 .unit-body { margin-top: 12px; border-top: 1px solid var(--line); }
+.lesson-unit-introduction { margin-top: 16px; }
+.lesson-unit-recap { margin-top: 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: calc(var(--card-radius) - 4px); background: var(--control); }
+.lesson-unit-recap h3 { margin: 0 0 6px; font-family: var(--display); font-size: 18px; font-weight: 500; }
+.lesson-unit-recap p { margin: 0; }
 .lesson-week h3 { margin: 16px 0 8px; font-family: var(--display); font-weight: 500; font-size: 20px; }
 
 .lesson-steps {

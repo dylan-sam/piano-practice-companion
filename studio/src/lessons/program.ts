@@ -52,6 +52,8 @@ export interface LessonUnit {
   title: string
   weeks: string // e.g. "Weeks 1 to 4"
   goal: string
+  introduction: string // what this unit builds on and what changes
+  recap: string // the ideas to carry into the next unit
   source: string // where the unit's order and exercises come from
   weekList: LessonWeek[]
 }
@@ -125,35 +127,35 @@ type SongId = keyof typeof SONGS
 // What each stage of the song routine asks of the left hand
 const STAGES = {
   1: { name: 'stage 1, bass', leftHand: 'bass',
-    why: 'The bass notes are the floor of the harmony. Playing them under the melody teaches your left hand where every chord changes, without looking, while your eyes stay on the lead sheet: it is the simplest way to play a song with both hands from the first day.',
-    what: 'Play the melody with your right hand, reading it from the lead sheet. With your left hand, play only the bass note of each chord: its root, the note the chord is named after (F for F7, G for G−7), or the note after the slash in a chord such as C7/E. Strike it on the beat where the chord starts and hold it until the chord changes, as the picture below shows; once that is easy, strike it again on beat 3 of a chord that lasts a whole bar. The band plays along with its piano muted, so the harmony you hear comes from your left hand.' },
+    why: 'The bass marks each change of harmony. Playing it under the melody gives both hands a clear role before you add full chords.',
+    what: 'Read the melody with your right hand. On each chord change, play its root with your left (F for F7), or the note after the slash (E for C7/E); hold it until the next chord. The first bars below show where each bass note starts.' },
   2: { name: 'stage 2, chords', leftHand: 'beats',
-    why: 'With the whole chord under your hand you learn what each chord is made of and how it leads to the next, and striking it on every beat keeps you in time with the band. These are the chords that the song\'s pattern will play in its own rhythm at stage 3.',
-    what: 'Play the melody with your right hand. With your left hand, play the chord itself on every beat: four chords in a bar of 4/4 (three in 3/4), counted 1 2 3 4, all equally loud, like a guitarist strumming. For a 7th chord three notes are enough, the root, the 3rd and the 7th: the 5th adds little to the sound, and the app does not ask for it. From one chord to the next, keep the notes the two chords share and move the others to the nearest key, so that your hand hardly moves; the picture below shows the first bars played that way.' },
+    why: 'Repeating the chord on each beat builds steady time. Moving its notes only as far as needed prepares your hand for the song\'s accompaniment pattern.',
+    what: 'Keep the melody in your right hand. With your left, strike the current chord on every beat. For a 7th chord, use its root, 3rd and 7th; keep common notes and move the others to nearby keys at each change. Follow the voicings in the first bars below.' },
   3: { name: 'stage 3, pattern', leftHand: 'pattern',
-    why: 'The pattern is how a pianist really accompanies the song: the same chords, in a rhythm that swings and leaves room for the melody. Keeping it steady while the right hand reads is the independence of the hands that every later song builds on.',
-    what: "Play the melody with your right hand and the song's own accompaniment pattern with your left hand, in the rhythm of the band's piano (which is muted, so that you hear yourself). The picture below shows the first bars, with the count under each strike of the left hand." },
+    why: 'The pattern turns chord knowledge into accompaniment. Keep its pulse while your right hand follows the melody.',
+    what: "Play the melody with your right hand and the pattern you heard with your left. The band's piano is muted so you hear your part. The first bars below show the strikes and rests." },
 } as const
 
 // The feel of a song the lessons play in a style of its own, recalled on each of its steps
 const STYLE_WORDS: Record<string, string> = {
-  'bossa-nova': 'The band plays a bossa nova: the eighth notes are straight, two even halves of the beat instead of the long-short of swing, the drums play a soft rim click, and the bass rocks between the root and the 5th. Keep everything light and even; the theory below shows the bossa rhythm on a staff.',
-  ballad: 'The band plays a ballad: slowly, with brushes on the drums. At this tempo every note is heard, so play evenly, let each chord ring until the next one, and do not rush the long notes.',
+  'bossa-nova': 'Keep the bossa light: eighth notes are even, not swung, and the bass alternates root and 5th. The rhythm is shown below.',
+  ballad: 'At this slow ballad tempo, leave space, let the chords ring and do not rush long notes.',
 }
 
 /** The words recalling a style's feel, as a sentence to add to a step ('' for the usual swing). */
 const styleWords = (style: string | undefined): string => (style && STYLE_WORDS[style] ? ` ${STYLE_WORDS[style]}` : '')
 
 const WHY = {
-  hands: 'Playing the same material with both hands at once builds the coordination that the songs need, and reading it from the staff trains your eyes at the same time. Short drills repeated every day make chords and scales automatic, which frees your attention for the music itself.',
-  rhythm: 'In jazz the rhythm comes before the notes: a simple note in good time sounds better than a clever one out of time. Playing one figure against the band, again and again, trains the inner pulse and the swing feel that every later step leans on.',
-  guide: 'A chord in one hand and its moving guide tones in the other is jazz piano in miniature: an accompaniment and a line at once. Played slowly through a progression, it teaches your ear how the harmony moves, and your hands to follow it without thinking.',
-  voicing: 'A voicing is how the notes of a chord are laid out under your hand. Practising one kind over an endless line of chords, read as they come, builds the reflex every song needs: seeing a chord symbol and finding its voicing at once.',
-  listen: 'Hearing a pattern before you play it makes its rhythm much easier to copy. Jazz is learnt by ear first: the band plays the pattern you are about to learn, so that you absorb its feel before you think about the notes.',
-  song: 'Each song is learnt with both hands, the left hand growing one stage at a time: first the roots, then the full chords, then the song\'s own pattern. A real tune is where everything else comes together, and every song you learn becomes material for improvising.',
-  improvise: 'Improvising a little every day, with one new tool at a time, is how you learn to make up music rather than only read it. The aim is not to play many notes but to choose them: each tool gives you a reason to play one note rather than another.',
-  ear: 'Hearing progressions and melodies is what lets you play what you hear, follow other musicians and learn tunes from recordings. A few minutes every day add up quickly.',
-  check: 'Some things cannot be scored by the app. You check them by listening to yourself honestly, which is a skill in itself.',
+  hands: 'Read the figure while both hands move together; accuracy at a slow tempo makes the shape easier to recall in a song.',
+  rhythm: 'A steady pulse lets a simple phrase swing. Listen to the band and place the figure against its beat.',
+  guide: 'The 3rd and 7th reveal how one chord leads to the next. Hear the small steps between them while your other hand supplies the harmony.',
+  voicing: 'Read a chord symbol and find its notes without a long pause. Nearby shapes help the harmony flow.',
+  listen: 'Hear the pattern before copying it. Its accents and rests are as important as its notes.',
+  song: 'The song brings melody, harmony and time together; each left-hand stage gives you one more layer to manage.',
+  improvise: 'Choose a small musical idea, hear it against the chords and develop it rather than filling every beat.',
+  ear: 'Sing or identify what you hear before naming notes. This links the sound of a phrase to the keyboard.',
+  check: 'Listen back and judge what the app cannot score, especially time, form and the shape of a phrase.',
 }
 
 /** Options of a step: its key (pitch class), tempo, target (with a timing in ms), substitutions, and more of its link. */
@@ -217,7 +219,7 @@ function hands(week: WeekId, n: number, spec: string, what: string,
 /** A voicing drill of Chord Sightreading over an endless line of progressions (in a style other than swing if asked). */
 function voicings(week: WeekId, n: number, voicing: NonNullable<LessonLink['voicing']>, title: string, what: string, bpm = 60, style?: string): LessonStep {
   return step(week, `hands${n}`, 'hands', title,
-    `${what}${styleWords(style)} The screen writes an endless line of progressions; play each chord when the band reaches it, and it turns green when your voicing is right.`,
+    `${what}${styleWords(style)} Play each chord as the line reaches it; a correct voicing turns green.`,
     `every chord green for one whole line at ${bpm} BPM`,
     { route: ROUTES.chordSightreading, voicing, bpm, infinite: true, ...(style ? { style } : {}) }, { goal: { percent: 100, bpm }, why: WHY.voicing })
 }
@@ -241,11 +243,11 @@ const PRELUDE_WAYS: Record<PreludeWay, { route: string; check?: LessonLink['chec
 
 // What each way of playing a prelude trains
 const PRELUDE_WHY: Record<PreludeWay, string> = {
-  block: 'In Bach\'s time keyboard players learnt to improvise by playing a few progressions in block chords, in every key, until their hands knew them; the patterns came afterwards. Block chords let you hear each voice move and fix the shape of the hand that every figuration will break up.',
-  read: 'Reading a figuration written out is how Bach\'s own pupils began: his son Wilhelm Friedemann learnt the preludes of his little keyboard book before he made up his own. Playing the model teaches your hands the pattern, so that they can keep it going while your mind follows the chords.',
-  free: 'A figuration prelude is a chord progression broken in one constant pattern: once the chords are in your hands, the pattern is yours to choose. Making up your own and keeping it steady is improvising in the Baroque style, as Bach\'s pupils did at the keyboard.',
-  voices: 'Two voices that move against each other are the beginning of counterpoint, the art of Bach\'s fugues and inventions. Thirds and sixths are the intervals that sound sweetest together; aiming each voice at the next chord\'s note turns broken chords into melody, the step Bach\'s pupils took after the figuration preludes.',
-  hear: 'Hearing the music before you play it tells your hands where they are going. The ear learns the sound of the style, the pattern and the line on top, so that your own preludes can sound like it.',
+  block: 'Block chords expose how each note moves to the next harmony. The same chords become the material for a broken-note figuration.',
+  read: 'A written model gives your hands a steady pattern while you listen ahead to the next chord.',
+  free: 'Keep one broken-note pattern through the changing chords. Its consistency makes the harmonic journey audible.',
+  voices: 'In two-voice counterpoint, each line should make sense on its own. Lead both lines toward notes of the next chord.',
+  hear: 'Listen for the bass, the upper line and the cadence before you play the model yourself.',
 }
 
 // The left hand of every prelude step
@@ -277,7 +279,7 @@ function prelude(week: WeekId, name: string, kind: StepKind, spec: string, what:
 }
 
 // Why Unit 10 plays Bach's own pieces
-const BACH_WHY = 'Bach\'s pupils learnt his pieces before they made up their own, and every pattern of this unit comes from them: playing the real music puts the figurations, the cadences and the journeys between keys into your hands as Bach wrote them. Each piece is written as a lead sheet: the right hand on the staff, the harmony in chord symbols.'
+const BACH_WHY = 'Bach\'s pieces let you hear the figurations and cadences in context before making your own. Read the right-hand line above the chord symbols.'
 
 // The left hand of a Bach piece's lead sheet
 const BACH_BASS = 'Your left hand plays the bass: the root of each chord, or the note after the slash (B in G7/B), struck on beat 1 and held for the bar. The app checks the right hand\'s notes and the bass.'
@@ -317,11 +319,11 @@ function song(week: WeekId, id: SongId, stage: 1 | 2 | 3, options: StepOptions =
   const { key, bpm = 80, done = `90% of the notes right at ${bpm} BPM`, subs } = options
   const band = { key, style: item.style, pattern: stage === 3 ? item.pattern : undefined, subs }
   const listen = stage === 3 ? step(week, `${id}-listen`, 'listen', `Hear the pattern: ${item.title}`,
-    `Play the song and listen carefully to the band's piano: it plays the pattern you will learn next. ${item.patternText}\n` +
-    'Listen to a whole chorus first, without playing. Then join in softly with your left hand, copying the rhythm before you worry about the exact notes.' + styleWords(item.style) + aboutOnce(id),
+    `Listen to one chorus without playing. Hear the band's piano: ${item.patternText}\n` +
+    'Then tap the rhythm or join softly with your left hand; let the notes come later.' + styleWords(item.style) + aboutOnce(id),
     'you can tap or hum the rhythm of the pattern', { route: ROUTES.leadSheetSightreading, song: item.title, bpm, check: 'melody', ...band, pattern: item.pattern }) : null
   const words = stage === 3
-    ? `${STAGES[3].what} ${item.patternText} Go slowly at first: a steady pattern at a slow tempo is worth more than a stumbling one at the target tempo.`
+    ? `${STAGES[3].what} Start slowly enough to keep its pulse and rests steady.`
     : STAGES[stage].what
   const feel = styleWords(item.style)
   const play = step(week, `${id}${stage}`, 'song', options.title ?? `${item.title}, ${STAGES[stage].name}`,
@@ -333,21 +335,21 @@ function song(week: WeekId, id: SongId, stage: 1 | 2 | 3, options: StepOptions =
 }
 
 // The left hand while improvising: the song's pattern once it is learnt, the roots before
-const IMPROVISE_WITH_PATTERN = 'Your left hand keeps the song\'s pattern while you improvise. If that is too much at first, go back to stage 1 (the roots) or stage 2 (the chords): today, the ideas of your right hand matter more than the left hand.'
-const IMPROVISE_WITH_ROOTS = 'Your left hand plays the roots, as in stage 1 (the chords of stage 2 once they are easy): the song\'s own pattern comes later, and today the ideas of your right hand matter more than the left hand.'
+const IMPROVISE_WITH_PATTERN = 'Keep the pattern in your left hand; return to roots or simple chords if it distracts you from the phrase.'
+const IMPROVISE_WITH_ROOTS = 'Play the roots in your left hand; add fuller chords only when the phrase stays clear.'
 
 /** Improvising over a song in Free Improvisation, the left hand keeping its pattern (or a simpler stage). */
 function improvise(week: WeekId, id: SongId, what: string, options: StepOptions = {}): LessonStep {
   const item: CourseSong = SONGS[id]
   const { key, bpm = 80, done = 'one chorus without stopping' } = options
   return step(week, `improvise-${id}`, 'improvise', options.title ?? `Improvise over ${item.title}`,
-    `${what}${styleWords(item.style)}\n${patternLearnt.has(id) ? IMPROVISE_WITH_PATTERN : IMPROVISE_WITH_ROOTS} Every note you play is written on the sheet and coloured, so you can see which notes belonged to the chord.`, done,
+    `${what}${styleWords(item.style)}\n${patternLearnt.has(id) ? IMPROVISE_WITH_PATTERN : IMPROVISE_WITH_ROOTS} The sheet colours your played notes against the chords.`, done,
     { route: ROUTES.freeImprovisation, song: item.title, bpm, key, style: item.style, pattern: item.pattern, mute: ['comp'], subs: options.subs },
     { selfCheck: ['I kept my place in the form', 'I played some notes on purpose, not only scale runs', 'I came back to the melody at the end'] })
 }
 
 // How every lick step goes on, once the lick itself is described
-const LICK_ROUTINE = 'Learn it the way jazz musicians learn a phrase from a record. First read it slowly and play it with the band, listening to how each note sounds against the chord. Then play it without looking at the staff. Finally, sing or hum it before you play it: a phrase you can sing is a phrase you can use in a solo.'
+const LICK_ROUTINE = 'Play it slowly with the band, then without the staff. Sing it before playing it again: that connects the phrase to your ear.'
 
 /**
  * A lick of Lick Sightreading (one chord), over an endless line: the screen opens on `lick` (the
@@ -356,8 +358,8 @@ const LICK_ROUTINE = 'Learn it the way jazz musicians learn a phrase from a reco
  */
 function licks(week: WeekId, playlist: string, lick: string, what: string, bpm = 80): LessonStep {
   return step(week, 'licks', 'improvise', `${playlist.replace(/^Licks: /, '')} licks: ${lick}`,
-    `${what}\nThe screen writes this lick over an endless line of chords and moves it to fit each new chord, so you hear the same shape over many chords. ${LICK_ROUTINE}\n` +
-    'When it is in your fingers, open the Licks menu: the other licks of the same list use the same idea. Choose one more you like and use both in the improvising step.',
+    `${what}\nThe line moves this lick to fit each chord. ${LICK_ROUTINE}\n` +
+    'Then choose another lick from the same list to use in the song.',
     `90% of the notes right at ${bpm} BPM`,
     { route: ROUTES.lickSightreading, playlist, song: lick, bpm, infinite: true }, { goal: { percent: 90, bpm } })
 }
@@ -385,10 +387,10 @@ function ear(week: WeekId, kind: 'progression' | 'dictation', what: string, sett
   const dictation = 'guesses' in settings ? settings : { guesses: 4 }
   return kind === 'progression'
     ? step(week, 'ear', 'ear', 'Name the progression',
-      `${what}\nThe screen plays a short chord progression and you choose its name among the answers. Questions come in rounds of 10: the counter at the top of the screen shows how many you have answered and how many were right. Listen to the bass first, and play each progression as many times as you need before you answer.`,
+      `${what}\nListen to the bass before choosing an answer. Replay the progression as often as needed; the round has 10 questions.`,
       '8 right answers in a round of 10 questions', { route: ROUTES.nameProgression, level: 'level' in settings ? settings.level : undefined }, goal)
     : step(week, 'ear', 'ear', 'Melodic dictation',
-      `${what}\nThe screen plays a short melody from a song or a lick, with ${dictation.guesses} of its notes hidden; write them on the staff or play them on your keyboard. Sing the melody back before you answer, and find each note by its distance from the tonic of the key. The counter adds up the notes you have written.`,
+      `${what}\nSing the melody back, then write or play its ${dictation.guesses} hidden notes. Use the tonic to judge each note's distance.`,
       '80% of the notes right, over 20 notes or more',
       { route: ROUTES.melodicDictation, guesses: dictation.guesses, alterations: dictation.alterations ?? 'none' }, goal)
 }
@@ -465,11 +467,13 @@ const UNITS: WrittenUnit[] = [
   {
     id: 'u1', title: 'Time, chords and the first song',
     goal: 'Play a song with both hands in time and improvise a little over it, in F, then C.',
-    source: 'Kelly and Rasmussen, A Guide to Exploring Jazz Improvisation, Book 1, Module 1',
+    introduction: 'Start with a steady pulse, the sound of three basic chords, and one complete song. Learn its bass before filling in its chords and accompaniment rhythm.',
+    recap: 'Feel beats 2 and 4 while the left hand supports the melody. Hear when I, IV and V move away from or return to the tonic; use a few chord tones to make a phrase.',
+    source: 'Kelly, Rasmussen and Roberts, A Guide to Exploring Jazz Improvisation, Book 1, Module 1',
     weekList: [
       { week: 1, steps: [
         hands(1, 1, 'scale;scale=Ionian (major)', 'Play the major scale up and down with both hands together, one octave apart. Use the usual fingering (in C: 1 2 3, thumb under, 1 2 3 4 5 in the right hand) and keep the two hands exactly together. The major scale is the starting point of all the scales in this course: the others are described by how they differ from it.', { times: 4, keyStep: FOURTH }),
-        hands(1, 3, 'rhythm;figure=backbeat', 'Count "1 2 3 4" out loud and play a note on beats 2 and 4 only, letting 1 and 3 go by. In swing the weight of the bar falls on 2 and 4: the drummer closes the hi-hat there and listeners snap their fingers there, while marches and most classical music lean on 1 and 3. Listen for the band\'s hi-hat and land exactly with it. This is the first secret of swing: you will feel 2 and 4 under everything you play in this course.', { check: 'melody', times: 4 }),
+        hands(1, 3, 'rhythm;figure=backbeat', 'Count "1 2 3 4" aloud. Play only on 2 and 4, together with the hi-hat, while you keep feeling the silent beats 1 and 3. Carry that backbeat into the song.', { check: 'melody', times: 4 }),
         ...song(1, 'avalon', 1, { bpm: 70, done: 'the melody 90% right at 70 BPM, with the roots' }),
         improvise(1, 'avalon', 'Improvise using only three notes: the root, the 3rd and the 5th of the chord that is playing (C, E and G over C7; F, A and C over F). Play them in any order and any rhythm, while your left hand plays the roots. With so few notes you cannot play a wrong one, so listen to how each note sounds against the chord.', { bpm: 70 }),
         ear(1, 'progression', 'Two progressions today, both made of the chords I, IV and V in a different order: I-IV-V and IV-V-I. Follow the bass. Does it start on the tonic and climb away from it, ending on V (I-IV-V)? Or does it start on IV and come home to the tonic at the end (IV-V-I)? The ending is the clue: away from home, or at home.', { level: '1.2' }),
@@ -510,6 +514,8 @@ const UNITS: WrittenUnit[] = [
   {
     id: 'u2', title: 'The 12-bar blues',
     goal: 'Play a blues head with a left-hand comp or a walking bass, then improvise 2 choruses, in F and Bb.',
+    introduction: 'Keep the pulse and chord changes from Unit 1. The blues gives them a repeating 12-bar form; its dominant chords and blue notes add a new sound.',
+    recap: 'Hear the three four-bar lines, especially the move to IV and the return through V. Keep the form while comping or walking, and shape a solo across two choruses.',
     source: 'Kelly and Rasmussen, Book 1, Module 2 (the blues steps, in order)',
     weekList: [
       { week: 5, steps: [
@@ -526,7 +532,7 @@ const UNITS: WrittenUnit[] = [
         ear(6, 'dictation', 'Write 6 notes. Most notes of a melody move by step, to the next note of the scale; listen for the one leap and ask yourself how far it goes.', { guesses: 6 }),
       ] },
       { week: 7, steps: [
-        hands(7, 2, 'scale;scale=Minor pentatonic', 'Play the minor pentatonic scale up and down, both hands together: five notes, on C: C E♭ F G B♭ (the 1st, ♭3rd, 4th, 5th and ♭7th). It has no half steps, so none of its notes clash, and over a whole blues in C it fits every chord: blues and rock players start here.', { times: 4, keyStep: FOURTH }),
+        hands(7, 2, 'scale;scale=Minor pentatonic', 'Play the minor pentatonic with both hands: on C, C E♭ F G B♭ (1, ♭3, 4, 5, ♭7). It gives the blues a shared sound across the form. The ♭3 can rub against a dominant chord\'s major 3rd: hear that colour, and resolve or move on when the chord changes.', { times: 4, keyStep: FOURTH }),
         hands(7, 1, 'scale;scale=Blues', 'Now add one note to the pentatonic: the flat 5th (G♭ on C), called the blue note. That makes the blues scale, six notes: C E♭ F G♭ G B♭. The blue note is a passing note: play it on the way from F to G or back, rarely hold it.', { times: 4, keyStep: FOURTH }),
         ...song(7, 'studyBlues', 2, { key: Bb, bpm: 90, done: 'in B♭ at 90 BPM' }),
         improvise(7, 'studyBlues', 'Improvise with the blues scale of the key and work on the blue third: slide from the minor 3rd to the major 3rd (in B♭, from D♭ to D), as blues singers and guitarists bend their notes. On the piano you cannot bend a note, so play the two notes quickly one after the other, or both together.', { key: Bb, done: '2 choruses improvised' }),
@@ -567,10 +573,12 @@ const UNITS: WrittenUnit[] = [
   {
     id: 'u3', title: 'The ii-V-I',
     goal: 'Play ii-V-I with shells in 6 keys, and two ii-V songs with both hands.',
+    introduction: 'You have already heard ii-V in the blues. Now follow its 3rds and 7ths into I, then put those small movements into shell voicings and songs.',
+    recap: 'Recognize ii-V-I by its bass and the guide tones that stay or move by a step. Choose nearby shell shapes so the left hand follows the harmony without jumping.',
     source: 'Kelly and Rasmussen, Book 1, Module 3; Open Music Theory, ii-V-I',
     weekList: [
       { week: 11, steps: [
-        hands(11, 2, 'arpeggio;move=diatonic;chord=maj7;notes=1-3-5-7', 'Play the seven chords of the C major scale as arpeggios, both hands together: on each note of the scale, stack 3rds using only the notes of the scale. You get Cmaj7, D−7, E−7, Fmaj7, G7, A−7 and Bø7, the major scale "harmonized". Say each chord\'s Roman numeral as you play it: I, ii, iii, IV, V, vi and viiø. Every major key has these seven chords in the same order, and the ii-V-I of this unit is three of them: D−7 G7 Cmaj7 in C.'),
+        hands(11, 2, 'arpeggio;move=diatonic;chord=maj7;notes=1-3-5-7', 'Build a 7th chord on each note of C major, using only notes of the scale. Play the arpeggios with both hands and name their degrees: Imaj7, ii−7, iii−7, IVmaj7, V7, vi−7, viiø7. Hear D−7 G7 Cmaj7 as ii-V-I, three chords from this family.'),
         hands(11, 1, 'line;move=fourthUp;keys=12;line=guide3', 'Play the guide tones with your right hand, one note per chord, starting from the 3rd of the ii. The exercise goes round all twelve keys; the first time, stop after C, F and B♭. Notice how each guide tone either stays or moves down a half step: this smooth movement is the sound of the ii-V-I.', { check: 'both', bpm: 70 }),
         ...song(11, 'ladyBeGood', 1, { bpm: 80 }),
         ...song(11, 'ladyBeGood', 2, { bpm: 80 }),
@@ -579,7 +587,7 @@ const UNITS: WrittenUnit[] = [
       ] },
       { week: 12, steps: [
         hands(12, 1, 'line;move=fourthUp;keys=12;line=guide7', 'Play the same guide-tone exercise, this time starting from the 7th of the ii, round the twelve keys (the first time, stop after six). Starting from the 7th gives a second line that moves the same way: you now know both guide-tone paths through a ii-V-I.', { check: 'both', bpm: 80 }),
-        voicings(12, 2, 'shell', 'Shells through endless progressions', 'Play shell voicings with your left hand: three notes, the root at the bottom with the 3rd and the 7th above it, and nothing else. They come in two shapes: the 3rd under the 7th (D F C for D−7) or the 7th under the 3rd (G F B for G7). Through a ii-V-I, alternate the shapes so that your hand hardly moves: D F C, then G F B, then C E B. The 3rd of D−7 (F) stays as the 7th of G7, and the 7th of G7 (F) falls a half step to the 3rd of C (E): that is voice leading, the reason a shape is chosen. Shells are what jazz pianists play when they want a clear, light sound that leaves room for the melody.'),
+        voicings(12, 2, 'shell', 'Shells through endless progressions', 'Play root, 3rd and 7th with your left hand. Over D−7, G7, Cmaj7 try D F C → G F B → C E B: F stays between the first two chords, then falls to E. Keep those small movements as the line changes key.'),
         ...song(12, 'ladyBeGood', 3, { bpm: 90, done: 'the head at 90 BPM with shells' }),
         improvise(12, 'ladyBeGood', 'Improvise with the guide tones, filling the space between them with notes of the scale. Then try a motif: a two-bar idea that you play once, repeat, and then move so that it fits the next ii-V-I. Developing one idea is far more musical than playing new notes all the time.', { bpm: 90 }),
         ear(12, 'dictation', 'Write 6 notes. Many of them are notes of the chord playing under them: listen with the chord in mind, as you do when you play guide tones.', { guesses: 6 }),
@@ -622,6 +630,8 @@ const UNITS: WrittenUnit[] = [
   {
     id: 'uMinor', title: 'The minor ii-V-i',
     goal: 'Play the minor ii-V-i with shells and guide tones in all keys, and a song in a minor key with both hands.',
+    introduction: 'The major ii-V-I already gives you a bass path and two guide-tone lines. In minor, hear the half-diminished ii and the stronger pull of V into i.',
+    recap: 'Name the half-diminished ii, the dominant V and the minor tonic separately. Follow their guide tones and let the altered notes of V resolve into i.',
     source: 'Mark Levine, The Jazz Piano Book (ch. 9, minor scale harmony); Jeremy Siskind, Jazz Piano Fundamentals; Open Music Theory, the minor ii-V-i',
     weekList: [
       { week: 'minor1', steps: [
@@ -658,6 +668,8 @@ const UNITS: WrittenUnit[] = [
   {
     id: 'u4', title: 'Song form and Rhythm Changes',
     goal: 'Keep your place in a 32-bar form while comping and improvising.',
+    introduction: 'You can follow individual cadences. Now hear where they sit in an entire tune: repeated A sections, a contrasting bridge, and the return to the head.',
+    recap: 'Track AABA or ABAC in eight-bar phrases. Let repeated material identify the A sections, and use the bridge and turnaround to find your way home.',
     source: 'Kelly and Rasmussen, Book 1, Module 4 (song form, What Is This Thing Called Love?, melodic embellishment); Rhythm Changes added for the course',
     weekList: [
       { week: 17, steps: [
@@ -713,6 +725,8 @@ const UNITS: WrittenUnit[] = [
   {
     id: 'uAltered', title: 'Altered dominants',
     goal: 'Hear and play the b9 and b13 of a dominant chord: in rootless voicings, and in lines that resolve them.',
+    introduction: 'You know how a dominant resolves in major and minor. Change one of its colour notes, then listen for the tension to settle into the next chord.',
+    recap: 'Hear the flat 9th and flat 13th as tensions with destinations. Put them in a rootless voicing or a short line, then resolve them deliberately.',
     source: 'Mark Levine, The Jazz Piano Book (ch. 8, altering notes in left-hand voicings; ch. 9, melodic minor and diminished scale harmony); Jeremy Siskind, Jazz Piano Fundamentals, Book 1 (units 10 to 12)',
     weekList: [
       { week: 'alt1', steps: [
@@ -746,13 +760,15 @@ const UNITS: WrittenUnit[] = [
   {
     id: 'uMinorBlues', title: 'The minor blues',
     goal: 'Play a minor blues with rootless voicings and a walking bass, and improvise over it for several choruses with a shape.',
+    introduction: 'The 12-bar form is familiar, and the minor ii-V-i is in your ear. Combine them here, noticing where the minor tonic gives way to other chord colours.',
+    recap: 'Keep the 12-bar form through the minor i, iv and dominant turnaround. Use the minor blues scale as a starting sound, and aim for each changing chord when it matters.',
     source: 'Kerry Politzer, Beginning Jazz Piano (the minor blues module); Duke Ellington and Bubber Miley, Black and Tan Fantasy (1927); Mark Levine, The Jazz Piano Book',
     weekList: [
       { week: 'mblues1', steps: [
         hands('mblues1', 1, 'line;progression=minor blues;line=guide3', 'Play the guide-tone line through the minor blues with your right hand, one note per chord. The minor blues has the same plan as the major blues, but its chords are minor, so the 3rds are a half step lower: listen to how dark the line sounds.', { check: 'both', bpm: 80 }),
         ...song('mblues1', 'minorBlues', 1, { bpm: 100 }),
         ...song('mblues1', 'minorBlues', 2, { bpm: 100 }),
-        improvise('mblues1', 'minorBlues', 'Improvise with the C minor pentatonic and the C blues scale over every chord. In a minor blues these scales are the notes of the key, so nothing clashes. Repeat a riff, changing it a little each time.', { bpm: 100 }),
+        improvise('mblues1', 'minorBlues', 'Use the C minor pentatonic or blues scale as a shared sound across the form. Repeat a short riff, changing it a little each time; on A♭7 and G7, listen for notes that need to move into the next chord.', { bpm: 100 }),
         ear('mblues1', 'progression', 'The minor blues ends with ♭VI7 and V7 in bars 9 and 10 (A♭7 G7 in C minor). The same two chords, ♭VI and V, end i-♭VII-♭VI-V: listen for the bass falling a half step from ♭VI to V.', { level: '14' }),
       ] },
       { week: 'mblues2', steps: [
@@ -782,12 +798,14 @@ const UNITS: WrittenUnit[] = [
   {
     id: 'u5', title: 'Ballad and bossa',
     goal: 'Play slowly and evenly, and feel the bossa.',
+    introduction: 'Use the same chord reading in two different feels. A ballad exposes every note; a bossa needs even eighths and a light, repeating bass-and-chord rhythm.',
+    recap: 'In a ballad, leave space and let voicings ring. In a bossa, keep straight eighths and the two-bar pulse steady without turning it into swing.',
     source: 'Added for the course; rootless voicings from Mark Levine, The Jazz Piano Book (ch. 7); styles from the band',
     weekList: [
       { week: 23, steps: [
         voicings(23, 1, 'rootless', 'Rootless voicings, faster', 'Play rootless voicings again, a little faster. They are the pattern of this week\'s ballad, Embraceable You.', 70),
         ...song(23, 'embraceable', 1, { bpm: 60 }),
-        ...song(23, 'embraceable', 2, { bpm: 60, timing: 60, done: 'even notes, without rushing: 90% right at 60 BPM, on time within 60 ms on average' }),
+        ...song(23, 'embraceable', 2, { bpm: 60, timing: 60, done: 'even notes: 90% right at 60 BPM, each note within 60 ms on average' }),
         improvise(23, 'embraceable', 'Improvise with long notes and space: let a note ring for a whole bar, and listen to it against the chords.', { bpm: 60 }),
         ear(23, 'dictation', 'Write 6 notes, at a slow tempo, as befits a ballad week: lower the tempo on the screen, then hold each note in your ear and sing it before you look for it on the keyboard.', { guesses: 6 }),
       ] },
@@ -817,6 +835,8 @@ const UNITS: WrittenUnit[] = [
   {
     id: 'u6', title: 'Modal playing',
     goal: 'Improvise in phrases over long chords.',
+    introduction: 'Earlier songs moved through many chords. Here a chord lasts for many bars, so the rhythm, shape and characteristic note of a mode carry the phrase.',
+    recap: 'Hear the difference between Dorian and natural minor at the 6th. Over a long chord, develop a motif, leave space, and use the bridge to change its colour.',
     source: 'Added for the course; chord scales from Open Music Theory, fourth chords from Mark Levine, The Jazz Piano Book',
     weekList: [
       { week: 27, steps: [
@@ -843,7 +863,9 @@ const UNITS: WrittenUnit[] = [
   },
   {
     id: 'baroque', title: 'Baroque Improvisation',
-    goal: 'Improvise preludes in the style of Bach: an opener, a march round the circle of fifths, a stretched cadence and an ending in one key; then journeys to the neighbouring keys; then two voices of your own in 3rds and 6ths.',
+    goal: 'Build a figuration prelude with an opening, harmonic journey and cadence; then lead two voices through the chords.',
+    introduction: 'The jazz work taught you to hear a bass, a cadence and smooth-moving voices. Apply those skills to a different style: first a repeated figuration over chords, then key journeys and two independent voices.',
+    recap: 'A prelude needs a clear opening, a journey and a cadence. Keep its figuration steady, lead each voice into the next chord, and make the ending sound settled.',
     source: "John Mortensen, The Pianist's Guide to Historic Improvisation (2020), ch. 2, the figuration prelude; Austin Gross, The Improvisation of Figuration Preludes and the Enduring Value of Bach Family Pedagogy (Journal of Music Theory Pedagogy 27, 2013); Kellian Camus, Improvise ton premier prélude, comme Bach; Michael Callahan, Improvising Motives (Integral 24, 2010), after Wiedeburg; Robert Gjerdingen, Music in the Galant Style (2007); ideas only",
     weekList: [
       { week: 'baroque1', steps: [
@@ -1085,6 +1107,8 @@ const UNITS: WrittenUnit[] = [
   {
     id: 'review', title: 'Review',
     goal: "Each unit's last song in a key not used yet, 10 to 20 BPM faster, then a recording of a blues and of a standard.",
+    introduction: 'Return to familiar songs in new keys and at a slightly quicker pace. Notice which skills now feel automatic and which need a slower return to their original unit.',
+    recap: 'Keep the form and pulse while the key changes. In your recordings, listen for clear chord movement, space between phrases and a convincing return to the head.',
     source: "As in Kelly and Rasmussen's module projects",
     weekList: [
       { week: 30, steps: [

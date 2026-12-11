@@ -6,6 +6,20 @@
 import { expect, test } from '@playwright/test'
 import { collectErrors, fakeMidiKeyboard, midiKeys, overflows, tapMidiKey } from './helpers'
 
+test('changing only the lesson step query opens the new step', async ({ page }) => {
+  await page.goto('/lessons/step?id=w1-avalon1')
+  await expect(page.getByRole('heading', { level: 1, name: 'Avalon, stage 1, bass' })).toBeVisible()
+  await page.evaluate(() => {
+    history.pushState(null, '', '/lessons/step?id=w2-avalon2')
+    window.dispatchEvent(new Event('eartraining:navigate'))
+  })
+  await expect(page.getByRole('heading', { level: 1, name: 'Avalon, stage 2, chords' })).toBeVisible()
+  await page.goto('/lessons/step?id=w1-hands1')
+  await expect(page.getByRole('heading', { name: 'In this unit' })).toBeVisible()
+  await page.goto('/lessons/step?id=sub1-ear')
+  await expect(page.getByRole('heading', { name: 'Unit recap' })).toBeVisible()
+})
+
 test('a lesson step opens Lead Sheet Sightreading with its song and left-hand stage', async ({ page }) => {
   const errors = collectErrors(page)
   await page.goto('/lessons')
@@ -13,6 +27,8 @@ test('a lesson step opens Lead Sheet Sightreading with its song and left-hand st
   // Units start closed; a unit shows one week at a time
   await expect(page.locator('details.lesson-unit[open]')).toHaveCount(0)
   await page.getByText('Unit 1. Time, chords and the first song').click()
+  await expect(page.getByText(/Start here:.*steady pulse/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'What to remember' })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Week 1' })).toHaveAttribute('aria-selected', 'true')
   await page.getByRole('tab', { name: 'Week 2' }).click()
   await expect(page.locator('#w2-avalon2')).toBeVisible()
@@ -180,6 +196,7 @@ test('a backup brings everything back after Delete all my data', async ({ page }
   await page.getByRole('button', { name: 'Playlists', exact: true }).click()
   await page.getByRole('textbox', { name: 'New playlist name' }).fill('Kept in the backup')
   await page.getByRole('button', { name: 'Create' }).click()
+  await expect(page.getByRole('button', { name: 'Kept in the backup', exact: true })).toBeVisible()
   await page.goto('/lessons')
   await page.getByText('Unit 1. Time, chords and the first song').click()
   await page.locator('#w1-hands1').getByRole('button', { name: 'Mark done' }).click()

@@ -69,7 +69,8 @@ export function channelVolumes(volumes: Record<Part, number>, muted: Record<Part
  * (`played`: what its Scoring checks), with a MIDI keyboard connected, the parts you play are muted
  * because the keyboard sounds them: the melody when the melody is scored, the piano when the chords
  * are. A change of Scoring (or a keyboard connected) mutes them again; a part muted that way is
- * turned back on when it is no longer played. You can still turn any part on or off in the Mixer.
+ * turned back on when it is no longer played or the keyboard disconnects. You can still turn any
+ * part on or off in the Mixer.
  */
 export function useMixer(playerRef: RefObject<Player | null>, readiness: Readiness,
   options: { mode: string; mutedAtFirst?: readonly Part[]; played?: Played }) {
@@ -90,15 +91,14 @@ export function useMixer(playerRef: RefObject<Player | null>, readiness: Readine
   const playsMelody = !!played?.melody
   const playsChords = !!played?.chords
   useEffect(() => {
-    if (!keyboard || !played) return
-    const wanted: Partial<Record<Part, boolean>> = { melody: playsMelody, comp: playsChords }
+    const wanted: Partial<Record<Part, boolean>> = { melody: keyboard && playsMelody, comp: keyboard && playsChords }
     setMuted((was) => {
       const next = { ...was }
       for (const [part, plays] of Object.entries(wanted) as [Part, boolean][]) {
         if (plays && !was[part]) { next[part] = true; autoMuted.current.add(part) }
         else if (!plays && autoMuted.current.has(part)) { next[part] = false; autoMuted.current.delete(part) }
       }
-      return next
+      return next.melody === was.melody && next.comp === was.comp ? was : next
     })
     // played is read through playsMelody and playsChords
     // eslint-disable-next-line react-hooks/exhaustive-deps
