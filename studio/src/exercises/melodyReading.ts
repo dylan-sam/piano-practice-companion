@@ -114,6 +114,11 @@ export class MelodyJudge {
     return this.openAt(beat).some((target) => this.matches(target, pitch))
   }
 
+  /** The pitches of the notes not yet played whose window holds a beat (the melody due). */
+  duePitches(beat: number): number[] {
+    return this.openAt(beat).map((target) => target.pitch)
+  }
+
   /** Judge a key pressed at a beat. */
   press(beat: number, pitch: number): Press {
     const open = this.openAt(beat)

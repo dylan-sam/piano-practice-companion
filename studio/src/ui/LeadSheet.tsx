@@ -17,6 +17,7 @@ import { useStaffInput, type Ghost, type StaffInput } from './useStaffInput'
 import { spelledName } from '../music/staff'
 import { loadAbcjs, loadedAbcjs, type Abcjs } from './abcjsLoad'
 import { evenBars, MIN_SCALE } from './evenBars'
+import { readAheadEnd, type ReadAhead } from '../exercises/readAhead'
 
 interface LeadSheetProps {
   chart: ChartData
@@ -39,6 +40,7 @@ interface LeadSheetProps {
   preview?: number | null // the first bar of the next chorus, in this transposition, drawn faded after the last bar
   fixedBars?: boolean // every bar of a line exactly the same width, however crowded (notes written as they are played)
   previewNotes?: boolean // the preview shows the bar's melody (false: its chords only, the notes being yours)
+  readAhead?: ReadAhead // Practice > Read ahead: cover the music reached, up to a beat, two beats or the bar line
 }
 
 
@@ -51,6 +53,8 @@ const LOOP_GAP = 10 // the pencil line under looped bars, this far below the sta
 const FEEDBACK_REACH = 0.2 // a result marks a drawn note starting this close to it, in beats
 const NOTE_LEAD = 2 // the highlight reaches a note just before its head
 const MARGIN_GAP = 6 // a rehearsal mark before a staff line ends this far left of it
+const COVER_ABOVE = 34 // the read-ahead cover reaches this far above the staff (its chord symbols)...
+const COVER_BELOW = 10 // ...and below it
 
 /**
  * Pair the writer's notes and rests with the elements abcjs drew for them. abcjs numbers the
@@ -135,6 +139,32 @@ function anchorX(anchors: Anchor[], at: number): number {
   return a.x + ((b.x - a.x) * (at - a.at)) / (b.at - a.at)
 }
 
+/** A rectangle of the read-ahead cover, in the score's coordinates. */
+interface Cover { left: number; top: number; width: number; height: number }
+
+/**
+ * The read-ahead cover (Practice > Read ahead): over the staff line playing, from its start to the
+ * point `end` beats into the playing bar (past its length, into the next bar, which may start the
+ * next line). Each piece runs from a bar's left edge, or the line's, to where the music reaches.
+ */
+function readAheadCovers(notes: readonly DrawnNote[], boxes: Boxes, active: number, end: number, barBeats: number): Cover[] {
+  const lineOfBar = new Map<number, number>()
+  for (const note of notes) if (!lineOfBar.has(note.bar)) lineOfBar.set(note.bar, note.line)
+  const line = lineOfBar.get(active)
+  const piece = (bar: number, at: number | null): Cover | null => {
+    const box = boxes.bars.get(bar)
+    const anchors = boxes.anchors.get(bar)
+    if (!box || !anchors) return null
+    const right = at === null ? box.left + box.width : anchorX(anchors, at)
+    return right > box.left ? { left: box.left, top: box.top - COVER_ABOVE, width: right - box.left, height: box.height + COVER_ABOVE + COVER_BELOW } : null
+  }
+  const covers: (Cover | null)[] = []
+  for (const [bar, barLine] of lineOfBar) if (barLine === line && bar < active) covers.push(piece(bar, null))
+  covers.push(piece(active, Math.min(end, barBeats)))
+  if (end > barBeats + 1e-6) covers.push(piece(active + 1, end - barBeats))
+  return covers.filter((cover): cover is Cover => !!cover)
+}
+
 /** The screen rectangle of a staff line: around all the pieces of its five lines. */
 function lineRect(root: HTMLElement, line: number): DOMRect | null {
   const rects = [...root.querySelectorAll('.abcjs-staff')].filter((s) => lineOf(s) === line).map((s) => s.getBoundingClientRect())
@@ -217,7 +247,7 @@ function paintNotes(notes: readonly DrawnNote[], feedback: Record<string, 'corre
   paintClasses(notes, classes)
 }
 
-export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, barBeats, range, onBarClick, autoScroll, noteFeedback,
+export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, barBeats, range, onBarClick, autoScroll, noteFeedback, readAhead = 'off',
   chordFeedback, writing, noteClasses, staffInput, zoom = 1, preview: previewAsked = null, fixedBars = false, previewNotes = true }: LeadSheetProps) {
   const display = useDisplay()
   // Display > Next chorus preview turns the look ahead off
@@ -414,6 +444,8 @@ export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, b
   // The highlight's right edge: from note to note, as they are played
   const activeAnchors = activeMeasure === null ? undefined : boxes.anchors.get(activeMeasure)
   const reach = active && activeAnchors ? anchorX(activeAnchors, Math.min(beatInBar, barBeats)) - active.left : 0
+  const coverEnd = activeMeasure === null ? null : readAheadEnd(readAhead, beatInBar, barBeats)
+  const covers = coverEnd === null || activeMeasure === null ? [] : readAheadCovers(notes, boxes, activeMeasure, coverEnd, barBeats)
   return (
     <article className="sheet lead-sheet" ref={sheetRef} aria-label={`${chart.title} lead sheet`} style={sheetScaleStyle(display.sheetScale)}>
       <SheetHead chart={chart} style={style} keyPc={keyPc} />
@@ -433,6 +465,7 @@ export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, b
           />
         )}
         <div ref={scoreRef} className="lead-engraving" />
+        {covers.map((cover, i) => <span key={`c${i}`} className="read-cover" style={cover} aria-hidden="true" />)}
         {input.ghost && <GhostNote ghost={input.ghost} />}
       </div>
     </article>

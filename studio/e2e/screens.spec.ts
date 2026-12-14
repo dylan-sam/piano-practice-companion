@@ -110,6 +110,7 @@ test('the home screen: today\'s lesson, the statistics, the tiles, and the theme
   await page.goto('/')
   await expect(page.getByRole('region', { name: "Today's lesson" })).toContainText('Week 1')
   await expect(page.getByRole('heading', { name: 'Your statistics' })).toBeVisible()
+  await expect(page.getByRole('img', { name: /^Skills out of 100: Reading 0/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Practice' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('link')).toHaveCount(6)
   expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark')

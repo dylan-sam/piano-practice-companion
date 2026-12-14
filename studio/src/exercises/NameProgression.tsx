@@ -1,3 +1,4 @@
+import { acceptanceOf, clearRecall, recordRecall } from '../game/recall'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { barReadout } from './readingText'
 import type { Player } from '../audio/player'
@@ -153,7 +154,8 @@ export function NameProgression() {
         setCustomDraft([...customIds])
         return
       }
-      const weight = focus ? (p: { id: string }) => mistakeWeight(results[p.id]) : undefined
+      // Focus on mistakes: drawn by the share answered wrong, accepted less while resting or just asked (recall.ts)
+      const weight = focus ? (p: { id: string }) => mistakeWeight(results[p.id]) * acceptanceOf('progressions', p.id) : undefined
       const next = pickQuestion(choices, recent.current, Math.random, weight)
       recent.current.add(questionId(next.progression, next.question))
       autoPlay.current = true // the new line plays as soon as it is drawn
@@ -311,6 +313,7 @@ export function NameProgression() {
     setAnswer(id)
     setListening(asked.progression.id)
     const nextResults = recordAnswer(results, asked.progression.id, id)
+    recordRecall('progressions', asked.progression.id, correct)
     countAnswer('ear', id === asked.progression.id)
     setResults(nextResults)
     save('results', nextResults)
@@ -350,6 +353,7 @@ export function NameProgression() {
   const resetResults = () => {
     setResults({})
     save('results', {})
+    clearRecall('progressions')
   }
 
   /** Keyboard shortcuts: Space plays, K tonic, C cadence, M minor cadence (mode unknown), 1-9 answer or listen, Enter goes on. */

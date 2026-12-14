@@ -141,8 +141,8 @@ export function itemLabel(item: string): string | null {
  * The next enemy's target: with the focus on, often one of the mistakes the settings allow
  * (mistakes.ts focusPick), otherwise a random target of a kind chosen.
  */
-export function nextTarget(settings: SurvivalSettings, mistakes: Record<string, number>, random: () => number = Math.random): Target {
-  const item = settings.focus ? focusPick(mistakes, (candidate) => itemAllowed(candidate, settings), random) : null
+export function nextTarget(settings: SurvivalSettings, random: () => number = Math.random): Target {
+  const item = settings.focus ? focusPick('survival', (candidate) => itemAllowed(candidate, settings), random) : null
   return (item && targetOfItem(item, settings, random)) || makeTarget(nextKind(settings.kinds, random), settings, random)
 }
 

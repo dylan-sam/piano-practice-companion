@@ -1,12 +1,17 @@
-// The tune library, stored in the browser (IndexedDB). Nothing leaves the device.
+// The tune library and the recorded takes, stored in the browser (IndexedDB). Nothing leaves the device.
 
 import Dexie, { type EntityTable } from 'dexie'
 import { mapStyle } from '../formats/ireal'
 import type { Chart } from '../music/chart'
 import type { Tune } from '../music/songs'
 import { playlistsFromNames, type Playlist } from './playlists'
+import type { Recording } from './recordings'
 
-export const db = new Dexie('ear-training-studio') as Dexie & { tunes: EntityTable<Tune, 'id'>; playlists: EntityTable<Playlist, 'id'> }
+export const db = new Dexie('ear-training-studio') as Dexie & {
+  tunes: EntityTable<Tune, 'id'>
+  playlists: EntityTable<Playlist, 'id'>
+  recordings: EntityTable<Recording, 'id'>
+}
 
 db.version(1).stores({ tunes: 'id, playlist, addedAt' })
 // Version 2: playlists of their own (a song can be in several); the saved songs' playlist names become playlists
@@ -14,6 +19,8 @@ db.version(2).stores({ tunes: 'id, playlist, addedAt', playlists: 'id, createdAt
   const tunes = await tx.table<Tune, string>('tunes').toArray()
   await tx.table<Playlist, string>('playlists').bulkPut(playlistsFromNames(tunes, Date.now()))
 })
+// Version 3: the takes recorded over the band (Recordings, recordings.ts)
+db.version(3).stores({ tunes: 'id, playlist, addedAt', playlists: 'id, createdAt', recordings: 'id, createdAt' })
 
 // Load the saved tunes, oldest first, with imported styles mapped again
 export async function loadTunes(): Promise<Tune[]> {

@@ -1,3 +1,6 @@
+import { SongTools } from './SongTools'
+import { useRecordings } from '../audio/useRecordings'
+import { Recordings } from '../ui/Recordings'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { barReadout } from './readingText'
 import type { Player } from '../audio/player'
@@ -41,7 +44,9 @@ import { useLessonLink } from '../lessons/lessonLink'
 import { useLessonGoal } from '../lessons/useLessonGoal'
 import { LessonDone } from '../lessons/LessonDone'
 import { keepWaiting } from './waitMode'
-import { ChordJudge, INFINITE_GROUPS, infiniteLine, isMistakes, mistakeKey, VOICINGS, type InfiniteLine, type Mistakes, type Voicing } from './sightReading'
+import { useReadAhead } from './readAhead'
+import { ChordJudge, chordFocusBoosts, INFINITE_GROUPS, infiniteLine, mistakeKey, VOICINGS, type InfiniteLine, type Voicing } from './sightReading'
+import { recallCounts, recordRecall } from '../game/recall'
 import { useEndlessLine } from './useEndlessLine'
 import { useProgressionSources, useSongSource, type SourceMode } from './useSongSource'
 import { useBand } from './useBand'
@@ -50,7 +55,6 @@ import { countAnswer } from '../library/practiceLog'
 
 type Feedback = Record<string, 'correct' | 'missed'>
 
-const MISTAKES_KEY = 'eartraining:sightreading:mistakes'
 const SEVENTHS_KEY = 'eartraining:sightreading:sevenths' // percent of 7th-chord versions
 const VOICING_KEY = 'eartraining:sightreading:voicing' // how chords must be voiced (voicing drills)
 // Chord Sightreading: you play the chords (the band's piano is muted for a MIDI keyboard)
@@ -95,11 +99,11 @@ export function ChordSightreading() {
   const judgeRef = useRef<ChordJudge | null>(null)
   const runnerRef = useRef<RunnerEvents | null>(null) // told of each chord played or missed (the Runner)
   const [waiting, setWaiting] = useState(false) // wait mode: the band waits for the chord due
+  const [readAhead] = useReadAhead() // Practice > Read ahead
   const scoringRef = useRef(false)
   const infiniteRef = useRef<InfiniteLine | null>(null)
   const endless = useEndlessLine<PreparedChunk>(playerRef)
-  const [mistakes, setMistakes] = useState<Mistakes>(() => loadJson(MISTAKES_KEY, {}, isMistakes))
-  const mistakesRef = useRef(mistakes)
+  const [mistakeCounts, setMistakeCounts] = useState(() => recallCounts('chords')) // shown under Focus on mistakes
 
   const [line, setLine] = useState<InfiniteLine | null>(null)
   const [error, setError] = useState('')
@@ -158,15 +162,10 @@ export function ChordSightreading() {
   useEffect(() => { liveBpmRef.current = liveBpm }, [liveBpm])
   useAdaptiveTempo({ on: !!practice.adaptive && mode !== 'infinite', playing, chorus: currentChorus, answers, bpm, setBpm, range: BPM_RANGE })
 
-  /** Remember a missed chord for later focus-weighted infinite lines. */
-  const recordMiss = useCallback((slot: Slot) => {
-    const key = mistakeKey(slot.chord)
-    setMistakes((current) => {
-      const next = { ...current, [key]: (current[key] ?? 0) + 1 }
-      mistakesRef.current = next
-      saveJson(MISTAKES_KEY, next)
-      return next
-    })
+  /** Remember a chord missed or played right (recall.ts), for Focus on mistakes and the home screen. */
+  const recordChord = useCallback((slot: Slot, right: boolean) => {
+    recordRecall('chords', mistakeKey(slot.chord), right)
+    setMistakeCounts(recallCounts('chords'))
   }, [])
 
   /** Mark every expired slot, so a miss turns red only after its allowed beats (in wait mode, the band first waits for the chord due). */
@@ -178,10 +177,10 @@ export function ChordSightreading() {
       setFeedback((current) => ({ ...current, [feedbackKey(slot)]: 'missed' }))
       addBarMistake(slot.measure)
       setAnswers((current) => ({ ...current, judged: current.judged + 1 }))
-      recordMiss(slot)
+      recordChord(slot, false)
       countAnswer('sightreading', false)
     }
-  }, [recordMiss, addBarMistake])
+  }, [recordChord, addBarMistake])
 
   /** Accept a complete MIDI voicing during the slot in which it is played. */
   const onNoteOn = useCallback((note: number, held: Set<number>, velocity: number) => {
@@ -194,11 +193,12 @@ export function ChordSightreading() {
     runnerRef.current?.hit(slot, currentBeat)
     setFeedback((current) => ({ ...current, [feedbackKey(slot)]: 'correct' }))
     if (scoringRef.current) {
+      recordChord(slot, true)
       countAnswer('sightreading', true)
       setAnswers((current) => ({ right: current.right + 1, judged: current.judged + 1 }))
     }
     if (player.isWaiting) setWaiting(keepWaiting(player, !!judgeRef.current?.waitingFor(currentBeat), scoringRef.current))
-  }, [])
+  }, [recordChord])
   /** Release the local piano voice when a physical key lifts. */
   const onNoteOff = useCallback((note: number) => { playerRef.current?.liveNoteOff(note) }, [])
   const keyboard = useMidiKeyboard(onNoteOn, onNoteOff)
@@ -246,7 +246,7 @@ export function ChordSightreading() {
     window.setTimeout(() => {
       if (!bank || !endless.goesOn.current || infiniteRef.current !== after) return
       try {
-        const line = infiniteLine(bank.progressions, mistakesRef.current, focus, Math.random, after.steps.at(-1),
+        const line = infiniteLine(bank.progressions, chordFocusBoosts(), focus, Math.random, after.steps.at(-1),
           INFINITE_GROUPS, seventhsRef.current / 100)
         const arrangement = arrangeForReading(line.chart, nextStyle, nextPattern, 0, 1, NO_PRACTICE, false)
         endless.prepare({ line, arrangement, styleId: nextStyle, patternId: nextPattern })
@@ -264,7 +264,7 @@ export function ChordSightreading() {
     finalizeThrough(Infinity)
     if (!pending || pending.styleId !== styleId || pending.patternId !== patternId) {
       // Not ready (or settings changed since): build it now, at the cost of a short gap
-      const line = infiniteLine(bank.progressions, mistakesRef.current, focus, Math.random, infiniteRef.current?.steps.at(-1),
+      const line = infiniteLine(bank.progressions, chordFocusBoosts(), focus, Math.random, infiniteRef.current?.steps.at(-1),
         INFINITE_GROUPS, sevenths / 100)
       pending = { line, arrangement: arrangeForReading(line.chart, styleId, patternId, 0, 1, NO_PRACTICE, false), styleId, patternId }
     }
@@ -288,6 +288,10 @@ export function ChordSightreading() {
     }
   }, [bank, focus, sevenths, styleId, patternId, finalizeThrough, prepareNext, endless, clearBarMistakes])
 
+  // Recordings: a take of a song (not of an endless line), the band started from its beginning
+  const recordings = useRecordings(playerRef, chart?.title ?? '', 'Chord Sightreading', () => {
+    if (chart && mode !== 'infinite') void startPlayback(chart)
+  })
   const readiness = usePlayer(playerRef, () => {
     finalizeThrough(Infinity)
     setPlaying(false)
@@ -361,7 +365,7 @@ export function ChordSightreading() {
     if (!bank) return
     stop()
     try {
-      const next = infiniteLine(bank.progressions, mistakesRef.current, focus, Math.random, undefined,
+      const next = infiniteLine(bank.progressions, chordFocusBoosts(), focus, Math.random, undefined,
         INFINITE_GROUPS, sevenths / 100)
       infiniteRef.current = next
       setLine(next)
@@ -461,7 +465,6 @@ export function ChordSightreading() {
   const laneStyle = { '--scroll-steps': activeIndex + fraction - visibleStart } as CSSProperties
   // Held notes are spelled in the key on screen (F# rather than Gb in E), as the chords are
   const heldKey = chart ? (chart.key + shownTranspose + 12) % 12 : 0
-  const mistakeCount = Object.values(mistakes).reduce((sum, count) => sum + count, 0)
   // The lesson's target: every chord of a song judged, or enough of an infinite line
   const results = Object.values(feedback)
   const right = results.filter((result) => result === 'correct').length
@@ -486,6 +489,7 @@ export function ChordSightreading() {
         <Wordmark>Chord Sightreading</Wordmark>
         <span className="topbar-spacer" />
         {/* The infinite line scrolls on its own, so the sheet auto-scroller is not offered there */}
+        <SongTools tune={mode === 'infinite' ? null : tune} lead={false} />
         <DisplayMenu autoScroll={mode !== 'infinite'} runner mistakes={mode !== 'infinite'} />
         <MidiButton keyboard={keyboard} delayCheck />
         <SongsToggle source={source} />
@@ -515,7 +519,7 @@ export function ChordSightreading() {
                 onChange={(event) => changeSevenths(Number(event.target.value))} />
               <output>{sevenths} %</output>
             </label>
-            <span className="sight-hint">{mistakeCount} missed chords remembered on this device</span>
+            <span className="sight-hint">{mistakeCounts.toWork} chords to work on{mistakeCounts.resting ? `, ${mistakeCounts.resting} resting (played right three times in a row: they come back later)` : ''}</span>
           </div>}
           {runner && <RunnerView slots={runnerSlots} label={runnerLabel} beat={runnerBeat} playing={playing} eventsRef={runnerRef} />}
           {runner && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} playClicks={mixerProps.playClicks} />}
@@ -540,7 +544,7 @@ export function ChordSightreading() {
             beatInBar={position ? beat - position.start : 0} barBeats={position?.beats ?? 4}
             chordFeedback={feedback} selectedBar={loopPicking.firstBar}
             onBarClick={loopPicking.picking ? loopPicking.chooseBar : undefined} autoScroll={playing}
-            preview={nextChorusPreview(practice, choruses, playing, currentChorus, transpose)} />}
+            preview={nextChorusPreview(practice, choruses, playing, currentChorus, transpose)} readAhead={readAhead} />}
           {reachedGoal && <LessonDone />}
           {waiting && <p className="melody-score" role="status"><span className="score-waiting">Waiting for you: play the chord due</span></p>}
           {chart && <p className="sight-hint">Play each chord on your keyboard before the next chord begins{voicing === 'any' ? '' : `, voiced as asked: ${VOICINGS.find((option) => option.id === voicing)?.text}`}. Green means correct; red means its time expired.</p>}
@@ -564,6 +568,7 @@ export function ChordSightreading() {
         bpm={bpm} bpmRange={BPM_RANGE} onBpm={setBpm}
         choruses={mode === 'infinite' ? 1 : choruses} maxChoruses={mode === 'infinite' ? 1 : 24}
         onChoruses={(count) => changeArrangement(styleId, patternId, transpose, count)}>
+        {mode !== 'infinite' && <Recordings recordings={recordings} canRecord={!!chart && readiness.kind === 'ready'} />}
         <Practice chart={chart} settings={practice} waits={mode === 'infinite' ? 'only' : 'with'}
           onChange={changePractice}
           onPickLoop={loopPicking.start} />

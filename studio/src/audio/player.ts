@@ -2,6 +2,7 @@ import { MIDIControllers } from 'spessasynth_core'
 import { Sequencer, WorkletSynthesizer } from 'spessasynth_lib'
 import processorUrl from 'spessasynth_lib/dist/spessasynth_processor.min.js?url'
 import { lockProgram, lockVolume, masterGainFor, outputStage, SOUNDFONT_URL } from './mastering'
+import type { TakeRecorder } from './takeRecorder'
 import { keyVelocity } from './keyboardSound'
 
 const UNLOCK_EVENTS = ['pointerdown', 'touchend', 'keydown'] as const
@@ -78,6 +79,7 @@ export class Player {
   private playRequested = false
   private waiting = false // wait mode: the band stands still until the keys due are played
   onEnded: () => void = () => {}
+  recorder: TakeRecorder | null = null // Recordings: told of the band's songs, speed and the keys (takeRecorder.ts)
 
   constructor() {
     this.ctx = new AudioContext({ sampleRate: 44100 })
@@ -220,6 +222,7 @@ export class Player {
       seq.isFinished = false
       return
     }
+    this.recorder?.end(this.position)
     this.onEnded()
   }
 
@@ -228,6 +231,7 @@ export class Player {
     this.requireSeq()
     // Going on from where the band is (a new style, a new piano pattern...): no reset can be heard
     if (fromSeconds > 0 && this.isPlaying && this.bank) return this.takeOver(midi)
+    this.recorder?.end(this.position) // a start from the beginning ends a take
     const generation = ++this.generation
     this.swapFloor = null // a song started anew is not held where an earlier one was
     this.playRequested = true
@@ -249,6 +253,7 @@ export class Player {
     this.startedAt = performance.now()
     this.startCeiling = { position: fromSeconds, at: this.startedAt }
     seq.play()
+    this.recorder?.begin(midi, fromSeconds, seq.playbackRate, { volumes: Object.fromEntries(this.volumes), master: this.masterVolume })
   }
 
   /** The second synthesizer, made the first time it is needed (or in the background after the warm-up). */
@@ -286,6 +291,7 @@ export class Player {
       spare.seq.currentTime = position
       ;(spare.seq as unknown as { pausedTime?: number }).pausedTime = position
       if (!this.waiting) spare.seq.play() // a band waiting for the player goes on waiting
+      this.recorder?.segment(midi, position)
       // For a moment after the swap the new sequencer can still read 0: the position is held up
       this.swapFloor = { position, until: performance.now() + SWAP_HOLD_MS }
       playing.pause() // its notes are released with their own fade, not cut
@@ -386,6 +392,7 @@ export class Player {
 
   stop(): void {
     if (!this.seq || !this.synth) return
+    this.recorder?.end(this.position) // Stop or Pause ends a take
     this.generation++ // a song still loading does not start after Stop
     this.swapFloor = null
     this.startCeiling = null
@@ -472,6 +479,7 @@ export class Player {
   }
 
   setRate(rate: number): void {
+    if (this.seq) this.recorder?.rate(rate, this.position)
     if (this.seq) this.seq.playbackRate = rate
     if (this.spare) this.spare.seq.playbackRate = rate
   }
@@ -499,12 +507,14 @@ export class Player {
    * strip is on (off by default: the keyboard makes its own sound), at its volume.
    */
   keyNoteOn(note: number, velocity: number): void {
+    this.recorder?.keyOn(note, velocity, this.heardPosition)
     const sounded = keyVelocity(velocity)
     if (sounded !== null) this.liveNoteOn(note, sounded)
   }
 
   /** Release a player's monitored MIDI key without changing the backing track. */
   liveNoteOff(note: number): void {
+    this.recorder?.keyOff(note, this.heardPosition)
     this.live?.noteOff(LIVE_PIANO_CHANNEL, note)
   }
 

@@ -13,7 +13,7 @@ export interface TrackSpec {
   pedal?: { tick: number; value: number }[] // sustain pedal (CC 64)
 }
 
-interface RawEvent {
+export interface RawEvent {
   tick: number
   order: number // at the same tick: note-offs first, then everything else
   bytes: number[]
@@ -127,6 +127,21 @@ export function writeMidi(bpm: number, tracks: TrackSpec[], conductor?: Conducto
     return encodeTrack([...setup, ...pedal, ...noteEvents(t)])
   })
 
+  const header = chunk('MThd', [0, 1, 0, tracks.length + 1, (PPQ >> 8) & 0xff, PPQ & 0xff])
+  return new Uint8Array([...header, ...tempoTrack, ...noteTracks.flat()])
+}
+
+/**
+ * Write a standard MIDI file (format 1) from events already made: the tempo changes and the raw
+ * meter events in the first track, then each named track of raw events (a recorded take,
+ * recordingExport.ts).
+ */
+export function writeRawMidi(tempos: { tick: number; bpm: number }[], meters: RawEvent[], tracks: { name: string; events: RawEvent[] }[]): Uint8Array {
+  const tempoTrack = encodeTrack([...tempos.map((t) => tempoEvent(t.tick, t.bpm)), ...meters])
+  const noteTracks = tracks.map((t) => {
+    const name = text(t.name)
+    return encodeTrack([{ tick: 0, order: 0, bytes: [0xff, 0x03, name.length, ...name] }, ...t.events])
+  })
   const header = chunk('MThd', [0, 1, 0, tracks.length + 1, (PPQ >> 8) & 0xff, PPQ & 0xff])
   return new Uint8Array([...header, ...tempoTrack, ...noteTracks.flat()])
 }

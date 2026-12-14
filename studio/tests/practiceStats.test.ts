@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { addPracticeResults, addPracticeTime, areaOf, countAnswer, dayKey, flushAnswers, isPracticeLog, loadPracticeLog, type PracticeLog } from '../src/library/practiceLog'
-import { accuracy, hardestProgression, lastWeek, minutesByArea, streaks, totalHours, weakestChords } from '../src/library/practiceStats'
+import { accuracy, hardestProgression, lastWeek, minutesByArea, streaks, totalHours, weakestChords, keptSkills, noteWithOctave, skillScore, skillsNow } from '../src/library/practiceStats'
 
 const today = new Date(2026, 10, 25, 18)
 const back = (days: number) => dayKey(new Date(today.getTime() - days * 86_400_000))
@@ -72,5 +72,27 @@ describe('the statistics', () => {
       'progression-01': { asked: 2, correct: 0, confusedWith: {} },
     })).toEqual({ name: 'ii-bII7-I', share: 1 / 3, takenFor: 'ii-V-I' })
     expect(hardestProgression({})).toBeNull()
+  })
+})
+
+describe('skills', () => {
+  test('grows with the share right and with the number of answers', () => {
+    expect(skillScore(0, 0)).toBe(0)
+    expect(skillScore(90, 100)).toBeLessThan(skillScore(900, 1000))
+    expect(skillScore(50, 100)).toBeLessThan(skillScore(90, 100))
+    expect(skillScore(1000, 1000)).toBe(100)
+  })
+
+  test('never shrinks: the best reached is kept', () => {
+    const now = skillsNow({}, { chords: { right: 0, judged: 0 }, notes: { right: 0, judged: 0 } }, 0)
+    expect(keptSkills({ Reading: 40 }, now).Reading).toBe(40)
+    expect(keptSkills({ Reading: 40 }, { ...now, Reading: 55 }).Reading).toBe(55)
+    expect(skillsNow({}, { chords: { right: 0, judged: 0 }, notes: { right: 0, judged: 0 } }, 40).Lessons).toBe(63)
+  })
+
+  test('names melody notes with their octave', () => {
+    expect(noteWithOctave(60)).toBe('C4')
+    expect(noteWithOctave(66)).toBe('F♯4')
+    expect(noteWithOctave(58)).toBe('B♭3')
   })
 })

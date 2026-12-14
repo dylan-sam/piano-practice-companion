@@ -249,7 +249,7 @@ playlist, then the other saved playlists, then the catalog's results.
 | Edit Song → Manage playlists, Save, Save new song, Delete song | the editor | the song's playlists (no edits yet); the edits saved in place (one's own song) or as a new song into a playlist chosen, then edited on; the song deleted for good (an app song only hidden) |
 | Restore all default songs | main menu, beside Delete all my data | the App Playlist's songs deleted (hidden), the App Playlist itself, and the example exercises deleted, come back |
 | Back up my data, Restore a backup | main menu, beside Delete all my data | everything the app keeps on the device in one .json file (`src/library/backup.ts`: the app's keys and the song library, tagged with the app's name and a version, checked before anything changes); a restore asks first, replaces the library in one transaction, then the page loads again without writing the app's keys before (`freezeAppStorage`) |
-| Delete all my data | main menu | everything the app keeps on the device: the app's keys in the browser storage and the song library (`src/library/resetData.ts`); until the page loads again it writes none of the app's keys, so nothing it still holds in memory comes back |
+| Delete all my data | main menu | asks for a short confirmation, then clears everything the app keeps on the device: the app's keys in the browser storage and the song library (`src/library/resetData.ts`); until the page loads again it writes none of the app's keys, so nothing it still holds in memory comes back |
 | Import → iReal Pro (MusicXML on the lead sheet screens) | Studio's tune list | reads iReal Pro links or playlist files, then saves them into the playlists chosen |
 | Import → PPC link export | Studio's tune list | reads one or more Piano Practice Companion links (pasted, or a .txt list from Export), then saves them into a playlist |
 | Import → PPC .json export | Studio's tune list | reads a .json file made by Export; its playlist names are suggested for new playlists |
@@ -268,8 +268,13 @@ the melody track (so the audio and MIDI exports have it, whatever program a char
 gives its melody), and the player locks it on channel 3 (`Player.setProgram`, the
 channel's preset lock), so a change is heard at once, through loops and seeks.
 Violin and flute were added to the sound bank from GeneralUser GS
-(`scripts/add-melody-instruments.mjs`, Ogg Vorbis samples, about 370 KB); the bank's
-address carries its version (`?v=2`) so a browser fetches the new one. Its parts:
+(`scripts/add-melody-instruments.mjs`, Ogg Vorbis samples, about 370 KB). The piano
+(program 0, the band's piano, the melody's piano and the MIDI keyboard's sound) is the
+Salamander Grand Piano, a Yamaha C5 recorded by Alexander Holm (CC BY 3.0), put in by
+`scripts/add-salamander-piano.mjs` from the 30 notes of the Tone.js set (A0 to C8, every
+minor third; mono, 32 kHz, 9 seconds with a fade, Ogg Vorbis, about 1.7 MB), raised to the
+loudness of the old piano so the Mixer's balance does not move. The bank's address carries
+its version (`?v=3`) so a browser fetches the new one. Its parts:
 
 | Part | Channel | Notes |
 |---|---|---|
@@ -303,6 +308,56 @@ holds (`Player.hold`: the sequencer paused, its notes released, still counted as
 the keys are judged) and goes on (`goOn`); the judges say what is due (`MelodyJudge` and
 `ChordJudge` `waitingFor`), checked on every frame and after each key
 ([docs/EXERCISES.md](../docs/EXERCISES.md#wait-mode)).
+
+**Practice > Read ahead** (`src/exercises/readAhead.ts`, kept on the device, off by default):
+`readAheadEnd` says how far the cover reaches (the end of the beat, of the next beat, or the
+bar line); `LeadSheet` draws `.read-cover` cards from the bar boxes and anchors it already
+measures (`readAheadCovers`: the playing line's bars before the playing one, the playing bar up
+to the anchor of that time, the next bar when the cover reaches into it), and `Chart` hides the
+chords of the playing row that start before it (`.chord-read-covered`)
+([docs/EXERCISES.md](../docs/EXERCISES.md#read-ahead)).
+
+**What is missed and got right** (`src/game/recall.ts`, key `eartraining:recall`): every chord
+(Chord Sightreading and `useMelodyJudging`, by `mistakeKey`), melody note (by pitch), progression
+of Name the progression and item of the games, with its misses, right answers, weight, streak
+and rest (three right answers in a row rest a missed item for 1, then 2, then 3 days,
+then 7 days each time). The focus selects mistakes by weight (`focusPick`, `TEMPERATURE`) and accepts them less
+while they rest or were just answered (`acceptance`); the endless chord line weighs its patterns
+with `chordFocusBoosts`, Name the progression multiplies its weights by `acceptanceOf`. The home
+screen's To work on and skill chart (`src/SkillChart.tsx`, `skillsNow` in
+`src/library/practiceStats.ts`, the best kept under `eartraining:skills`) read it
+([docs/GAME.md](../docs/GAME.md#mistakes-to-work-on-recallts-mistakests-focusoptiontsx)).
+
+**Difficulty** (`src/music/difficulty.ts`, `difficultyOf`, cached per chart): each song's 1-100
+score, shown in the song lists, which **Sort by** orders easiest or hardest first
+(`src/library/sortTunes.ts`) ([docs/EXERCISES.md](../docs/EXERCISES.md#the-song-list)).
+
+**Technique** (`src/exercises/builder/technique.ts`, the exercise builder's `technique` kind):
+rudiments for one hand, written as a melody (no fingers). `spellPitch` takes the minor key's tonic, so the raised 6th
+and 7th are spelled on their own letters (B♯ in C♯ minor).
+
+**Recordings** (`src/audio/takeRecorder.ts`, `useRecordings.ts`, `recordingExport.ts`,
+`src/library/recordings.ts`, `src/ui/Recordings.tsx`): the screen's `TakeRecorder` is fixed on
+its player (`Player.recorder`), which tells it of each song started (`begin`), arrangement taken
+over (`segment`), speed (`rate`), key (`keyNoteOn`, `liveNoteOff`, at `heardPosition`) and stop
+(`end`: Stop, Pause, the song's end, a fresh start). A take is kept in IndexedDB (`db.recordings`,
+version 3) and in backups (its MIDI as base64). `takeMidi` merges the band's segments
+(`src/engine/midiReader.ts` reads them back, `writeRawMidi` writes the file) with the keys on
+the live piano's channel and the real tempo; WAV and MP3 go through `renderAudio`
+([docs/EXERCISES.md](../docs/EXERCISES.md#recordings)). The players take a MIDI keyboard for it.
+
+**Edit Song and Pattern Creator on the sightreaders** (`src/exercises/SongTools.tsx`): a player
+opened with `?tune=<id>&open=edit|lab&back=<path>` (router.ts `playerFor`) opens the song in its
+editor or Pattern Creator; its back button (`goBack`) returns with `?tune=` and `?style=`
+(`screenWith`), which `useSongSource` and `useBand` take. `getStyle` finds the styles saved from
+the Pattern Creator (`findSavedStyles`, `src/library/myStyles.ts`), and the Style menus list them.
+
+**Which hand played a key** (`src/exercises/handSplit.ts`, `HandSplit`): `useMelodyJudging` and
+Free Improvisation give each key to a hand (`press`, `release`): the melody note due, the keys
+each hand holds (a 10th at most), a split point that follows the music (from middle C, or under
+the written melody: `forMelody`), where each hand last played, and the chord. Left-hand keys are
+not judged as melody, and Free Improvisation writes only the right hand's (`PlayedKey.hand`)
+([docs/EXERCISES.md](../docs/EXERCISES.md#which-hand-played-a-key)).
 
 **Mistakes per bar** (`src/exercises/barMistakes.ts`, `src/ui/MistakeStrip.tsx`, Display >
 Mistakes per bar): Chord Sightreading and `useMelodyJudging` count each chord or note settled as
@@ -560,7 +615,8 @@ Then start `python server.py` from the project root and open
 
 See [docs/MOBILE.md](../docs/MOBILE.md) for the phone apps.
 
-The build writes `dist/source.zip`, linked from the app's header and menu: the
+The build writes `dist/source.zip`, linked from the home page's footer (the players' Source
+button and the footer also link the GitHub repository): the
 editable source code and the licenses, as the AGPL asks. The database is not
 in it; it is rebuilt with the project's scripts ([the data](../docs/DATA.md)).
 
@@ -596,6 +652,9 @@ module of the same folder differ only in case (say `ui/Tone.tsx` and
   Paul Rosen and Gregory Dyke.
 - The GeneralUser GS sound bank: its own terms, in
   `public/soundfonts/GeneralUser-GS-LICENSE.txt`.
+- The piano: Salamander Grand Piano by Alexander Holm, CC BY 3.0
+  (https://creativecommons.org/licenses/by/3.0/), samples from the Tone.js audio set; how they
+  were changed is in `public/soundfonts/Salamander-LICENSE.txt`.
 - The Petaluma fonts: SIL Open Font License, `src/assets/fonts/Petaluma-OFL.txt`.
 - The Press Start 2P font (the game's titles and counters): SIL Open Font License, `src/assets/fonts/PressStart2P-OFL.txt`.
 - The song catalog in `public/catalog/` and `public/exercises/`: CC BY 4.0

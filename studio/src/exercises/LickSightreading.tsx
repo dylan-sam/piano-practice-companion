@@ -1,3 +1,5 @@
+import { useRecordings } from '../audio/useRecordings'
+import { Recordings } from '../ui/Recordings'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDisplayMode } from '../ui/display'
 import type { Player } from '../audio/player'
@@ -250,6 +252,10 @@ export function LickSightreading() {
     }, 0)
   }
 
+  // Recordings: a take over a song (not over an endless line), the band started from its beginning
+  const recordings = useRecordings(playerRef, chart?.title ?? '', 'Lick Sightreading', () => {
+    if (chart && mode !== 'infinite') void startPlayback(chart)
+  })
   const readiness = usePlayer(playerRef, () => {
     settleThrough(Infinity)
     setPlaying(false)
@@ -504,6 +510,7 @@ export function LickSightreading() {
         bpm={bpm} bpmRange={BPM_RANGE} onBpm={setBpm}
         choruses={mode === 'infinite' ? 1 : choruses} maxChoruses={mode === 'infinite' ? 1 : 24}
         onChoruses={(count) => changeArrangement(styleId, patternId, transpose, count)}>
+        {mode !== 'infinite' && <Recordings recordings={recordings} canRecord={!!chart && readiness.kind === 'ready'} />}
         <ReadingPopover settings={settings} onChange={changeSettings} />
         <Practice chart={chart} settings={practice} waits={mode === 'infinite' ? 'only' : 'with'}
           onChange={changePractice}

@@ -124,3 +124,20 @@ test('the Licks filter offers only the checked lick playlists', async ({ page })
   }
   await expect(lick.locator('option').first()).toHaveText(/^\u25cf+ /)
 })
+
+test('Sort by puts the easiest or the hardest songs first, each with its difficulty', async ({ page }) => {
+  await page.goto('/sightreading/lead-sheets')
+  await expect.poll(() => songCount(page)).toBe(1487)
+  const levels = () => page.locator('.library-list .tune-level').allInnerTexts().then((texts) => texts.map((text) => Number(text.replace('Lvl: ', ''))))
+  await expect(page.locator('.library-list .tune-level').first()).toHaveText(/^Lvl: \d+$/)
+  await expect(page.locator('.library-list .tune-level').first()).toHaveAttribute('title', /^Difficulty \d+ of 100, \w+: mostly /)
+  const sort = page.getByRole('combobox', { name: 'Sort by' })
+  await sort.selectOption('easy')
+  const easy = await levels()
+  expect(easy.slice(0, 50)).toEqual([...easy.slice(0, 50)].sort((a, b) => a - b))
+  await sort.selectOption('hard')
+  const hard = await levels()
+  expect(hard.slice(0, 50)).toEqual([...hard.slice(0, 50)].sort((a, b) => b - a))
+  expect(hard[0]).toBeGreaterThan(easy[0])
+  await expect.poll(() => songCount(page)).toBe(1487) // sorting filters nothing out
+})

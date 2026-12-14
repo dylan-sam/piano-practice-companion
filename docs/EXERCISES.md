@@ -29,6 +29,7 @@ app).
 - [Lead Sheet and Exercises Sightreading](#lead-sheet-and-exercises-sightreading)
   - [Songs and the band](#songs-and-the-band)
   - [The exercise builder](#the-exercise-builder)
+    - [Technique](#technique)
     - [Baroque preludes](#baroque-preludes)
   - [How notes are judged](#how-notes-are-judged)
   - [The score](#the-score)
@@ -49,6 +50,29 @@ Playlist** (every song shipped with the app and a search of the ChoCo catalog,
 one (**Playlists**, where playlists are made, renamed with the pencil, or deleted;
 the app's own playlist cannot be renamed). A song opened from a Piano Practice
 Companion link asks which playlist it goes into, as an import does. Exercises and licks are listed by **Categories** instead.
+Below the Progressions filter, **Sort by** orders the list by title (or the playlist's order,
+or by category), **easiest first** or **hardest first**. Each song shows its
+difficulty, 1 to 100, before its composer, as "Lvl: 42" (hover for its level and what makes it
+hard). The difficulty (`studio/src/music/difficulty.ts`, adapted from Pianor's
+difficulty estimator, MIT) scores each bar from its melody (notes per second at the
+chart's tempo, the places in the beat where notes start, notes held across the
+beat, leaps, notes outside the key; a leap between two notes of the chord sounding, or a
+leap made again in the bar, counts less) and its chords (chords per second, how far each
+is from a plain triad: sevenths, 9ths and 13ths, alterations, slash basses,
+diminished and suspended chords, roots outside the key); the piece is the mean of
+its bars, its hardest bar counting a little more, plus its tempo above 100 BPM, its
+style (a ballad or straight pop/rock the easiest, then Baroque, blues, swing, bossa
+nova, Latin), its key signature, its melody's range beyond an octave within four bars, its key
+and meter changes, odd meters, how many different chords it has and its length. A
+bar repeating the rhythm and the ups and downs of an earlier bar (a figure on a new
+chord, as in Bach's preludes) counts far less, and a piece mostly made of one pattern
+has its melody, rhythm, speed and range counted less as a whole, since the pattern is
+learnt once: Bach's Prelude in C major scores about 30, below Yesterdays (36) and All
+the Things You Are (50). The score is mapped to 1-100 (fitted on the shipped songs: a
+twentieth under 10, half under 30, all but a twentieth under 52) in five levels of
+twenty: Beginner, Elementary, Intermediate, Advanced, Expert. Licks and exercises are sorted inside
+their category. The ChoCo chord charts found by the search are not scored until opened.
+
 Every list has a **Progressions** filter: the songs that contain **any of** the
 checked progressions (the default) or **all of** them. The catalog finds its own
 songs; the shipped lead sheets, imported playlists and saved songs are read in
@@ -112,7 +136,11 @@ Details:
   right, and what it was taken for. With focus on, a progression is chosen with
   weight `0.5 + 2 × (1 − accuracy)`, where accuracy is
   `(right + 1) / (asked + 2)`. A new progression starts at 50 %; one you always
-  miss is chosen up to five times as often as one you always get.
+  miss is chosen up to five times as often as one you always get. The weight is
+  then multiplied by the progression's acceptance (`game/recall.ts`, as in the
+  games: [GAME.md](GAME.md#mistakes-to-work-on-recallts-mistakests-focusoptiontsx)):
+  a tenth while it rests after three right answers in a row (a day, then 2 days,
+  3 days, then a week each time), a third just after it was asked. **Reset results** forgets both.
 
 ### Levels
 
@@ -357,7 +385,13 @@ infinite lines of Lick Sightreading and Free Improvisation.
   V7 in I IV V, IV V I, I V vi IV, vi IV I V and IV V I vi, i-7 bVII bVI^7 V7,
   iv-7 V7 i-7, I III7 IV iv-6 and bVI^7 bVII7 I.
 - **Focus on mistakes** chooses more often the progressions in keys that
-  contain chords you missed.
+  contain chords you missed: each pattern weighs 1 plus, for each of its chords,
+  the chord's focus weight less 1 (`chordFocusBoosts`, `game/recall.ts`): above 0
+  for a chord missed, below 0 for a chord resting after three right answers in a
+  row or played just now, so the same chord does not come back again and again.
+  Every chord played right or missed is remembered, by its sounding root and
+  family (C7♭9 counts as C major); the line shows how many are to work on and how
+  many rest.
 - **Scrolling.** The line scrolls by itself, so the Display menu does not offer
   the sheet auto-scroller in this mode.
 - **No pause.** The line is built in long chunks. While one plays, the next is
@@ -375,6 +409,51 @@ must be played in the voicing asked (Chord Sightreading), or, broken, its notes 
 be there (its rhythm is then judged as the band goes on). Without a MIDI keyboard the
 band never waits. The setting is the same for every screen and kept on the device
 (`src/exercises/waitMode.ts`; the judges' `waitingFor`, the player's `hold` and `goOn`).
+
+### Read ahead
+
+**Practice > Read ahead** (Off by default; 1 beat, 2 beats or The bar), on Chord,
+Lead Sheet, Licks and Exercises Sightreading: as the music plays, a card covers
+what it has reached on the staff line playing, up to the end of the beat, of the
+next beat or of the bar, so your eyes have to stay ahead of your hands, as in
+Étude's read-ahead drill. The lead sheets draw a card over the line, chord symbols
+included, from its start to just before the first note not covered (reaching into
+the next bar, or the start of the next line, with 2 beats near a bar line); the
+chord chart hides the chords of its row up to the same point. The setting is the
+same for every screen and kept on the device (`src/exercises/readAhead.ts`). It is
+not offered on the endless line of chord cards, which scroll past anyway.
+
+### Recordings
+
+**Rec** (Recordings), the first of the bottom bar's buttons (before Chords, Scoring or Practice) on the Chord and Lead Sheet Players, on Chord, Lead Sheet,
+Exercises and Lick Sightreading and in Free Improvisation (not on an endless line of
+progressions): **Start recording** closes the menu and starts the band from its beginning
+(or from the loop) with a take recording; the button's circle turns red and the time shows. **Pause**,
+Stop, the end of the song, a start from the beginning, leaving the screen or **Stop recording**
+(the band goes on) keeps the take, named after the song and numbered ("Avalon, take 3").
+
+What a take keeps (`studio/src/audio/takeRecorder.ts`): the band's MIDI exactly as it played
+(a new style or piano pattern while playing starts a new segment), its speed (the tempo,
+Speed up, Adapt the tempo), the mixer as it was, and each key of the MIDI keyboard with how
+hard it was struck, timed against the band as it was heard (with the Sync), as the keys are
+judged. In wait mode the keys played while the band waits fall where it stands.
+
+Each take is listed, newest first, with its length and date:
+
+- **Listen** makes it into an MP3 (once a visit) and plays it; while it plays, **Pause** and
+  **From the start**.
+- The **pencil** renames it, the **bin** deletes it (after asking).
+- The **download** icon offers **MIDI** (the band and, on a track of their own, your keys, at
+  the tempo they were played; the parts muted in the mixer left out), **MP3** and **WAV** (the
+  band with the mixer of the take, your keys on the app's piano at the normal level, even if
+  Play MIDI keys sound through the app was off).
+
+There is no limit on the number of takes: they are kept in the browser's database (a few
+kilobytes a minute), included in **Back up my data** and erased by **Delete all my data**.
+The app asks the browser to keep its data even when the device runs short of room
+(`navigator.storage.persist`), and the menu warns when less than 200 MB is left or 90% of the
+room the browser gives is used. The players also take a MIDI keyboard for this (the MIDI
+keyboard menu of the top bar).
 
 ### Mistakes per bar and adaptive tempo
 
@@ -403,6 +482,16 @@ a next chorus to play at the new tempo.
 
 In a browser, Web MIDI needs a secure page (`localhost` or HTTPS); the
 *Connect MIDI keyboard* button asks for access to the devices.
+
+### Edit Song and Pattern Creator
+
+Chord Sightreading, Lead Sheet Sightreading and Free Improvisation have **Pattern Creator** and
+**Edit Song** in the top bar (in More on phones) while a song is on the stand: each opens the
+song in a player (the Lead Sheet Player for a lead sheet, the Chord Player otherwise), in its
+Pattern Creator or its editor. A button there, **← Chord Sightreading** (or the screen it came
+from), goes back with the song as edited (or saved as a new song) and, from the Pattern
+Creator, the style once it is saved. The styles saved in the Pattern Creator are in every
+screen's Style menu.
 
 ## Lead Sheet and Exercises Sightreading
 
@@ -453,7 +542,8 @@ back up. It is not judged.
 played before are cleared, and the clock of the song being replaced cannot mark
 the new play-through's notes missed while the new one loads.
 
-The notes you play sound through an acoustic piano. Swing and Blues play
+The notes you play sound through an acoustic piano (the Salamander Grand Piano) when
+**Play MIDI keys sound through the app** is on in the MIDI keyboard menu. Swing and Blues play
 eighth-note "ands" late, and the notes are expected where the band swings them.
 A beat written in sixteenths is not swung: its four sixteenths stay even in
 every style (moving only its "and" would make them uneven).
@@ -467,7 +557,7 @@ major triads, when the stand is empty):
 
 | Setting | Choices |
 |---|---|
-| Kind | Arpeggios, Scales, Lines through a progression, Approach notes, Intervals, Rhythm, Baroque preludes |
+| Kind | Arpeggios, Scales, Lines through a progression, Approach notes, Intervals, Rhythm, Baroque preludes, Technique ([below](#technique)) |
 | The kind's settings | the chord and its notes, the note to start on, the direction; the scale and its pattern, one or two octaves; the progression and the line; the chord and the approach; the interval and the order; the rhythm figure; a prelude's section, mode and right hand ([below](#baroque-preludes)); and for most kinds the rhythm (quarter notes, eighth notes, triplets) |
 | Key | the key it starts in |
 | Then | stay in the key, or move up a half step, a whole step, a minor 3rd, a fourth (the cycle of fourths) or a fifth; arpeggios can also go through the diatonic chords of the key. A move that comes back to its first key before twelve (whole steps after 6 keys, minor 3rds after 4) goes on a half step higher, so twelve keys are always all twelve (in minor 3rds: C E♭ F♯ A, D♭ E G B♭, D F A♭ B). An exercise in one key is written in it, with its key signature |
@@ -494,6 +584,27 @@ menu) brings them back.
 A [lesson step](LESSONS.md) that plays an exercise builds it from the settings
 in its link: its settings are locked (the builder shows them greyed out), as
 the step asks for this exercise.
+
+#### Technique
+
+The pianist's standard rudiments, for one hand at a time, in any key and through the
+keys, with no fingers written (`studio/src/exercises/builder/technique.ts`,
+adapted from Étude's technique exercises, MIT No Attribution; Étude's I-IV-I-V-I
+cadence is left out). They are played straight at a steady tempo (quarters 100 BPM,
+eighths 92, dotted and snapped 80, triplets 72, sixteenths 66) over the Baroque
+band's quiet held tonic chord (none under the chromatic scale and Hanon), and listed
+under **Technique**; the example plays the major scales round the circle of fifths.
+
+| Setting | Choices |
+|---|---|
+| Exercise | Five-finger pattern (1-2-3-4-5-4-3-2, twice), Scale (up to the top note and back), Arpeggio (the root-position triad), Broken chords through the inversions (1 3 5 3, 3 5 8 5, 5 8 10 8, 8 10 12 10, and back), Chromatic scale, Hanon No. 1 (up from each step of the major scale, 1 3 4 5 6 5 4 3, then down), Trills between neighbouring fingers (1-2, 2-3, 3-4, 4-5, a bar each) |
+| Scale | Major, Natural minor, Harmonic minor, Melodic minor (rising with its 6th and 7th raised, falling natural); the other exercises offer Major and Minor |
+| Hand | Right hand (from the tonic nearest middle C, from A♭ up an octave lower) or Left hand (an octave lower; two octaves from C2 to B2), written in the treble or bass clef by its range |
+| Range | One or two octaves (scale, arpeggio, chromatic scale, Hanon) |
+| Rhythm | Quarter notes, Eighth notes, Eighth-note triplets, Sixteenth notes, Dotted (long-short), Snap (short-long) |
+
+In minor keys the raised 6th and 7th are spelled on their own letters
+(B♯ in C♯ minor, F𝄪 in G♯ minor), as in every minor-key lead sheet.
 
 #### Baroque preludes
 
@@ -558,8 +669,34 @@ a four-note chord may be left out; for a slash chord the bass must be the
 lowest note), except that other notes are left out rather than refused, so a
 melody or passing notes played with it don't spoil it. The chord symbol turns
 **green** when the chord is played, **red** when its time runs out first.
-With Melody and chords, a key that is not the melody note due but belongs to
-the chord sounding is the left hand's: it is not an extra key.
+With Melody and chords, each key is given to a hand ([below](#which-hand-played-a-key)):
+a key of the left hand that is not the melody note due goes to the chords and is not
+a wrong melody note, nor is a chord note the right hand adds under the melody note it
+holds. A key of the right hand that is not the melody note due is a wrong note, even
+when it belongs to the chord.
+
+#### Which hand played a key
+
+`studio/src/exercises/handSplit.ts`, used by the melody screens and Free Improvisation.
+As in PianoBooster, a split point divides the keyboard (there it is middle C unless
+set); here it follows the music, and what each hand is doing decides first:
+
+1. The melody note due (the melody screens) is the right hand's, wherever it is.
+2. A hand spans a 10th at most from the keys it holds: a key out of one hand's reach
+   is the other's. A key above every key the right hand holds is the melody's new top;
+   below every key the left hand holds, the new bass.
+3. Otherwise the evidence is weighed: below the split point the left hand, above it
+   the right, more surely the further away; the hand whose last note (the last bass
+   note, the last melody note) is nearest; the chord's bass note low down is the left
+   hand's; a note of the chord a 3rd, 7th or 10th above the bass (the left hand's lowest
+   key held, or its last note) leans to the left hand's voicing, strongly while the left
+   hand holds the bass (a chord or colour note under the melody does not: the right hand
+   plays those too); a key above the melody note due leans right.
+
+The split point starts at middle C (Free Improvisation) or just under the written
+melody (its lowest notes, at middle C at most), and after each key moves a fifth of
+the way towards the middle between the last bass and melody notes, never past either
+hand, between G2 and C5.
 
 **Left hand** (shown when chords are checked) says what each chord wants from
 the left hand: the stages of learning a song's left hand
@@ -692,7 +829,9 @@ starts again at each chorus (each sheet of an infinite line).
 - Keys are written on a grid: sixteenths in a straight style, eighths in a swung
   one (the swung "and" is written as an eighth). A bar played twice in a chorus
   shows its last pass.
-- Keys struck together write only the highest (the line on top). A note lasts
+- Only the melody is written: the keys of the left hand (the bass and the chords,
+  told apart as [above](#which-hand-played-a-key), the split point starting at middle
+  C) are not, and of the right hand's keys struck together only the highest. A note lasts
   until its key goes up or the next note starts; a held key grows with the band.
 - Notes are written in the key of the song, so they are spelled with its
   sharps or flats.

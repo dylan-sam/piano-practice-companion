@@ -143,3 +143,36 @@ export function navigate(path: string): void {
   window.dispatchEvent(new Event(NAVIGATE))
   window.scrollTo(0, 0)
 }
+
+/** The name of a screen, by its path ("Chord Sightreading"), or the path when it has none. */
+export const screenName = (path: string): string => SCREEN_TITLES[normalizePath(path)] ?? path
+
+// A player opened from another screen to edit its song or make a style (SongTools.tsx), and the
+// screen it goes back to: the song (`tune`, an id) and the style chosen (`style`) go back with it
+export const SONG_QUERY = 'tune'
+export const STYLE_QUERY = 'style'
+export const OPEN_QUERY = 'open' // edit (Edit Song) or lab (Pattern Creator)
+export const BACK_QUERY = 'back' // the path of the screen to go back to
+
+/** The address of a player opening a song in its editor or the Pattern Creator, to come back to `back`. */
+export function playerFor(lead: boolean, tuneId: string, open: 'edit' | 'lab', back: string): string {
+  const query = new URLSearchParams({ [SONG_QUERY]: tuneId, [OPEN_QUERY]: open, [BACK_QUERY]: normalizePath(back) })
+  return `${lead ? ROUTES.leadSheetPlayer : ROUTES.chordPlayer}?${query}`
+}
+
+/** The address of a screen opening a song, with a style chosen (a style saved in the Pattern Creator). */
+export function screenWith(path: string, tuneId: string, styleId: string | null): string {
+  const query = new URLSearchParams({ [SONG_QUERY]: tuneId, ...(styleId ? { [STYLE_QUERY]: styleId } : {}) })
+  return `${normalizePath(path)}?${query}`
+}
+
+/** Take a value out of the address's query (read once: it is removed, so a reload does not repeat it). */
+export function takeQuery(name: string): string | null {
+  const query = new URLSearchParams(window.location.search)
+  const value = query.get(name)
+  if (value === null) return null
+  query.delete(name)
+  const rest = query.toString()
+  history.replaceState(history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`)
+  return value
+}

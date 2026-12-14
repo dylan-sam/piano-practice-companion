@@ -29,8 +29,10 @@ The player is a modified version of [OpenStand](https://github.com/canbmaj7/open
 ## What you can do
 
 The home screen offers **today's lesson**, the practice areas and **your
-statistics** (days in a row, time by area, accuracy, what to work on: the chords
-missed in Chord Sightreading, the progressions confused, what you miss in the games). Everything
+statistics** (days in a row, time by area, accuracy, a **skill chart** of six skills
+that never shrink, and what to work on: the chords and melody notes you miss when you
+read, the progressions confused, what you miss in the games, and the mistakes resting
+after three right answers in a row until they come back). Everything
 is kept on the device; **Back up my data** saves all of it to one file (to keep a
 copy or move to another device) and **Restore a backup** puts it back, **Delete all
 my data** erases it, and **Restore all default songs** brings back the app's songs
@@ -82,6 +84,11 @@ so you can play along.
   (3 + 2, 3 + 3, 4 + 3), the drums accenting each group and the bass and piano
   starting their figure again on it; 6/8, 9/8 and 12/8 bars have their own
   grooves, with straight eighths even in a swing style.
+- **Sort by difficulty**: every song shows its difficulty (1 to 100), worked out from
+  its chords (how many, how fast they change, how far from plain triads), its melody
+  and rhythm, its tempo and its style; sort a list easiest or hardest first.
+- **Recordings**: record yourself over the band (the MIDI keys you play and the band as it
+  played), listen back, rename, delete, and download each take as MIDI, MP3 or WAV.
 - **Practice**: loop bars, go round the keys, speed up each chorus; a mixer,
   whose **Delay check** sets the Sync for Bluetooth speakers or headphones (the
   band's patterns give the time: there is no metronome track); pause and go on
@@ -144,12 +151,15 @@ turns it into a drill of shells, two-hand, rootless or quartal voicings.
 
 Read a melody and play it with the band: every note turns green, orange or red,
 with your timing. In **wait mode** (Practice menu, on every sightreading screen)
-the band stops at each note or chord until you play it. **Scoring** checks the melody, the chords or both hands, the
+the band stops at each note or chord until you play it; **Read ahead** covers the
+music as it is played, so your eyes stay a beat, two beats or a bar ahead. **Scoring** checks the melody, the chords or both hands, the
 left hand going from the bass alone to the song's piano pattern.
 
 Exercises Sightreading plays exercises and licks of a few bars. **Build
 exercise** makes your own (arpeggios, scales, guide-tone lines through a
-progression, approach notes, intervals, rhythm, Baroque preludes) in any key, saved as presets;
+progression, approach notes, intervals, rhythm, Baroque preludes, and **technique**:
+five-finger patterns, scales, arpeggios, broken chords, the chromatic scale, Hanon
+and trills, for either hand) in any key, saved as presets;
 it also lists **175 licks**, mined from the shipped standards or written for
 the project ([docs/LICKS.md](docs/LICKS.md)).
 
@@ -215,7 +225,8 @@ fills again clockwise while it cools down, and playing another family speeds it
 up. Chords round the cycle of fifths (ii–V, ii–V–I...) set off combos, stronger
 the longer they are. Survive ten minutes, picking an upgrade at each level;
 **Practice** makes the enemies harmless, and **Focus on my mistakes** brings back
-what reached you before.
+what reached you before: the most missed more often, never every time, and a
+mistake played right three times in a row rests for a while before it comes back.
 
 #### Runner
 
@@ -570,8 +581,8 @@ studio/                  the app (React, TypeScript, Vite) and its Android and i
 OpenStand, which is under the AGPL, so the app and the rest of this project's
 code are too. You may use, change and share it, also commercially, as long as
 everyone who uses your version, including over a network, can get its source
-code under the same license. The app links to its own source (`source.zip`)
-for that reason, and its home page links the GitHub repository
+code under the same license. The app links to its own source for that reason:
+the home page's footer to `source.zip`, and the players' Source button and the footer to the GitHub repository
 ([dylan-sam/piano-practice-companion](https://github.com/dylan-sam/piano-practice-companion))
 next to it.
 
@@ -592,7 +603,9 @@ Weimar Jazz Database (ODbL 1.0) are not shipped: they are built only in the
 
 **Libraries, sound bank and fonts** keep their own licenses: abcjs (MIT), GeneralUser GS
 (`studio/public/soundfonts/GeneralUser-GS-LICENSE.txt`, free to use, also
-commercially), Petaluma (`studio/src/assets/fonts/Petaluma-OFL.txt`), Press Start 2P
+commercially), the Salamander Grand Piano (CC BY 3.0, Alexander Holm,
+`studio/public/soundfonts/Salamander-LICENSE.txt`), Petaluma
+(`studio/src/assets/fonts/Petaluma-OFL.txt`), Press Start 2P
 (`studio/src/assets/fonts/PressStart2P-OFL.txt`, the game's font) and IBM
 Plex, all under the SIL Open Font License. The game's pixel art is drawn for
 this project in the Sweetie 16 palette by GrafxKid (free to use).
@@ -615,7 +628,15 @@ authors. Google Play has no such restriction. This is not legal advice.
   (AGPL-3.0-or-later), revision `9d49d2a`, modified for this project
   (see [studio/README.md](studio/README.md)).
 - **Synthesizer**: [SpessaSynth](https://github.com/spessasus/SpessaSynth);
-  sound bank GeneralUser GS by S. Christian Collins.
+  sound bank GeneralUser GS by S. Christian Collins; piano: Salamander Grand Piano
+  by Alexander Holm (CC BY 3.0), samples as prepared by [Tone.js](https://github.com/Tonejs/audio).
+- **Code adapted from other projects**: the technique exercises from
+  [Étude](https://github.com/knervous/Etude) (`src/practice/technique.ts`, MIT No
+  Attribution), with its read-ahead drill as Practice > Read ahead; the difficulty
+  estimator from [Pianor](https://github.com/inq-OS/pianor)
+  (`src/core/difficulty/estimator.ts`, MIT, Copyright (c) 2026 Pianor contributors), its
+  bar-by-bar scoring and weights reworked for lead sheets, and its skill radar as
+  the skill chart.
 - **Music engraving**: [abcjs](https://github.com/paulrosen/abcjs) by Paul Rosen
   and Gregory Dyke (MIT), which draws the lead sheets.
 - **Lead sheets**: [OpenEWLD](https://github.com/00sapo/OpenEWLD) by

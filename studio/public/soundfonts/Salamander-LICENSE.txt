@@ -1,0 +1,10 @@
+Salamander Grand Piano
+Copyright Alexander Holm. Licensed under the Creative Commons Attribution 3.0
+Unported license: https://creativecommons.org/licenses/by/3.0/
+
+Source: https://archive.org/details/SalamanderGrandPianoV3
+The 30 samples used here (A0 to C8, every minor third) come from the Tone.js
+audio set (https://github.com/Tonejs/audio, folder "salamander"). They were
+changed for this app: made mono at 32 kHz, cut to 9 seconds with a 2-second
+fade, raised in level and stored in the sound bank openstand.sf3 as the Grand
+Piano (program 0), by studio/scripts/add-salamander-piano.mjs.

@@ -2,6 +2,7 @@
 // lesson, leads to the areas as tiles (Practice) and shows the statistics kept on this device;
 // an area's menu lists its screens.
 
+import { REPOSITORY_URL } from './ui/links'
 import { lazy, Suspense } from 'react'
 import { FROM_GAMES, READER_QUERY, ROUTES } from './router'
 import { AppLink, StandIcon } from './ui/AppLink'
@@ -211,7 +212,8 @@ function HomeScreen({ page }: { page: MenuPage }) {
       <PracticeStats />
       <footer className="home-footer">
         Chord data from <a href="https://github.com/smashub/choco">ChoCo</a> (CC BY 4.0).
-        Studio is based on <a href="https://github.com/canbmaj7/openstand">OpenStand</a> (AGPL-3.0).{' '}
+        Studio is based on <a href="https://github.com/canbmaj7/openstand">OpenStand</a> (AGPL-3.0).
+        Piano: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano</a> by Alexander Holm (CC BY 3.0).{' '}
         <a href={`${import.meta.env.BASE_URL}source.zip`}>Source</a>
         {' · '}<a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
         <div className="home-reset"><BackupData /><DeleteAllData /><RecoverAppSongs /></div>
@@ -220,8 +222,6 @@ function HomeScreen({ page }: { page: MenuPage }) {
   )
 }
 
-// The project's repository on GitHub (the home page's footer links it next to the source download)
-const REPOSITORY_URL = 'https://github.com/dylan-sam/piano-practice-companion'
 
 /** A menu page: the home screen, or an area's menu (its screens, with a way back). */
 export function Menu({ path }: { path: string }) {

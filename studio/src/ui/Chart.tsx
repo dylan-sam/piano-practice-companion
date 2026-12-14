@@ -8,6 +8,7 @@ import { keyChange } from '../music/roman'
 import { useFitChords } from './fitChords'
 import { useAutoScroll } from './useAutoScroll'
 import { useTwoBarRows } from './useNarrowScreen'
+import { readAheadEnd, type ReadAhead } from '../exercises/readAhead'
 
 // SMuFL glyphs from Petaluma Text
 const GLYPH = { repeatLeft: '', repeatRight: '', segno: '', coda: '', fermata: '', repeatBar: '\uE500' }
@@ -30,6 +31,7 @@ interface ChartProps {
   romanNumerals?: boolean // false where Roman numerals would give an answer away (default true)
   autoScroll?: boolean // keep the playing bar near the middle of the screen (player and sightreader)
   preview?: number | null // the next chorus's first bar, in this transposition, drawn faded after the last bar
+  readAhead?: ReadAhead // Practice > Read ahead: hide the chords reached on the row, up to a beat, two beats or the bar line
 }
 
 interface PlacedBar {
@@ -126,6 +128,7 @@ interface BarProps {
   chordFeedback?: Record<string, 'correct' | 'missed'>
   notation: ChordNotation & { repeatSign: boolean }
   preview: boolean // the next chorus's first bar, a faded look ahead (never clicked)
+  covered: number // read ahead: the chords starting before this many beats of the bar are hidden (0: none)
 }
 
 /**
@@ -141,8 +144,11 @@ function clickedChord(target: EventTarget, bar: Element, chords: PlacedBar['chor
 
 /** Render one chart bar, leaving context chords empty when the exercise requests it. */
 function Bar({ rowCells, conceal, concealOtherChords, placed, prev, keyPc, active, progress, showTime, inRange, selected, onClick, startChord,
-  chordFeedback, notation, preview }: BarProps) {
+  chordFeedback, notation, preview, covered }: BarProps) {
   const { bar, chords, column, closesRow, index } = placed
+  // Where each chord starts in the bar, for the read-ahead cover
+  const starts = chords.map((_, j) => chords.slice(0, j).reduce((sum, c) => sum + c.beats, 0))
+  const hiddenByCover = (j: number) => starts[j] < covered - 1e-6
   // The chords of the bar, in the notation chosen in the Display menu (Roman numerals of the local key)
   const symbolNotation = (chordKey: number): ChordNotation =>
     ({ minor: notation.minor, romanKey: notation.romanKey === null ? null : chordKey })
@@ -165,6 +171,7 @@ function Bar({ rowCells, conceal, concealOtherChords, placed, prev, keyPc, activ
   if (inRange) classes.push('bar-in-range')
   if (selected) classes.push('bar-selected')
   if (preview) classes.push('bar-preview')
+  if (covered > 0) classes.push('bar-read-covered')
   if (onClick && !bar.spacer && !preview) classes.push('bar-clickable')
   const interactive = onClick && !bar.spacer && !preview
 
@@ -224,7 +231,7 @@ function Bar({ rowCells, conceal, concealOtherChords, placed, prev, keyPc, activ
       {showTime && <TimeSig time={showTime} />}
       {active && <span className="bar-highlight" style={{ transform: `scaleX(${progress})` }} />}
       {asRepeat && (
-        <span className={`chord chord-repeat${startChord !== null ? ' chord-start' : ''}`} style={{ gridColumn: '1 / -1' }} aria-label="Repeat the previous bar">
+        <span className={`chord chord-repeat${startChord !== null ? ' chord-start' : ''}${covered > 0 ? ' chord-read-covered' : ''}`} style={{ gridColumn: '1 / -1' }} aria-label="Repeat the previous bar">
           {GLYPH.repeatBar}
         </span>
       )}
@@ -238,7 +245,7 @@ function Bar({ rowCells, conceal, concealOtherChords, placed, prev, keyPc, activ
         ) : chord ? (
           <ChordSymbol key={j} chord={chord} keyPc={keyPc} style={cell(j)} notation={symbolNotation(chordKey)}
             className={[hidden && 'chord-revealed', substitute && 'chord-sub', startChord === chordIndex && 'chord-start', chordFeedback?.[`${index}:${chordIndex}`] === 'correct' && 'chord-correct',
-              chordFeedback?.[`${index}:${chordIndex}`] === 'missed' && 'chord-missed'].filter(Boolean).join(' ')} />
+              chordFeedback?.[`${index}:${chordIndex}`] === 'missed' && 'chord-missed', hiddenByCover(j) && 'chord-read-covered'].filter(Boolean).join(' ')} />
         ) : symbol === null ? (
           <span key={j} className="chord chord-nc" style={cell(j)}>
             N.C.
@@ -350,6 +357,15 @@ export function Chart(props: ChartProps) {
   const drawn = useMemo(() => [layout, keyPc, props.chordFeedback, display], [layout, keyPc, props.chordFeedback, display])
   useFitChords(sheetRef, drawn)
   useAutoScroll(sheetRef, !!props.autoScroll && display.autoScroll && props.activeMeasure !== null, `${props.activeMeasure}:${props.beatInBar}`)
+  // Read ahead: the beats hidden in each bar of the playing row (and in the next bar, when the cover reaches into it)
+  const coverEnd = activeMeasure === null ? null : readAheadEnd(props.readAhead ?? 'off', beatInBar, barBeats)
+  const activeRow = activeMeasure === null ? -1 : layout.findIndex((row) => row.some((placed) => placed.index === activeMeasure))
+  const covered = (r: number, index: number): number => {
+    if (coverEnd === null || activeMeasure === null) return 0
+    if (index === activeMeasure) return coverEnd
+    if (index === activeMeasure + 1) return Math.max(0, coverEnd - barBeats)
+    return r === activeRow && index < activeMeasure ? Infinity : 0
+  }
 
   return (
     <article className="sheet" ref={sheetRef} aria-label={`${chart.title} chord chart`} style={sheetScaleStyle(display.sheetScale)}>
@@ -377,6 +393,7 @@ export function Chart(props: ChartProps) {
                 chordFeedback={props.chordFeedback}
                 notation={notation}
                 preview={previewShift !== null && placed.index === written.bars.length}
+                covered={covered(r, placed.index)}
               />
             ))}
           </div>

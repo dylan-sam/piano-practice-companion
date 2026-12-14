@@ -66,10 +66,14 @@ export function exportMidi(request: TrackRequest): Uint8Array {
   return writeMidi(bpm, heard, conductorFor(timeline, bpm, practice))
 }
 
+/** A text made safe for a file name: no control characters, nor the characters file systems refuse ("Song" when nothing is left). */
+export function safeFileName(text: string): string {
+  return Array.from(text, (c) => (c < ' ' ? ' ' : c)).join('').replace(/[<>:"/\\|?*]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Song'
+}
+
 /** A file name for the track: the title, the key it starts in and the tempo ("Autumn Leaves - Gm - 140 bpm.mid"). */
 export function trackFilename(chart: Chart, transpose: number, bpm: number, extension: string): string {
-  // No control characters, nor the characters file systems refuse
-  const title = Array.from(chart.title, (c) => (c < ' ' ? ' ' : c)).join('').replace(/[<>:"/\\|?*]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Song'
+  const title = safeFileName(chart.title)
   const keyPc = (((chart.key + transpose) % 12) + 12) % 12
   const key = noteName(keyPc, keyPrefersFlats(keyPc)) + (chart.minor ? 'm' : '')
   return `${title} - ${key} - ${bpm} bpm.${extension}`

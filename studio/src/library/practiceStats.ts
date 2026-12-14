@@ -1,6 +1,7 @@
 // The home screen's statistics, worked out from what the app keeps on this device: the practice
-// log (time and answers by day and area), the chords missed in Chord Sightreading, the answers of
-// Name the progression and the lessons' progress.
+// log (time and answers by day and area), the items missed and got right (game/recall.ts: chords,
+// melody notes, progressions, the games' items), the answers of Name the progression and the
+// lessons' progress; and the skill chart beside them (skills).
 
 import { dayKey, PRACTICE_AREAS, type PracticeArea, type PracticeLog } from './practiceLog'
 import { noteName } from '../music/chords'
@@ -77,10 +78,10 @@ export function accuracy(log: PracticeLog, area: PracticeArea, today = new Date(
   return judged ? right / judged : null
 }
 
-// Chord Sightreading keeps its missed chords by root and family ("1:minor": C# or Db, minor)
+// The chord screens keep their missed chords by root and family ("1:minor": C# or Db, minor)
 const FAMILY_NAMES: Record<string, string> = { major: 'major', minor: 'minor', other: 'diminished or other' }
 
-/** The chords missed most often in Chord Sightreading, as names ("D♭ minor"), most missed first. */
+/** The chords missed most often (by weight: recall.ts), as names ("Db minor", with a flat sign), most missed first. */
 export function weakestChords(mistakes: Record<string, number>, count = 3): { name: string; misses: number }[] {
   return Object.entries(mistakes)
     .filter(([key, misses]) => /^\d+:\w+$/.test(key) && misses > 0)
@@ -106,4 +107,59 @@ export function hardestProgression(results: Record<string, ProgressionResult>): 
   if (share >= 1) return null
   const confused = Object.entries(result.confusedWith ?? {}).sort((a, b) => b[1] - a[1])[0]
   return { name: progressionName(id), share, takenFor: confused ? progressionName(confused[0]) : null }
+}
+
+/** A melody note's name with its octave, middle C being C4: "F#4", "Bb3" (with sharp and flat signs). */
+export function noteWithOctave(pitch: number): string {
+  return `${noteName(pitch % 12, ![1, 6].includes(pitch % 12)).replace('b', '♭').replace('#', '♯')}${Math.floor(pitch / 12) - 1}`
+}
+
+/** The skills of the chart, in its order round the circle. */
+export const SKILLS = ['Reading', 'Chords', 'Melody notes', 'Ear', 'Improvisation', 'Lessons'] as const
+export type Skill = (typeof SKILLS)[number]
+
+/** Answers judged and right in an area over the whole log. */
+function areaTotals(log: PracticeLog, area: PracticeArea): { right: number; judged: number } {
+  let right = 0
+  let judged = 0
+  for (const day of Object.values(log)) {
+    right += day.right[area] ?? 0
+    judged += day.judged[area] ?? 0
+  }
+  return { right, judged }
+}
+
+/**
+ * A skill from answers: the share right (to the power 1.5, so a low share counts for less) times
+ * the experience, which grows with the number of answers (63% of the way after 150), 0 to 100.
+ */
+export function skillScore(right: number, judged: number): number {
+  if (!judged) return 0
+  return Math.round(100 * (right / judged) ** 1.5 * (1 - Math.exp(-judged / 150)))
+}
+
+/**
+ * The skills now, 0 to 100 each: reading (Sightreading's answers), chords and melody notes (each
+ * chord and note played right or missed, recall.ts), the ear (ear training's answers),
+ * improvisation (the notes inside the harmony) and lessons (steps done, 63% of the way after 40).
+ */
+export function skillsNow(log: PracticeLog, recall: { chords: { right: number; judged: number }; notes: { right: number; judged: number } },
+  lessonSteps: number): Record<Skill, number> {
+  const area = (name: PracticeArea) => {
+    const { right, judged } = areaTotals(log, name)
+    return skillScore(right, judged)
+  }
+  return {
+    Reading: area('sightreading'),
+    Chords: skillScore(recall.chords.right, recall.chords.judged),
+    'Melody notes': skillScore(recall.notes.right, recall.notes.judged),
+    Ear: area('ear'),
+    Improvisation: area('improvisation'),
+    Lessons: Math.round(100 * (1 - Math.exp(-lessonSteps / 40))),
+  }
+}
+
+/** The skills shown: the best each has reached (a skill never shrinks), with the skills now. */
+export function keptSkills(best: Partial<Record<Skill, number>>, now: Record<Skill, number>): Record<Skill, number> {
+  return Object.fromEntries(SKILLS.map((skill) => [skill, Math.max(best[skill] ?? 0, now[skill])])) as Record<Skill, number>
 }

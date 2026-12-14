@@ -28,7 +28,7 @@ import {
   type InvadersSettings, type Question,
 } from './invaders'
 import { GAME_SPEEDS } from '../speed'
-import { loadMistakes, recordMiss, recordRight } from '../mistakes'
+import { recordMiss, recordRight } from '../mistakes'
 import { FocusOption } from '../FocusOption'
 import '../game.css'
 
@@ -59,7 +59,6 @@ interface Run {
   combo: number
   lives: number
   keyPc: number
-  mistakes: Record<string, number> // the game's mistakes when it started (Focus on my mistakes)
   last: number
   banner: { text: string; at: number } | null
   waiting: boolean // between an answer and the next question
@@ -72,7 +71,6 @@ function freshRun(keyPc: number): Run {
   return {
     formation: newWave(1), target: null, question: null, askedAt: 0, shot: null, laser: null, booms: [], reveal: null,
     score: 0, combo: 0, lives: LIVES, keyPc, last: performance.now(), banner: null, waiting: true, step: 0, stepAt: 0,
-    mistakes: loadMistakes('invaders'),
   }
 }
 
@@ -114,7 +112,7 @@ export function InvadersGame() {
     const r = run.current
     if (!r || phaseRef.current !== 'play') return
     r.target = pickTarget(r.formation)
-    r.question = r.target ? makeQuestion(settings, r.keyPc, Math.random, r.mistakes) : null
+    r.question = r.target ? makeQuestion(settings, r.keyPc, Math.random) : null
     r.askedAt = performance.now()
     r.waiting = false
     hear()

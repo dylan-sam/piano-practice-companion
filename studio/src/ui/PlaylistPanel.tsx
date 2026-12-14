@@ -3,6 +3,7 @@
 // playlists dialog of Edit Song (tick the playlists the song is in, or make one with it). The App
 // Playlist is listed first in the panel; it cannot be renamed, and deleting it only hides it.
 
+import { RenameField } from './RenameField'
 import { useState } from 'react'
 import {
   createPlaylist, DEFAULT_PLAYLIST_ID, DEFAULT_PLAYLIST_NAME, defaultHidden, deletePlaylist, hideDefaultPlaylist, renamePlaylist,
@@ -98,7 +99,7 @@ export function PlaylistPanel({ tunes, shownId, onShow, onTunesDeleted, onClose 
         </li>}
         {playlists.map((list) => (
           <li key={list.id}>
-            {renaming === list.id ? <RenameField list={list} onDone={() => setRenaming('')} /> : <>
+            {renaming === list.id ? <RenameField name={list.name} onRename={(name) => renamePlaylist(list.id, name)} onDone={() => setRenaming('')} /> : <>
               <button className="link-button playlist-name" onClick={() => onShow(list.id)} aria-current={shownId === list.id ? 'true' : undefined}>
                 {list.name}
               </button>
@@ -118,22 +119,6 @@ export function PlaylistPanel({ tunes, shownId, onShow, onTunesDeleted, onClose 
       </ul>
       <NewPlaylist song={null} onMade={(list) => onShow(list.id)} />
     </section>
-  )
-}
-
-/**
- * A playlist's name being edited in its row: Enter or OK keeps it (made unique among the others,
- * renamePlaylist), Escape or Cancel leaves it as it was; an empty name is not kept.
- */
-function RenameField({ list, onDone }: { list: Playlist; onDone: () => void }) {
-  const [name, setName] = useState(list.name)
-  return (
-    <form className="playlist-rename" onSubmit={(e) => { e.preventDefault(); void renamePlaylist(list.id, name).then(onDone) }}>
-      <input className="library-search" value={name} autoFocus aria-label={`New name for ${list.name}`}
-        onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onDone() } }} />
-      <button className="button" type="submit" disabled={!name.trim()}>OK</button>
-      <button className="button" type="button" onClick={onDone}>Cancel</button>
-    </form>
   )
 }
 

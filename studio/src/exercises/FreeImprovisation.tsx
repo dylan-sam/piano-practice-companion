@@ -4,6 +4,9 @@
 // wiped at each new chorus. A lesson step can open it on the chords of an exercise it builds (a
 // Baroque prelude of Unit 10), its melody left out.
 
+import { SongTools } from './SongTools'
+import { useRecordings } from '../audio/useRecordings'
+import { Recordings } from '../ui/Recordings'
 import { useDisplayMode } from '../ui/display'
 import { barReadout } from './readingText'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -13,7 +16,7 @@ import { useMidiKeyboard } from '../audio/useMidiKeyboard'
 import { useHeardBeat, usePausedAt, usePlayer } from '../audio/usePlayer'
 import { BASE_BPM, type Arrangement } from '../engine/arrange'
 import { defaultPatternForStyle, patternsForStyle, PIANO_PATTERNS } from '../engine/pianoPatterns'
-import { barAtBeat, nextChorusPreview, type Timeline } from '../engine/timeline'
+import { barAtBeat, nextChorusPreview, slotAtBeat, type Timeline } from '../engine/timeline'
 import { warmUpMidi } from '../engine/warmup'
 import { reportError } from '../errorReports'
 import { loadBundledLeadSheets } from '../library/bundled'
@@ -36,6 +39,7 @@ import { Mixer } from '../ui/Mixer'
 import { Transport } from '../ui/Transport'
 import { ExerciseStatus, HeldNotes, KeyChoiceControl, RandomSongPicker } from './ExerciseControls'
 import { writeLine, type PlayedKey, type Suggest } from './improvisation'
+import { HandSplit } from './handSplit'
 import { keyScaleNotes, mapSuggestion } from './suggestedNotes'
 import { useStoredSettings } from '../library/useStoredSettings'
 import { SongScaleIdeas } from '../lessons/ScaleMap'
@@ -60,9 +64,10 @@ const CHECK_KEY = 'eartraining:impro-check' // Lesson scales only, kept on this 
 const SOURCES: { id: SourceMode; text: string }[] = [
   { id: 'pick', text: 'Pick a song' }, { id: 'random', text: 'Random song' }, { id: 'infinite', text: 'Infinite progressions' },
 ]
-const HINT = 'Improvise over the chords as the band plays: nothing is right or wrong. Each key is written out and coloured ' +
-  'by how it sits on the chord, as described in the colour scheme below. When multiple keys are played together, the ' +
-  'highest note is considered to be part of the melody. The page starts again at each chorus.'
+const HINT = 'Improvise over the chords as the band plays: nothing is right or wrong. Each melody note is written out and ' +
+  'coloured by how it sits on the chord, as described in the colour scheme below. The keys of your left hand (the bass ' +
+  'and the chords, told apart by where your hands are, starting from middle C) are not written; of the keys your right ' +
+  'hand plays together, the highest is the melody. The page starts again at each chorus.'
 
 /** A chord chart arranged for the band (its melody, if any, is left out), and the infinite line it comes from. */
 interface Prepared {
@@ -122,13 +127,18 @@ export function FreeImprovisation() {
     const player = playerRef.current
     return player?.isPlaying ? player.heardPosition * BASE_BPM / 60 : null
   }
-  // Each key down starts a note; its key up ends it
+  // Each key down starts a note, given to a hand (handSplit.ts: only the right hand's melody is
+  // written); its key up ends it
+  const handsRef = useRef(new HandSplit())
   const keyboard = useMidiKeyboard((note, _held, velocity) => {
     playerRef.current?.keyNoteOn(note, velocity)
     const at = heardBeat()
-    if (at !== null) setKeys((current) => [...current, { pitch: note, start: at, end: null }])
+    const slot = at !== null && timeline ? slotAtBeat(timeline, at) : null
+    const hand = handsRef.current.press(note, { chord: slot && slot.chordIndex >= 0 ? slot.chord : null })
+    if (at !== null) setKeys((current) => [...current, { pitch: note, start: at, end: null, hand }])
   }, (note) => {
     playerRef.current?.liveNoteOff(note)
+    handsRef.current.release(note)
     const at = heardBeat() ?? Infinity
     setKeys((current) => current.map((key) => (key.pitch === note && key.end === null ? { ...key, end: at } : key)))
   })
@@ -141,6 +151,7 @@ export function FreeImprovisation() {
     if (fromSeconds === 0) {
       setKeys([])
       setBeat(0)
+      handsRef.current = new HandSplit() // the split point back at middle C
     }
     endless.started(prepared.arrangement.timeline.totalBeats, prepared.countIn ?? true)
     setTimeline(prepared.arrangement.timeline)
@@ -191,6 +202,10 @@ export function FreeImprovisation() {
     }
   }, [endless, nextChunk, startPrepared, prepareAfter])
 
+  // Recordings: a take over a song (not over an endless line), the band started from its beginning
+  const recordings = useRecordings(playerRef, chords?.title ?? '', 'Free Improvisation', () => {
+    if (chords && mode !== 'infinite') void startPlayback(chords)
+  })
   const readiness = usePlayer(playerRef, () => {
     setPlaying(false)
     forgetPause()
@@ -369,6 +384,7 @@ export function FreeImprovisation() {
       <header className="topbar">
         <Wordmark>Free Improvisation</Wordmark>
         <span className="topbar-spacer" />
+        <SongTools tune={mode === 'infinite' ? null : tune} lead={false} />
         <DisplayMenu autoScroll />
         <MidiButton keyboard={keyboard} delayCheck />
         <SongsToggle source={source} />
@@ -419,6 +435,7 @@ export function FreeImprovisation() {
         bpm={bpm} bpmRange={BPM_RANGE} onBpm={setBpm}
         choruses={mode === 'infinite' ? 1 : choruses} maxChoruses={mode === 'infinite' ? 1 : 24}
         onChoruses={(count) => changeArrangement(styleId, patternId, transpose, count)}>
+        {mode !== 'infinite' && <Recordings recordings={recordings} canRecord={!!chords && readiness.kind === 'ready'} />}
         <ChordHelperButton helper={chordHelper} />
         {mode !== 'infinite' && <Substitutions practice={practice} onChange={changePractice} />}
         <Mixer {...mixer(style.comp.program)} parts={BAND_PARTS} />

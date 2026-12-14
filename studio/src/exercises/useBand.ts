@@ -7,6 +7,7 @@ import type { SubstitutionId } from '../music/substitutions'
 import { NO_PRACTICE, type PracticeSettings } from '../music/practice'
 import { getStyle, STYLES, styleForChart } from '../styles'
 import { transposeTo } from '../lessons/lessonLink'
+import { STYLE_QUERY } from '../router'
 import { transposeFor, type KeyChoice } from './nameProgression'
 
 /** What a lesson step asks of the band for its song (lessonLink.ts): anything left out comes from the song. */
@@ -59,7 +60,10 @@ export function useBand<P>(defaultPattern: (styleId: string) => P, bpmRange: [nu
    * number of times through and a key moving each time.
    */
   const takeSong = (chart: Chart, lesson: LessonBand<P> = {}) => {
-    const style = lesson.style && STYLES.some((item) => item.id === lesson.style) ? lesson.style : styleForChart(chart)
+    // A style asked for in the address (a style saved in the Pattern Creator, SongTools.tsx) comes first
+    const asked = new URLSearchParams(window.location.search).get(STYLE_QUERY)
+    const known = (id: string | null | undefined): id is string => !!id && (STYLES.some((item) => item.id === id) || getStyle(id).id === id)
+    const style = known(asked) ? asked : known(lesson.style) ? lesson.style : styleForChart(chart)
     set({
       styleId: style, patternId: lesson.pattern ?? defaultPattern(style),
       transpose: transposeTo(chart.key, lesson.key) ?? transposeFor(keyChoice, chart),

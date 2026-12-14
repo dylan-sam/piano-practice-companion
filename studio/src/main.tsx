@@ -6,6 +6,10 @@ import './index.css'
 import Root from './Root.tsx'
 import { installBackHandler } from './ui/backButton'
 import { applyTheme, storedTheme } from './ui/theme'
+import { findSavedStyles } from './library/myStyles'
+
+// Every screen's band plays the styles saved from the Pattern Creator
+findSavedStyles()
 
 // The Android back button closes menus, then goes back to the main menu (see ui/backButton.ts)
 installBackHandler()

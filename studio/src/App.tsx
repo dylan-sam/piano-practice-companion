@@ -1,3 +1,9 @@
+import { BACK_QUERY, isKnownRoute, navigate, normalizePath, OPEN_QUERY, screenName, screenWith, SONG_QUERY, takeQuery } from './router'
+import { useMidiKeyboard } from './audio/useMidiKeyboard'
+import { useRecordings } from './audio/useRecordings'
+import { MidiButton } from './exercises/ReadingControls'
+import { Recordings } from './ui/Recordings'
+import { REPOSITORY_URL } from './ui/links'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDisplayMode } from './ui/display'
 import { arrange, BASE_BPM } from './engine/arrange'
@@ -181,6 +187,13 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
     history.replaceState(null, '', window.location.pathname + window.location.search)
   }
   const receiveSharedRef = useRef(receiveShared)
+  // Another screen's song opened here in the editor or the Pattern Creator (set below, once they exist)
+  const openAskedRef = useRef<(tune: Tune, open: 'edit' | 'lab') => void>(() => {})
+  // The screen to go back to with the song and its style (router.ts playerFor), if it sent it here
+  const [returnTo] = useState(() => {
+    const back = new URLSearchParams(window.location.search).get(BACK_QUERY)
+    return back && isKnownRoute(back) && back !== normalizePath(window.location.pathname) ? back : null
+  })
   useEffect(() => { receiveSharedRef.current = receiveShared })
   const [choruses, setChoruses] = useState(3)
   const [playing, setPlaying] = useState(false)
@@ -311,6 +324,11 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
   const toggle = () => (playing ? pausePlayback() : void start({ styleId, patternId, transpose, choruses, practice }, pausedAt ?? 0))
   /** Play from the beginning. */
   const restart = () => void start({ styleId, patternId, transpose, choruses, practice }, 0)
+  // A MIDI keyboard played over the band (sounded through the app only when asked, its menu), and
+  // Recordings: a take of the song with the keys, the band started from its beginning
+  const keyboard = useMidiKeyboard((note, _held, velocity) => playerRef.current?.keyNoteOn(note, velocity),
+    (note) => playerRef.current?.liveNoteOff(note))
+  const recordings = useRecordings(playerRef, chart.title, PLAYER_NAMES[mode].title, restart)
   const shortcuts: PracticeShortcuts = {
     toggle: () => {
       if (readiness.kind === 'ready') toggle()
@@ -372,6 +390,20 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
       // A shared link: its style opens now, its song once a playlist is chosen for it
       await receiveSharedRef.current()
       let open = all.find((t) => t.id === localStorage.getItem(lastTuneKey(mode)))
+      // A song sent by another screen to edit it or make a style for it (SongTools.tsx), with what to open
+      const askedSong = takeQuery(SONG_QUERY)
+      const askedOpen = takeQuery(OPEN_QUERY)
+      takeQuery(BACK_QUERY)
+      if (askedSong?.startsWith('choco:') && !leadMode) {
+        try {
+          const loaded = await fetchChocoTune(askedSong.slice('choco:'.length))
+          all = [...all.filter((item) => item.id !== loaded.id), loaded]
+        } catch (error) {
+          reportError(error, 'ChoCo score')
+        }
+      }
+      const asked = askedSong ? all.find((t) => t.id === askedSong) : undefined
+      if (asked) open = asked
       // A catalog chart asked for in the address (chord player only: the catalog has no melodies)
       const requestedTrack = leadMode ? null : new URLSearchParams(window.location.search).get('track')
       if (requestedTrack) {
@@ -386,6 +418,7 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
       if (cancelled) return
       setTunes(all)
       if (open) showTune(open)
+      if (asked && (askedOpen === 'edit' || askedOpen === 'lab')) openAskedRef.current(asked, askedOpen)
     })()
     return () => {
       cancelled = true
@@ -469,10 +502,10 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
     labTimer.current = window.setTimeout(() => rearrangeRef.current(), 120)
   }
 
-  // Open the Pattern Creator, starting from the current style
-  const openLab = () => {
+  // Open the Pattern Creator, starting from the current style (or the style of a song just opened)
+  const openLab = (fromStyle = styleId) => {
     setLibraryOpen(false)
-    setLab(loadLab() ?? labFromStyle(getStyle(styleId)))
+    setLab(loadLab() ?? labFromStyle(getStyle(fromStyle)))
     setStyleId(LAB_STYLE)
     setPatternId(null)
   }
@@ -508,6 +541,16 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
     return Math.floor(((groovebar % lab.bars) * lab.beats + position.beatInBar) * STEPS_PER_BEAT)
   })()
 
+  /**
+   * Go back to the screen that sent the song here, with the song (as edited, or saved as a new one)
+   * and the style: one saved from the Pattern Creator (the one open, once saved), else the song's own.
+   */
+  const goBack = (back: string) => {
+    if (draft && draft.from && draft.chart !== draft.from.chart && !window.confirm('Go back without saving your edits?')) return
+    const labSaved = lab && myStyles.some((m) => myStyleId(m) === myStyleId(lab)) ? myStyleId(lab) : null
+    navigate(screenWith(back, tune.id, labSaved ?? (styleId.startsWith('my:') ? styleId : null)))
+  }
+
   // ---- Editing ----
 
   const startEditing = (from: Tune | null) => {
@@ -518,6 +561,11 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
     setDraft({ chart: from ? from.chart : emptyChart(), from })
     setEditBar(0)
   }
+
+  // Another screen's song: its editor, or the Pattern Creator from its style
+  useEffect(() => {
+    openAskedRef.current = (asked, open) => (open === 'edit' ? startEditing(asked) : openLab(styleForChart(asked.chart)))
+  })
 
   /** Show a saved song and keep editing it (its playlists now managed, new edits saved again). */
   const keepEditing = (saved: Tune) => {
@@ -637,6 +685,10 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
       <header className="topbar">
         <Wordmark>{PLAYER_NAMES[mode].title}</Wordmark>
         <span className="topbar-tag">{PLAYER_NAMES[mode].tag}</span>
+        {returnTo && <button className="topbar-button topbar-return" onClick={() => goBack(returnTo)}
+          title={`Go back to ${screenName(returnTo)} with this song${lab ? ' (save your style first to take it with you)' : ''}`}>
+          ← {screenName(returnTo)}
+        </button>}
         <span className="topbar-spacer" />
         {!editing && !empty && (
           <TopbarMenu active={!!lab}>{(closeMenu) => <>
@@ -663,10 +715,11 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
             </Popover>
           </>}</TopbarMenu>
         )}
+        {!editing && !empty && <MidiButton keyboard={keyboard} delayCheck />}
         <button className="tunes-toggle" aria-expanded={libraryOpen} onClick={() => setLibraryOpen(!libraryOpen)}>
           Songs
         </button>
-        <a className="topbar-link" href={`${import.meta.env.BASE_URL}source.zip`} title="Download Studio source and license">
+        <a className="topbar-link" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer" title="The source code and licence on GitHub">
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
           </svg>
@@ -813,6 +866,7 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
         maxChoruses={MAX_CHORUSES}
         onChoruses={(n) => changeArrangement({ choruses: n })}
       >
+        <Recordings recordings={recordings} canRecord={readiness.kind === 'ready'} />
         <ChordHelperButton helper={chordHelper} />
         <Practice chart={chart} settings={practice} onChange={changePractice} onPickLoop={() => setPicking('first')} />
         <Substitutions practice={practice} onChange={changePractice} />

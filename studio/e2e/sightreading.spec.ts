@@ -134,6 +134,24 @@ test('Free Improvisation keeps the bar widths while notes are written', async ({
   after.forEach((x, i) => expect(Math.abs(x - before[i]), `bar line ${i + 1}`).toBeLessThanOrEqual(3))
 })
 
+// Only the right hand's melody is written: a bass played low down by the left hand is not
+test('Free Improvisation writes the melody, not the left hand\'s bass', async ({ page }) => {
+  test.setTimeout(120_000)
+  await fakeMidiKeyboard(page)
+  await page.goto('/improvisation/free?song=Avalon')
+  await page.getByRole('button', { name: /Connect/ }).first().click()
+  await expect(page.locator('.abcjs-staff').first()).toBeVisible({ timeout: 60_000 })
+  await setTempo(page, 160)
+  await play(page)
+  await expect.poll(() => barNumber(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(1)
+  const written = () => page.locator('.tone-note-chord, .tone-note-color, .tone-note-approach, .tone-note-outside').count()
+  for (const bass of [38, 31, 36]) await tapMidiKey(page, bass, 200) // the left hand: D2, G1, C2
+  await page.waitForTimeout(500)
+  expect(await written()).toBe(0)
+  for (const melody of [74, 76, 77]) await tapMidiKey(page, melody, 200) // the right hand
+  await expect.poll(written).toBeGreaterThanOrEqual(3) // a note across a bar line is drawn in two tied pieces
+})
+
 // The chord chart of the Chord Player previews the next chorus's first bar too (Display > Next
 // chorus preview, on by default)
 test('the Chord Player previews the next chorus\'s first bar', async ({ page }) => {

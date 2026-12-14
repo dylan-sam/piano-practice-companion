@@ -1,6 +1,6 @@
 // Back up and restore (main menu): everything the app keeps on this device in one .json file
-// (its settings, progress, coins and lesson steps in the browser's storage, and the songs and
-// playlists of the library), to keep a copy or to move to another device. Restoring replaces
+// (its settings, progress, coins and lesson steps in the browser's storage, and the songs,
+// playlists and recorded takes of the library), to keep a copy or to move to another device. Restoring replaces
 // all the data on this device with the file's, then the app loads again.
 //
 // The file's shape follows PianoTeacher's backup (https://github.com/raxp122/PianoTeacher, MIT
@@ -11,6 +11,7 @@ import type { Tune } from '../music/songs'
 import { db } from './db'
 import type { Playlist } from './playlists'
 import { appKeys, freezeAppStorage, isAppKey, removeAppKeys } from './resetData'
+import { recordingFromJson, recordingToJson, type Recording } from './recordings'
 
 export interface Backup {
   app: 'piano-practice-companion'
@@ -19,14 +20,15 @@ export interface Backup {
   storage: Record<string, string> // the app's keys in the browser's storage
   tunes: Tune[]
   playlists: Playlist[]
+  recordings?: unknown[] // the recorded takes (recordings.ts recordingToJson); none in older backups
 }
 
 /** Everything the app keeps on this device, as a backup. */
 export async function makeBackup(now = new Date()): Promise<Backup> {
   const storage: Record<string, string> = {}
   for (const key of appKeys(localStorage)) storage[key] = localStorage.getItem(key) ?? ''
-  const [tunes, playlists] = await Promise.all([db.tunes.toArray(), db.playlists.toArray()])
-  return { app: 'piano-practice-companion', version: 1, made: now.toISOString(), storage, tunes, playlists }
+  const [tunes, playlists, recordings] = await Promise.all([db.tunes.toArray(), db.playlists.toArray(), db.recordings.toArray()])
+  return { app: 'piano-practice-companion', version: 1, made: now.toISOString(), storage, tunes, playlists, recordings: recordings.map(recordingToJson) }
 }
 
 /** The name of a backup's file: piano-practice-companion-backup-2026-12-05.json. */
@@ -51,7 +53,8 @@ export function readBackup(text: string): Backup {
   if (backup.version !== 1) throw new Error('This backup was made by a newer version of the app: update the app first.')
   const storage = backup.storage
   const storageOk = !!storage && typeof storage === 'object' && Object.entries(storage).every(([key, value]) => isAppKey(key) && typeof value === 'string')
-  if (!storageOk || !isRecords(backup.tunes) || !isRecords(backup.playlists) || typeof backup.made !== 'string') {
+  const recordingsOk = backup.recordings === undefined || (Array.isArray(backup.recordings) && backup.recordings.every((item) => recordingFromJson(item)))
+  if (!storageOk || !recordingsOk || !isRecords(backup.tunes) || !isRecords(backup.playlists) || typeof backup.made !== 'string') {
     throw new Error('This backup is damaged: nothing was changed.')
   }
   return backup as Backup
@@ -63,9 +66,10 @@ export function readBackup(text: string): Backup {
  * so nothing it still holds in memory overwrites the backup (freezeAppStorage).
  */
 export async function restoreBackup(backup: Backup): Promise<void> {
-  await db.transaction('rw', db.tunes, db.playlists, async () => {
-    await Promise.all([db.tunes.clear(), db.playlists.clear()])
-    await Promise.all([db.tunes.bulkPut(backup.tunes), db.playlists.bulkPut(backup.playlists)])
+  const recordings = (backup.recordings ?? []).map(recordingFromJson).filter((item): item is Recording => !!item)
+  await db.transaction('rw', db.tunes, db.playlists, db.recordings, async () => {
+    await Promise.all([db.tunes.clear(), db.playlists.clear(), db.recordings.clear()])
+    await Promise.all([db.tunes.bulkPut(backup.tunes), db.playlists.bulkPut(backup.playlists), db.recordings.bulkPut(recordings)])
   })
   removeAppKeys()
   for (const [key, value] of Object.entries(backup.storage)) localStorage.setItem(key, value)

@@ -1,13 +1,15 @@
 // The games' mistakes (game/mistakes.ts): kept and taken off, the worst ones, and the focus that
 // brings them back in Survival and Interval & Chord Invaders
 import { beforeEach, describe, expect, test } from 'vitest'
-import { focusPick, FOCUS_SHARE, loadMistakes, recordMiss, recordRight, worstMistakes } from '../src/game/mistakes'
+import { focusPick, mistakeCounts, recordMiss, recordRight, worstMistakes } from '../src/game/mistakes'
+import { FOCUS_SHARE, recallItems, reloadRecall } from '../src/game/recall'
 import { DEFAULT_SURVIVAL, itemAllowed, itemLabel as survivalLabel, makeTarget, nextTarget, targetOfItem } from '../src/game/survival/survival'
 import { DEFAULT_INVADERS, itemLabel as invadersLabel, makeQuestion, questionItem } from '../src/game/invaders/invaders'
 
 const store = new Map<string, string>()
 beforeEach(() => {
   store.clear()
+  reloadRecall()
   Object.assign(globalThis, { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) } })
 })
 
@@ -15,14 +17,16 @@ beforeEach(() => {
 const numbers = (...list: number[]) => () => list.shift() ?? 0.5
 
 describe('remembering mistakes', () => {
-  test('a miss adds one, a right answer takes one off, and an item at zero is dropped', () => {
+  test('a miss is kept, a right answer takes some weight off, and right answers alone are no mistakes', () => {
     recordMiss('invaders', 'intervals:M3')
     recordMiss('invaders', 'intervals:M3')
     recordMiss('invaders', 'intervals:P5')
     recordRight('invaders', 'intervals:P5')
-    recordRight('invaders', 'intervals:P4') // never missed: nothing
-    expect(loadMistakes('invaders')).toEqual({ 'intervals:M3': 2 })
-    expect(loadMistakes('survival')).toEqual({})
+    recordRight('invaders', 'intervals:P4') // never missed: no mistake
+    expect(worstMistakes('invaders').map((m) => m.item)).toEqual(['intervals:M3', 'intervals:P5'])
+    expect(recallItems('invaders')['intervals:P5'].weight).toBe(0.75)
+    expect(mistakeCounts('invaders')).toEqual({ toWork: 2, resting: 0 })
+    expect(mistakeCounts('survival')).toEqual({ toWork: 0, resting: 0 })
   })
 
   test('the worst mistakes come most missed first', () => {
@@ -34,13 +38,13 @@ describe('remembering mistakes', () => {
 })
 
 describe('the focus', () => {
-  test('takes a mistake about half the time, the most missed more often, only among those allowed', () => {
-    const mistakes = { a: 1, b: 3, c: 5 }
-    expect(focusPick(mistakes, () => true, numbers(FOCUS_SHARE + 0.01))).toBeNull() // the other half: as usual
-    expect(focusPick(mistakes, () => true, numbers(0, 0))).toBe('a')
-    expect(focusPick(mistakes, () => true, numbers(0, 0.2))).toBe('b') // 1.8 of 9: past a (1)
-    expect(focusPick(mistakes, (item) => item !== 'c', numbers(0, 0.99))).toBe('b')
-    expect(focusPick(mistakes, () => false, numbers(0, 0))).toBeNull()
+  test('takes a mistake more than half the time, only among those allowed', () => {
+    for (const [item, times] of [['a', 1], ['b', 3], ['c', 5]] as const) for (let i = 0; i < times; i++) recordMiss('invaders', item)
+    for (let i = 0; i < 8; i++) recordRight('invaders', 'other') // the mistakes were not answered just now
+    expect(focusPick('invaders', () => true, numbers(FOCUS_SHARE + 0.01))).toBeNull() // the rest: as usual
+    expect(focusPick('invaders', () => true, numbers(0, 0, 0))).toBe('a')
+    expect(focusPick('invaders', (item) => item !== 'c', numbers(0, 0.99, 0))).toBe('b')
+    expect(focusPick('invaders', () => false, numbers(0, 0, 0))).toBeNull()
   })
 
   test('Survival: every target is remembered as an item that gives the same target back', () => {
@@ -63,16 +67,19 @@ describe('the focus', () => {
   })
 
   test('Survival: with the focus on, the next enemy carries a mistake when the dice say so', () => {
-    const mistakes = { 'chord:2:4': 2 }
-    expect(nextTarget({ ...DEFAULT_SURVIVAL, focus: true }, mistakes, numbers(0, 0)).symbol).toBe('D-7')
-    expect(nextTarget({ ...DEFAULT_SURVIVAL, focus: false }, mistakes, numbers(0, 0)).item).not.toBe('chord:2:4')
+    recordMiss('survival', 'chord:2:4')
+    for (let i = 0; i < 8; i++) recordRight('survival', 'chord:0:0')
+    expect(nextTarget({ ...DEFAULT_SURVIVAL, focus: true }, numbers(0, 0, 0)).symbol).toBe('D-7')
+    expect(nextTarget({ ...DEFAULT_SURVIVAL, focus: false }, numbers(0, 0, 0)).item).not.toBe('chord:2:4')
   })
 
   test('Invaders: with the focus on, a question asks a mistake among the answers chosen', () => {
     const settings = { ...DEFAULT_INVADERS, focus: true }
-    const mistakes = { [questionItem('intervals', 'P5')]: 4, [questionItem('intervals', 'm7')]: 9 } // m7 is not chosen
-    expect(makeQuestion(settings, 0, numbers(0, 0), mistakes).answer).toBe('P5')
-    expect(makeQuestion({ ...settings, mode: 'chords' }, 0, numbers(0, 0), mistakes).answer).toBe('I') // no chord mistakes: as usual
+    for (let i = 0; i < 4; i++) recordMiss('invaders', questionItem('intervals', 'P5'))
+    for (let i = 0; i < 9; i++) recordMiss('invaders', questionItem('intervals', 'm7')) // m7 is not chosen
+    for (let i = 0; i < 8; i++) recordRight('invaders', 'other')
+    expect(makeQuestion(settings, 0, numbers(0, 0, 0)).answer).toBe('P5')
+    expect(makeQuestion({ ...settings, mode: 'chords' }, 0, numbers(0, 0, 0)).answer).toBe('I') // no chord mistakes: as usual
   })
 
   test('items are written as the games write them', () => {

@@ -119,10 +119,19 @@ export const STYLES: StyleDefinition[] = [
 ]
 
 
-// A built-in style by id (swing when unknown)
+// The styles saved from the Pattern Creator ("my:..."), found by library/myStyles.ts, which sets
+// this when the app starts (styles cannot import it: it reads the styles)
+let savedStyle: (id: string) => StyleDefinition | undefined = () => undefined
+
+/** Let getStyle find the saved styles too. */
+export function findSavedStylesWith(find: (id: string) => StyleDefinition | undefined): void {
+  savedStyle = find
+}
+
+// A style by id: a built-in one, or one saved from the Pattern Creator (swing when unknown)
 export function getStyle(id: string): StyleDefinition {
   // Fall back to swing for charts referring to a removed preset.
-  return STYLES.find((style) => style.id === id) ?? STYLES[0]
+  return STYLES.find((style) => style.id === id) ?? savedStyle(id) ?? STYLES[0]
 }
 
 /**

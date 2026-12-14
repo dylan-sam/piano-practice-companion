@@ -1,6 +1,7 @@
 // The controls shared by the melody reading screens: how notes are judged (in the Scoring button
 // of the bottom bar), the sheet with its score line, and the MIDI keyboard button.
 
+import { useReadAhead } from './readAhead'
 import { Popover } from '../ui/Popover'
 import { openPopover } from '../ui/openPopover'
 import { setKeyboardSound, useKeyboardSound } from '../audio/keyboardSound'
@@ -209,6 +210,7 @@ export function ReadingSheet({ chart, style, transpose, position, beat, playing,
   preview?: number | null // the next chorus's first bar, in its transposition, shown faded after the last bar
 }) {
   const first = loopPicking.firstBar
+  const [readAhead] = useReadAhead()
   const showMistakes = useDisplay().mistakeStrip && !!mistakes
   return (
     <>
@@ -218,7 +220,7 @@ export function ReadingSheet({ chart, style, transpose, position, beat, playing,
         beatInBar={position ? beat - position.start : 0} barBeats={position?.beats ?? 4}
         range={first !== null ? [first, first] : loop}
         onBarClick={loopPicking.picking ? loopPicking.chooseBar : undefined} autoScroll={playing}
-        noteFeedback={feedback} chordFeedback={chordFeedback} preview={preview} />
+        noteFeedback={feedback} chordFeedback={chordFeedback} preview={preview} readAhead={readAhead} />
       <MelodyScoreLine reading={reading} bpm={bpm} />
       <p className="sight-hint">{hint}</p>
     </>

@@ -251,25 +251,44 @@ every few minutes, a ten-minute goal) follow Vampire Survivors and its
 open-source clones; you stand still, since both hands are on the keyboard.
 
 
-### Mistakes to work on (`mistakes.ts`, `FocusOption.tsx`)
+### Mistakes to work on (`recall.ts`, `mistakes.ts`, `FocusOption.tsx`)
 
-Survival and Invaders remember what was missed (browser storage, key
-`eartraining:game:mistakes`): in Survival an enemy that reaches you (in practice
-mode too), in Invaders a wrong answer. Each item counts its misses; a right
-answer takes one off (in Survival, an enemy destroyed before it reaches you), so
-an item leaves the list once it is played right as often as it was missed.
+Survival and Invaders remember what was missed and what was right, item by item,
+with the other exercises' items (`game/recall.ts`, browser storage, key
+`eartraining:recall`; the counts kept before under `eartraining:game:mistakes`
+are brought in once): in Survival an enemy that reaches you (in practice mode
+too) is a miss and one destroyed in time a right answer, in Invaders an answer.
+Each item has a weight: a miss adds 1, a right answer takes a quarter off. A
+missed item played right **three times in a row rests**: it leaves the focus for
+a day the first time, then 2 days, 3 days, and a week every time after (a
+Leitner box), and comes back after; a miss puts it back in the first box.
 
 | Game | Item | Written as |
 |---|---|---|
 | Survival | a chord (root and type), a scale (root and scale), an interval (size and direction, from any note) | F♯ø7, G Locrian, ↓P5 |
 | Invaders | an interval or a Roman numeral, of the mode played | M3, V7 |
 
-The three items missed most of each game are listed in the home screen's **To
-work on**. **Focus on my mistakes**, in each game's settings beside the Start
-button (with the number of items remembered), brings them back: about half the
-enemies or questions (`FOCUS_SHARE`) are then taken from the mistakes the
-settings allow (a chord type turned off or a root outside the naturals stays
-out), the most missed most often; the rest come as usual.
+The three items missed most of each game (not resting) are listed in the home
+screen's **To work on**. **Focus on my mistakes**, in each game's settings beside
+the Start button (with the number of items to work on, and of those resting),
+brings them back. The pick is probabilistic, a selection then an acceptance, as
+in a Metropolis sampler, so the most missed item comes back more often but never
+every time:
+
+- **Selection.** 60% of the enemies or questions (`FOCUS_SHARE`) are drawn from
+  the mistakes the settings allow (a chord type turned off or a root outside the
+  naturals stays out), each with the chance (1 + 1.5 × weight)^(1/1.5)
+  (`TEMPERATURE` 1.5: the higher, the more evenly the mistakes are drawn). The
+  other 40% come as usual, from everything the settings allow, items never missed
+  included.
+- **Acceptance.** An item drawn from the mistakes is accepted one time in ten
+  while it rests, and a third of the time just after it was answered (nearly
+  always four answers later); otherwise another is drawn (up to 8 tries), then the
+  game picks as usual.
+
+A real spaced-repetition scheduler (FSRS, as Pianor's problem-notes drill uses)
+is not used: these games ask many items a minute, where rests counted in days
+and a weight that wears off with right answers do the same work.
 
 ## The look
 

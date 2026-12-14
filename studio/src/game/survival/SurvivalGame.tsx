@@ -22,7 +22,7 @@ import { drawSprite, PALETTE, recolor, type Sprite } from '../pixels'
 import { personArt } from '../roomLayout'
 import { playSound } from '../sounds'
 import { SURVIVAL_ART } from './survivalArt'
-import { loadMistakes, recordMiss, recordRight } from '../mistakes'
+import { recordMiss, recordRight } from '../mistakes'
 import { FocusOption } from '../FocusOption'
 import { GAME_SPEEDS, speedFactor } from '../speed'
 import {
@@ -53,7 +53,6 @@ type Phase = 'setup' | 'play' | 'levelup' | 'over' | 'won'
 /** Everything a game keeps between frames (positions in field heights; the player at the centre). */
 interface Run {
   t: number
-  mistakes: Record<string, number> // Survival's mistakes when the game started (Focus on my mistakes)
   hp: number
   maxHp: number
   xp: number
@@ -91,7 +90,7 @@ function freshRun(): Run {
     t: 0, hp: START_HP, maxHp: START_HP, xp: 0, level: 1, enemies: [], gems: [], sparks: [], floaters: [], rings: [], bolts: [],
     nextSpawn: 1, nextBoss: BOSS_EVERY, cooldowns: { major: 0, minor: 0, dominant: 0, diminished: 0 }, lastFamily: null,
     played: [], presses: [], chordShape: '', freezeUntil: 0, slowUntil: 0, shieldUntil: 0, doubleXpUntil: 0, shake: 0, ups: {},
-    kills: 0, score: 0, banner: null, last: performance.now(), nextId: 1, aspect: 1.6, mistakes: loadMistakes('survival'),
+    kills: 0, score: 0, banner: null, last: performance.now(), nextId: 1, aspect: 1.6,
   }
 }
 
@@ -418,7 +417,7 @@ function step(r: Run, seconds: number, now: number, settings: SurvivalSettings):
   r.nextSpawn -= seconds
   if (r.nextSpawn <= 0 && settings.kinds.length) {
     r.nextSpawn = spawnGap(r.t) / speedFactor(settings.speed)
-    spawn(r, nextTarget(settings, r.mistakes), false)
+    spawn(r, nextTarget(settings), false)
   }
   if (r.t >= r.nextBoss) {
     r.nextBoss += BOSS_EVERY

@@ -1,3 +1,4 @@
+import { focusWeight, recallItems } from '../game/recall'
 import { chordTones, parseChord, type Chord } from '../music/chords'
 import type { Chart, ChartBar } from '../music/chart'
 import { slotAtBeat, type Slot, type Timeline } from '../engine/timeline'
@@ -7,7 +8,7 @@ import { romanSymbol } from './nameProgression'
 import type { KeyCentre } from '../music/roman'
 import { substituteChart, substitutionOrder } from '../music/substitutions'
 
-export type Mistakes = Record<string, number>
+export type Mistakes = Record<string, number> // a weight per chord (mistakeKey): the focus boosts of chordFocusBoosts
 // Progressions joined into one infinite chunk (several minutes of music)
 export const INFINITE_GROUPS = 128
 export type Transition = 'shared chord' | 'new tonic' | 'dominant resolution'
@@ -53,10 +54,12 @@ export function progressionChords(progression: Progression, sevenths: number, ra
   return variant && sevenths > 0 && random() < sevenths ? variant[1] : progression.chords
 }
 
-/** Validate persisted mistake counts before they affect progression weights. */
-export function isMistakes(value: unknown): value is Mistakes {
-  return !!value && typeof value === 'object' && !Array.isArray(value) &&
-    Object.values(value).every((count) => Number.isInteger(count) && count >= 0)
+/**
+ * How much more or less each chord should come up with Focus on mistakes, by mistakeKey: its
+ * recall.ts focus weight less 1 (a mistake above 0; a chord resting, or answered just now, below).
+ */
+export function chordFocusBoosts(): Mistakes {
+  return Object.fromEntries(Object.keys(recallItems('chords')).map((key) => [key, focusWeight('chords', key) - 1]))
 }
 
 /** Group mistakes by sounding root and chord family so colored song chords aid triad practice. */
@@ -342,13 +345,16 @@ function symbolsFor(progression: Progression, key: number, chords = progression.
   return chords.map((chord) => romanSymbol(chord, key, false))
 }
 
-/** Prefer patterns containing chords previously missed in their actual sounding key. */
+/**
+ * Prefer patterns containing chords previously missed in their actual sounding key: 1 plus the
+ * focus boost of each chord (chordFocusBoosts), at least a little, so every pattern can still come.
+ */
 function patternWeight(symbols: string[], mistakes: Mistakes, focus: boolean): number {
   if (!focus) return 1
-  return 1 + symbols.reduce((sum, symbol) => {
+  return Math.max(0.05, 1 + symbols.reduce((sum, symbol) => {
     const chord = parseChord(symbol)
     return sum + (chord ? mistakes[mistakeKey(chord)] ?? 0 : 0)
-  }, 0)
+  }, 0))
 }
 
 /** Choose a route from the last chord into another short catalog progression. */

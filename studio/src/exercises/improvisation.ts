@@ -7,6 +7,7 @@ import { barAtBeat, chordAfter, slotAtBeat, type Bar, type Slot, type Timeline }
 import type { Chord } from '../music/chords'
 import type { MelodyNote } from '../music/melody'
 import type { KeyCentre } from '../music/roman'
+import type { Hand } from './handSplit'
 import { NO_TONES, resolvesApproach, toneColor, type ToneColor, type ToneCounts } from './toneColors'
 
 /** A key played over the band: its sounding pitch, and when it went down and up (beats of the timeline). */
@@ -14,6 +15,7 @@ export interface PlayedKey {
   pitch: number
   start: number
   end: number | null // still held
+  hand?: Hand // handSplit.ts: the left hand's keys are not written (no hand: written)
 }
 
 /** The keys of a chorus written out: the notes (written key, time order), their colours and how many of each. */
@@ -85,10 +87,10 @@ const longOnStrongBeat = (at: number, beats: number, barBeats: number) =>
  */
 export function writeLine(keys: readonly PlayedKey[], timeline: Timeline, chorus: number, transpose: number, swing: number,
   now: number, barKey: readonly KeyCentre[] = [], suggest?: Suggest): WrittenLine {
-  // The keys of this chorus on the grid, the highest of keys struck together
+  // The right hand's keys of this chorus on the grid, the highest of keys struck together
   const starts = new Map<number, { key: PlayedKey; bar: Bar; barIndex: number }>()
   for (const key of keys) {
-    if (key.start < timeline.countIn) continue
+    if (key.start < timeline.countIn || key.hand === 'left') continue
     const at = placed(timeline, key.start, swing)
     if (!at || at.bar.chorus !== chorus) continue
     const known = starts.get(at.beat)

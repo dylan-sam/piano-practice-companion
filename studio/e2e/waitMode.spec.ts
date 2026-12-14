@@ -53,3 +53,18 @@ test('wait mode on an endless chord line: the band waits for the chord, and goes
   await expect(waiting).toHaveCount(0)
   await expect.poll(readout, { timeout: 10_000 }).not.toBe(before)
 })
+
+test('read ahead: a card covers the music as it is reached, and is gone with it off', async ({ page }) => {
+  await page.goto('/sightreading/exercises?song=Mixolydian scale over C7&bpm=120')
+  await page.getByRole('button', { name: 'Practice' }).click()
+  await page.getByRole('combobox', { name: 'Read ahead' }).selectOption('beats')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Practice' })).toHaveClass(/band-toggle-active/)
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(page.locator('.read-cover').first()).toBeVisible({ timeout: 60_000 })
+  const width = await page.locator('.read-cover').first().evaluate((el) => el.getBoundingClientRect().width)
+  expect(width).toBeGreaterThan(10)
+  await page.getByRole('button', { name: 'Practice' }).click()
+  await page.getByRole('combobox', { name: 'Read ahead' }).selectOption('off')
+  await expect(page.locator('.read-cover')).toHaveCount(0)
+})

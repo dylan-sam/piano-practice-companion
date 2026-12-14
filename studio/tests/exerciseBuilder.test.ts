@@ -59,7 +59,7 @@ describe('exercise builder', () => {
 
   it('lists exercises under the old categories', () => {
     expect(EXAMPLES.map((example) => exerciseCategory(spec(example.spec)))).toEqual([
-      'Triads', 'Seventh chords', 'Guide tones', 'Scales and scale patterns', 'Approach notes and enclosures', 'Intervals'])
+      'Triads', 'Seventh chords', 'Guide tones', 'Scales and scale patterns', 'Approach notes and enclosures', 'Intervals', 'Technique'])
   })
 
   it('writes every example, and each family through its settings, as a playable chart', () => {
@@ -85,6 +85,13 @@ describe('exercise builder', () => {
       checked.push(fit({ ...FAMILY_DEFAULTS.interval, interval, order, move, keys: move === 'none' ? 1 : 12 }))
     }
     for (const figure of Object.keys(FIGURES)) checked.push(fit({ ...FAMILY_DEFAULTS.rhythm, figure, move: 'fifthUp', keys: 2 }))
+    // Every rudiment in every key, both hands, every rhythm (one octave and two)
+    for (const technique of ['five', 'scale', 'chromatic', 'arpeggio', 'broken', 'hanon', 'trills'] as const) {
+      for (const variant of ['major', 'natural', 'harmonic', 'melodic'] as const) for (const hand of ['right', 'left'] as const) {
+        for (const octaves of [1, 2]) checked.push(fit({ ...FAMILY_DEFAULTS.technique, technique, variant, hand, octaves, move: 'fifthUp', keys: 12 }))
+      }
+      for (const rhythm of rhythms) checked.push(fit({ ...FAMILY_DEFAULTS.technique, technique, rhythm, key: 8 }))
+    }
     for (const item of checked) expect(playable(item), specText(item)).toBeNull()
   })
 })

@@ -10,6 +10,8 @@ import { chartProgressions, hasProgressions, patternFromLabel } from '../library
 import { BANK_URL, type QuestionBank } from '../exercises/nameProgression'
 import { SCORE_LIMIT, versionToOpen, type CatalogProgression, type ScoreGroup } from '../library/scoreSearch'
 import { PlaylistPanel } from './PlaylistPanel'
+import { difficultyOf, difficultyWhy, LEVELS } from '../music/difficulty'
+import { byTitle, sortTunes, type SortBy } from '../library/sortTunes'
 
 interface LibraryProps {
   tunes: Tune[]
@@ -45,8 +47,12 @@ const fold = (s: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, ' ')
     .toLowerCase()
-// Titles in alphabetical order, their numbers in number order ("Blues 2" before "Blues 10")
-const byTitle = (a: Tune, b: Tune) => a.chart.title.localeCompare(b.chart.title, undefined, { numeric: true })
+
+/** A song's difficulty, as its row shows it on hover: "Difficulty 53 of 100, Intermediate: mostly speed and chords". */
+function difficultyTitle(tune: Tune): string {
+  const difficulty = difficultyOf(tune.chart)
+  return `Difficulty ${difficulty.points} of 100, ${LEVELS[difficulty.level - 1]}: mostly ${difficultyWhy(difficulty)}`
+}
 
 /**
  * The tune list: the playlist shown (the App Playlist: the songs shipped with the
@@ -64,6 +70,7 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
   const [chosen, setChosen] = useState<string[]>([]) // progressions a song must contain
   const [matchAll, setMatchAll] = useState(false) // any of the chosen progressions (or all of them)
   const [panelOpen, setPanelOpen] = useState(false)
+  const [sortBy, setSortBy] = useState<SortBy>('list')
   const playlists = usePlaylists()
   const shownId = useShownPlaylist()
   const hidden = useHiddenSongs() // shipped and ChoCo songs deleted
@@ -111,10 +118,10 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
   // The listed songs matching the search and the chosen progressions
   const matches = useMemo(() => {
     const q = fold(query.trim())
-    return listed
+    return sortTunes(listed
       .filter((t) => !q || fold(`${t.chart.title} ${t.chart.composer ?? ''}`).includes(q))
-      .filter((t) => hasProgressions(songProgressions.get(t.id) ?? new Set(), progressionsChosen, matchAll))
-  }, [listed, query, songProgressions, progressionsChosen, matchAll])
+      .filter((t) => hasProgressions(songProgressions.get(t.id) ?? new Set(), progressionsChosen, matchAll)), sortBy, categories)
+  }, [listed, query, songProgressions, progressionsChosen, matchAll, sortBy, categories])
 
   // Open one version of a score
   const openVersion = async (id: string) => {
@@ -220,6 +227,12 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
         />
       )}
 
+      <select className="select library-sort" aria-label="Sort by" value={sortBy} onChange={(e) => setSortBy(e.target.value as SortBy)}>
+        <option value="list">Sort by: {categories ? 'category' : shown ? 'playlist order' : 'title'}</option>
+        <option value="easy">Sort by: easiest first</option>
+        <option value="hard">Sort by: hardest first</option>
+      </select>
+
       <input
         className="library-search"
         type="search"
@@ -243,6 +256,7 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
               >
                 <span className="tune-title">{tune.chart.title}</span>
                 <span className="tune-meta">
+                  <span className="tune-level" title={difficultyTitle(tune)} aria-label={difficultyTitle(tune)}>Lvl: {difficultyOf(tune.chart).points}</span>
                   {tune.chart.composer ? `${tune.chart.composer} · ` : ''}
                   {tune.chart.sourceStyle ?? getStyle(tune.chart.style).name} ·{' '}
                   {noteName(tune.chart.key, keyPrefersFlats(tune.chart.key))}

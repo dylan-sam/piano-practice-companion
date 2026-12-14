@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { keyPrefersFlats, noteName } from '../music/chords'
+import { savedStyleChoices } from '../library/myStyles'
 import { STYLES } from '../styles'
 import { TransportSettings } from './TransportSettings'
 import { useCompactTransport } from './useNarrowScreen'
@@ -43,7 +44,8 @@ export function Transport(props: TransportProps) {
   const loading = readiness.kind === 'loading'
   // Keep a tempo inside the allowed range
   const clampBpm = (v: number) => Math.max(bpmRange[0], Math.min(bpmRange[1], v))
-  const styles = [...STYLES, ...(props.extraStyles ?? [])]
+  // The screen's own extra styles (the Pattern Creator's), else the styles saved from it
+  const styles = [...STYLES, ...(props.extraStyles ?? savedStyleChoices())]
   const styleName = styles.find((style) => style.id === props.styleId)?.name ?? 'Style'
   const compName = props.styleId === 'baroque' ? 'Held chords' : props.styleId === 'bossa-nova' ? 'Bossa chord comp 1' : `${styleName} chord comping`
 

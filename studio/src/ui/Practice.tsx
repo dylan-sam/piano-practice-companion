@@ -3,6 +3,7 @@ import { newRandomKeySeed } from '../engine/keyOrder'
 import { changesKeys, KEY_STEPS, RANDOM_KEYS, sections, type PracticeSettings } from '../music/practice'
 import { Popover } from './Popover'
 import { useWaitMode } from '../exercises/waitMode'
+import { READ_AHEAD, useReadAhead, type ReadAhead } from '../exercises/readAhead'
 
 // Label of a loop's bar range
 const barRange = ([a, b]: [number, number]) => (a === b ? `Bar ${a + 1}` : `Bars ${a + 1}–${b + 1}`)
@@ -19,8 +20,11 @@ interface PracticeProps {
 // screens that judge
 export function Practice({ chart, settings, onChange, onPickLoop, waits }: PracticeProps) {
   const [wait, setWait] = useWaitMode()
+  const [ahead, setAhead] = useReadAhead()
   const offersWait = !!waits && wait
-  const active = (waits !== 'only' && (settings.loop !== null || changesKeys(settings) || settings.ramp !== 0 || (!!waits && !!settings.adaptive))) || offersWait
+  const reads = waits === 'with' // the screens that draw the music (not the endless line of chord cards)
+  const active = (waits !== 'only' && (settings.loop !== null || changesKeys(settings) || settings.ramp !== 0 || (!!waits && !!settings.adaptive))) ||
+    offersWait || (reads && ahead !== 'off')
   const marks = sections(chart)
 
   return (
@@ -46,6 +50,13 @@ export function Practice({ chart, settings, onChange, onPickLoop, waits }: Pract
               <input type="checkbox" checked={wait} onChange={(e) => setWait(e.target.checked)} />
               The band stops at each note or chord until you play it on your keyboard
             </span>
+          </label>}
+          {reads && <label className="practice-row">
+            <span className="label">Read ahead</span>
+            <select className="select" aria-label="Read ahead" value={ahead} onChange={(e) => setAhead(e.target.value as ReadAhead)}>
+              {READ_AHEAD.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+            </select>
+            <span className="practice-unit">A card covers the music you have reached, up to the next beat, two beats or the bar line, so your eyes must stay ahead of your hands</span>
           </label>}
           {waits !== 'only' && <>
           <div className="practice-row">

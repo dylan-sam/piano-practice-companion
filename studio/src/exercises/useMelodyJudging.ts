@@ -9,11 +9,13 @@ import { useMidiKeyboard } from '../audio/useMidiKeyboard'
 import { BASE_BPM, type Arrangement } from '../engine/arrange'
 import type { MelodyOccurrence } from '../engine/melody'
 import type { Slot } from '../engine/timeline'
-import { allowedPitchClasses, ChordJudge, LEFT_HAND_STAGES, type LeftHandStage } from './sightReading'
+import { allowedPitchClasses, ChordJudge, LEFT_HAND_STAGES, mistakeKey, type LeftHandStage } from './sightReading'
 import {
   CHECK_MODES, checksChords, checksMelody, EMPTY_SCORE, handsTogether, MelodyJudge, noteKey, TIMING_WINDOWS, type CheckMode, type MelodyScore, type NoteResult, type Strictness,
 } from './melodyReading'
 import { countAnswer } from '../library/practiceLog'
+import { recordRecall } from '../game/recall'
+import { HandSplit } from './handSplit'
 import { keepWaiting } from './waitMode'
 import { useBarMistakes } from './barMistakes'
 import type { Answers } from './useAdaptiveTempo'
@@ -91,6 +93,7 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
   const { mistakes: barMistakes, add: addBarMistake, clear: clearBarMistakes } = useBarMistakes()
   const [waiting, setWaiting] = useState(false)
   const keyListenerRef = useRef<JudgedKey | null>(null) // told of each key judged (the falling notes)
+  const handsRef = useRef(new HandSplit()) // which hand plays each key (handSplit.ts), set for each play-through
 
   /** Add chords to the chord score, and show them on the sheet. */
   const markChords = useCallback((slots: Slot[], result: 'correct' | 'missed') => {
@@ -118,6 +121,7 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     if (scoringRef.current) {
       markChords(missedChords, 'missed')
       for (const slot of missedChords) {
+        recordRecall('chords', mistakeKey(slot.chord), false)
         countAnswer('sightreading', false)
         addBarMistake(slot.measure)
       }
@@ -128,6 +132,7 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     if (!settled.length || !scoringRef.current) return
     // Wrong or missed (a wrong key is settled here too, once): the right ones count when played
     for (const { note } of settled) {
+      recordRecall('notes', String(note.pitch), false)
       countAnswer('sightreading', false)
       addBarMistake(note.measure)
     }
@@ -148,6 +153,7 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
       const slot = chords.accept(beat, held, note)
       if (slot) {
         markChords([slot], 'correct')
+        recordRecall('chords', mistakeKey(slot.chord), true)
         countAnswer('sightreading', true)
       }
     }
@@ -156,14 +162,21 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
       keyListenerRef.current?.(beat, note, chordTone)
       return
     }
-    // Checking both: a chord note that is not the melody note due is not a wrong melody note
-    if (chordTone && !judge.isDue(beat, note)) {
-      keyListenerRef.current?.(beat, note, true)
+    // Checking both: a key of the left hand (handSplit.ts: the bass, the chord under the melody)
+    // is not a wrong melody note; nor is a chord note the right hand adds under the melody it holds
+    const hands = handsRef.current
+    const hand = hands.press(note, { chord, melodyDue: judge.duePitches(beat) })
+    const harmony = hand === 'right' && chordTone && [...held].some((key) => key > note && hands.handOf(key) === 'right')
+    if ((hand === 'left' || harmony) && !judge.isDue(beat, note)) {
+      keyListenerRef.current?.(beat, note, chordTone)
       return
     }
     const press = judge.press(beat, note)
     keyListenerRef.current?.(beat, note, press.result === 'correct')
-    if (press.result === 'correct') countAnswer('sightreading', true)
+    if (press.result === 'correct') {
+      countAnswer('sightreading', true)
+      if (press.note) recordRecall('notes', String(press.note.pitch), true)
+    }
     if (press.note && press.result !== 'extra') {
       const key = noteKey(press.note.measure, press.note.at)
       setFeedback((current) => ({ ...current, [key]: press.result as NoteResult }))
@@ -181,8 +194,11 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     if (player.isWaiting) wait(beat) // the band goes on once all that is due is played
   }, [playerRef, judgeKey, wait])
 
-  /** Release the live piano note when a key lifts. */
-  const onNoteOff = useCallback((note: number) => { playerRef.current?.liveNoteOff(note) }, [playerRef])
+  /** Release the live piano note when a key lifts (and the key's hand). */
+  const onNoteOff = useCallback((note: number) => {
+    playerRef.current?.liveNoteOff(note)
+    handsRef.current.release(note)
+  }, [playerRef])
   const keyboard = useMidiKeyboard(onNoteOn, onNoteOff)
   useEffect(() => { scoringRef.current = keyboard.devices.length > 0 }, [keyboard.devices.length])
 
@@ -200,6 +216,8 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     }
     judgeRef.current = melody
     chordJudgeRef.current = chords
+    // The split point starts under the written melody (an endless exercise's next chunk keeps the hands where they are)
+    if (!keepScore) handsRef.current = HandSplit.forMelody(notes.map((note) => note.pitch))
     holdRef.current = true // until go(): the song of this play-through is not playing yet
     setFeedback({})
     setChordFeedback({})

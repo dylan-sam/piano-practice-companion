@@ -62,19 +62,31 @@ export function signature(majorPc: number): Record<string, number> {
 /**
  * Spell a MIDI pitch as a letter, an accidental and an octave in a major key: notes of the key
  * follow its signature; chromatic notes take sharps in sharp keys, flats in flat keys, and in C
- * flats except the raised fourth (F#).
+ * flats except the raised fourth (F#). In a minor key (`minorPc`, its tonic) the raised 6th and
+ * 7th of the harmonic and melodic minor are spelled on their own letters: G# in A minor (not Ab),
+ * B# in C# minor, F double sharp in G# minor.
  */
-export function spellPitch(pitch: number, majorPc: number): { letter: string; accidental: number; octave: number } {
+export function spellPitch(pitch: number, majorPc: number, minorPc: number | null = null): Spelled {
   const pc = ((pitch % 12) + 12) % 12
   const sig = signature(majorPc)
   const inKey = [...LETTERS].find((l, i) => (LETTER_PC[i] + sig[l] + 12) % 12 === pc)
   const fifths = SIGNATURE_FIFTHS[majorPc]
-  const name = inKey
-    ? inKey + (sig[inKey] > 0 ? '#' : sig[inKey] < 0 ? 'b' : '')
-    : noteName(pc, fifths < 0 || (fifths === 0 && pc !== 6))
-  const letter = name[0]
-  const accidental = name[1] === '#' ? 1 : name[1] === 'b' ? -1 : 0
-  // The octave of the letter: B#/Cb would cross it, but neither is ever spelled here
+  let letter: string
+  let accidental: number
+  const raised = minorPc === null || inKey ? -1 : [9, 11].indexOf((pc - minorPc + 12) % 12)
+  if (raised >= 0) {
+    // The 6th or 7th letter above the tonic's letter, raised a half step from the key signature
+    const tonicLetter = spellPitch(minorPc!, majorPc).letter
+    letter = LETTERS[(LETTERS.indexOf(tonicLetter) + 5 + raised) % 7]
+    accidental = sig[letter] + 1
+  } else {
+    const name = inKey
+      ? inKey + (sig[inKey] > 0 ? '#' : sig[inKey] < 0 ? 'b' : '')
+      : noteName(pc, fifths < 0 || (fifths === 0 && pc !== 6))
+    letter = name[0]
+    accidental = name[1] === '#' ? 1 : name[1] === 'b' ? -1 : 0
+  }
+  // The octave of the letter (B# belongs to the octave below its C)
   const octave = Math.floor((pitch - LETTER_PC[LETTERS.indexOf(letter)] - accidental) / 12) - 1
   return { letter, accidental, octave }
 }
@@ -105,7 +117,7 @@ export function spelledNote(spelled: Spelled, majorPc: number, inForce: Map<stri
   const current = inForce.get(place) ?? signature(majorPc)[letter]
   let mark = ''
   if (accidental !== current && !tiedOver) {
-    mark = accidental > 0 ? '^' : accidental < 0 ? '_' : '='
+    mark = accidental > 0 ? '^'.repeat(accidental) : accidental < 0 ? '_'.repeat(-accidental) : '='
     inForce.set(place, accidental)
   }
   return mark + abcLetter(letter, octave)
@@ -216,7 +228,7 @@ const quoted = (text: string, place = '') => `"${place}${text.replace(/"/g, "'")
 function writeBar(
   index: number, bar: ChartBar, notes: IndexedNote[], length: number, straight: boolean,
   majorPc: number, chordAt: (symbol: string | null) => string, carry: IndexedNote | null, marks: BarMarks,
-  writing: NoteWriting, clef: Clef,
+  writing: NoteWriting, clef: Clef, minorPc: number | null = null,
 ): { body: string; events: DrawnEvent[]; carry: IndexedNote | null } {
   // Monophonic: a note ends where the next one starts
   const sorted = [...(carry ? [carry] : []), ...notes].filter((n) => n.at < length - EPS).sort((a, b) => a.at - b.at)
@@ -302,7 +314,7 @@ function writeBar(
       const next = cut[i + 1]
       if (next && next.note === piece.note && Math.abs(next.start - piece.end) < EPS) token += '-'
     } else {
-      const spelled = (piece.note !== undefined && writing.spelling?.(piece.note)) || spellPitch(piece.pitch, majorPc)
+      const spelled = (piece.note !== undefined && writing.spelling?.(piece.note)) || spellPitch(piece.pitch, majorPc, minorPc)
       const tiedOver = i === 0 && carry !== null && carry.pitch === piece.pitch // a continuation: no new accidental
       token += spelledNote(spelled, majorPc, inForce, tiedOver) + size
       const next = cut[i + 1]
@@ -355,6 +367,7 @@ export function melodyToAbc(chart: Chart, transpose: number, display: DisplaySet
   writing: NoteWriting = {}, preview: number | null = null, previewNotes = true): LeadSheetAbc {
   let keyPc = (chart.key + transpose + 120) % 12
   let majorPc = chart.minor ? (keyPc + 3) % 12 : keyPc
+  let minorPc: number | null = chart.minor ? keyPc : null // the tonic of a minor key in force
   let keyText = abcKey(keyPc, !!chart.minor) // the key signature in force
   // Each note knows its index in the melody, so exercises can write some notes their own way
   const indexed = chart.melody ? { ...chart.melody, notes: chart.melody.notes.map((n, index) => ({ ...n, index })) } : undefined
@@ -390,13 +403,14 @@ export function melodyToAbc(chart: Chart, transpose: number, display: DisplaySet
     if (change) {
       keyPc = (change.key + transpose + 120) % 12
       majorPc = change.minor ? (keyPc + 3) % 12 : keyPc
+      minorPc = change.minor ? keyPc : null
       keyText = abcKey(keyPc, !!change.minor)
     }
     const opening = (i === 0 && bar.repeatStart ? '|:' : '') + (i === 0 && bar.ending ? `[${bar.ending}` : '') +
       (i > 0 && bar.time && !bar.partial ? `[M:${meterText(bar.time)}]` : '') +
       (change ? `[K:${abcKey(keyPc, !!change.minor)}]` : '')
     const straight = !!meter.compound || !Number.isInteger(meter.beats)
-    const written = writeBar(index, bar, notes, meter.beats, straight, majorPc, chordAt, carry, barMarks(bar), writing, clef)
+    const written = writeBar(index, bar, notes, meter.beats, straight, majorPc, chordAt, carry, barMarks(bar), writing, clef, minorPc)
     carry = written.carry
     line += `${opening}${written.body} ${barline(bar, shown[i + 1]?.bar)} `
     events.push(...written.events)
@@ -429,7 +443,7 @@ function previewBar(chart: Chart, index: number, transpose: number, display: Dis
   const notes = ((notesByBar(indexed) as Map<number, IndexedNote[]>).get(index) ?? []).map((n) => ({ ...n, pitch: n.pitch + transpose }))
   const straight = !!meter.compound || !Number.isInteger(meter.beats)
   const chordAt = (symbol: string | null) => chordText(symbol, transpose, keyPc, display)
-  const written = writeBar(index, bar, notes, meter.beats, straight, majorPc, chordAt, null, NO_MARKS, writing, clef)
+  const written = writeBar(index, bar, notes, meter.beats, straight, majorPc, chordAt, null, NO_MARKS, writing, clef, key.minor ? keyPc : null)
   const keyText = abcKey(keyPc, !!key.minor)
   const meterChange = meterText(meter.time) === meterText(meterInForce) ? '' : `[M:${meterText(meter.time)}]`
   return `${meterChange}${keyText === keyInForce ? '' : `[K:${keyText}]`} ${written.body} | `

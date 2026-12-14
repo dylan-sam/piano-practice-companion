@@ -1,12 +1,16 @@
 // The home screen's statistics (library/practiceStats.ts): days in a row, this week's minutes,
 // the right answers in sightreading, ear training and lesson steps, and the notes inside the
-// harmony in Free Improvisation, against the week before, where the time went
-// this month, and what to work on (the chords missed most, the progression heard wrong most, and
-// what was missed most in Survival and Interval & Chord Invaders).
+// harmony in Free Improvisation, against the week before, where the time went this month, the
+// skill chart (SkillChart.tsx), and what to work on (game/recall.ts: the chords and melody notes
+// missed most, the progression heard wrong most, what was missed most in Survival and Interval &
+// Chord Invaders, and how many items rest after three right answers in a row).
 
 import { useState } from 'react'
 import { loadPracticeLog, PRACTICE_AREAS, type PracticeArea, type PracticeLog } from './library/practiceLog'
-import { accuracy, hardestProgression, lastWeek, minutesByArea, streaks, totalHours, weakestChords } from './library/practiceStats'
+import { accuracy, hardestProgression, lastWeek, minutesByArea, noteWithOctave, skillsNow, streaks, totalHours, weakestChords } from './library/practiceStats'
+import { mistakesOf, recallCounts, recallItems, RECALL_AREAS, worstItems, type RecallArea } from './game/recall'
+import { loadLessonProgress } from './lessons/useLessonProgress'
+import { SkillChart } from './SkillChart'
 import { loadJson } from './library/storage'
 import { Icon } from './ui/Icon'
 import { useGame } from './game/gameState'
@@ -15,8 +19,7 @@ import { itemLabel as survivalLabel } from './game/survival/survival'
 import { itemLabel as invadersLabel } from './game/invaders/invaders'
 
 const AREA_NAMES: Record<PracticeArea, string> = { play: 'Play along', sightreading: 'Sightreading', ear: 'Ear training', improvisation: 'Improvisation', lessons: 'Lessons' }
-// What the exercises remember (Chord Sightreading, Name the progression)
-const CHORD_MISTAKES_KEY = 'eartraining:sightreading:mistakes'
+// What Name the progression remembers
 const PROGRESSION_RESULTS_KEY = 'eartraining:name-progression:results'
 const isObject = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v)
 
@@ -29,6 +32,13 @@ const MISTAKE_GAMES: { game: MistakeGame; name: string; label: (item: string) =>
 /** A game's mistakes to work on, written as the game writes them (most missed first). */
 const gameMistakes = (entry: (typeof MISTAKE_GAMES)[number]) =>
   worstMistakes(entry.game).map(({ item }) => entry.label(item)).filter((label): label is string => !!label)
+
+/** An area's answers so far: right ones, and all judged (right and missed). */
+function recallTotals(area: RecallArea): { right: number; judged: number } {
+  const items = Object.values(recallItems(area))
+  const right = items.reduce((sum, r) => sum + r.rights, 0)
+  return { right, judged: right + items.reduce((sum, r) => sum + r.misses, 0) }
+}
 
 /** A share as a whole percent. */
 const percent = (share: number) => `${Math.round(share * 100)}%`
@@ -63,7 +73,10 @@ export function PracticeStats() {
   const tallest = Math.max(10, ...week.map((day) => day.minutes))
   const month = minutesByArea(log, 30, today)
   const monthTotal = PRACTICE_AREAS.reduce((sum, area) => sum + month[area], 0)
-  const chords = weakestChords(loadJson(CHORD_MISTAKES_KEY, {}, isObject))
+  const chords = weakestChords(Object.fromEntries(mistakesOf('chords').map(([key, recall]) => [key, recall.weight])))
+  const notes = worstItems('notes').map(({ item }) => noteWithOctave(Number(item)))
+  const restingCount = RECALL_AREAS.reduce((sum, area) => sum + recallCounts(area).resting, 0)
+  const [skills] = useState(() => skillsNow(log, { chords: recallTotals('chords'), notes: recallTotals('notes') }, loadLessonProgress().done.length))
   const progression = hardestProgression(loadJson(PROGRESSION_RESULTS_KEY, {}, isObject))
   const games = MISTAKE_GAMES.map((entry) => ({ name: entry.name, items: gameMistakes(entry) })).filter((entry) => entry.items.length)
   const empty = !Object.keys(log).length
@@ -106,15 +119,18 @@ export function PracticeStats() {
             ))}
           </ul> : <span className="stat-note">Where your time goes, by area.</span>}
         </div>
+        <SkillChart now={skills} />
         <div className="stat stat-work">
           <span className="stat-label"><Icon name="target" />To work on</span>
-          {chords.length || progression || games.length ? <ul className="stat-work-list">
+          {chords.length || notes.length || progression || games.length || restingCount ? <ul className="stat-work-list">
             {chords.length > 0 && <li>Chords missed most: {chords.map((c) => c.name).join(', ')}</li>}
+            {notes.length > 0 && <li>Melody notes missed most: {notes.join(', ')}</li>}
             {progression && <li>
               Heard right least: {progression.name} ({percent(progression.share)}){progression.takenFor ? `, taken for ${progression.takenFor}` : ''}
             </li>}
             {games.map((entry) => <li key={entry.name}>Missed most in {entry.name}: {entry.items.join(', ')}</li>)}
-          </ul> : <span className="stat-note">The chords you miss in Chord Sightreading, the progressions you confuse in Name the progression, and what you miss in Survival and Invaders.</span>}
+            {restingCount > 0 && <li className="stat-note">{restingCount} {restingCount === 1 ? 'mistake rests' : 'mistakes rest'}: played right three times in a row, {restingCount === 1 ? 'it comes' : 'they come'} back to Focus on mistakes later</li>}
+          </ul> : <span className="stat-note">The chords and melody notes you miss when you read, the progressions you confuse in Name the progression, and what you miss in Survival and Invaders.</span>}
         </div>
       </div>
     </section>

@@ -101,11 +101,11 @@ export function harmonyXml(symbol: string | null, offset: number): string {
     `${bass ? `<bass>${stepXml(bass, 'bass')}</bass>` : ''}${at}</harmony>`
 }
 
-/** A note or rest of `value`, with its pitch spelled in the major key `majorPc`. */
-function noteXml(pitch: number | null, value: NoteValue, majorPc: number, ties: { stop: boolean; start: boolean }, wholeBar: boolean): string {
+/** A note or rest of `value`, with its pitch spelled in the major key `majorPc` (or the minor key of `minorPc`, its tonic). */
+function noteXml(pitch: number | null, value: NoteValue, majorPc: number, ties: { stop: boolean; start: boolean }, wholeBar: boolean, minorPc: number | null = null): string {
   let head = wholeBar ? '<rest measure="yes"/>' : '<rest/>'
   if (pitch !== null) {
-    const { letter, accidental, octave } = spellPitch(pitch, majorPc)
+    const { letter, accidental, octave } = spellPitch(pitch, majorPc, minorPc)
     head = `<pitch><step>${letter}</step>${accidental ? `<alter>${accidental}</alter>` : ''}<octave>${octave}</octave></pitch>`
   }
   const tie = (ties.stop ? '<tie type="stop"/>' : '') + (ties.start ? '<tie type="start"/>' : '')
@@ -235,7 +235,7 @@ export function chartToMusicXml(chart: Chart): string {
         values.forEach((value, v) => {
           for (const chord of chords.filter((c) => c.at >= at && c.at < at + value.length)) body += harmonyXml(chord.symbol, chord.at - at)
           const ties = run.pitch === null ? NO_TIES : { stop: v > 0 || run.tieBefore, start: v < values.length - 1 || run.tieAfter }
-          body += noteXml(run.pitch, value, majorPc, ties, false)
+          body += noteXml(run.pitch, value, majorPc, ties, false, minor ? tonic : null)
           at += value.length
         })
       }

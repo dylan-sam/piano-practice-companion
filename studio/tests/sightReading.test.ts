@@ -1,3 +1,4 @@
+import { recordRecall, reloadRecall } from '../src/game/recall'
 import { describe, expect, it } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -6,7 +7,7 @@ import { midiNoteChange } from '../src/audio/midiInput'
 import { arrange } from '../src/engine/arrange'
 import { BASS_PATTERNS, defaultBassPatternForStyle, generateBassPattern } from '../src/engine/bassPatterns'
 import { buildTimeline } from '../src/engine/timeline'
-import { ChordJudge, coversChord, isMistakes, matchesVoicing, matchesPlayedChord, mistakeKey, nextInfiniteSteps, infiniteLine, lineKeys, progressionChords, requiredPitchClasses } from '../src/exercises/sightReading'
+import { ChordJudge, chordFocusBoosts, coversChord, matchesVoicing, matchesPlayedChord, mistakeKey, nextInfiniteSteps, infiniteLine, lineKeys, progressionChords, requiredPitchClasses } from '../src/exercises/sightReading'
 import { ChordSightreading } from '../src/exercises/ChordSightreading'
 import type { Progression } from '../src/exercises/nameProgression'
 import { parseChord } from '../src/music/chords'
@@ -97,10 +98,17 @@ function midiTracks(midi: Uint8Array): Uint8Array[] {
 }
 
 describe('MIDI chord recognition', () => {
-  it('validates stored mistake counts', () => {
-    expect(isMistakes({ '0:maj': 2 })).toBe(true)
-    expect(isMistakes({ '0:maj': -1 })).toBe(false)
-    expect(isMistakes([])).toBe(false)
+  it('weighs the chords missed up for Focus on mistakes (recall.ts)', () => {
+    const store = new Map<string, string>()
+    Object.assign(globalThis, { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) } })
+    reloadRecall()
+    for (let i = 0; i < 2; i++) recordRecall('chords', mistakeKey(parseChord('C')!), true)
+    for (let i = 0; i < 3; i++) recordRecall('chords', mistakeKey(parseChord('D-7')!), false)
+    for (let i = 0; i < 8; i++) recordRecall('chords', mistakeKey(parseChord('E')!), true) // some answers later
+    const boosts = chordFocusBoosts()
+    expect(boosts[mistakeKey(parseChord('D-')!)]).toBeGreaterThan(0)
+    expect(boosts[mistakeKey(parseChord('C')!)]).toBe(0)
+    reloadRecall()
   })
 
   it('carries missed colored chords into the matching triad family', () => {

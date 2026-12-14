@@ -12,6 +12,7 @@ import {
 import { capital, SCALES } from './exerciseMusic'
 import { chordName, MODES, PATHS, sectionChords, SECTIONS, TARGETS, TEXTURES, type Mode, type Path, type Section, type Target, type Texture } from './baroque'
 import { addPreset, deletePreset, isExample, updatePreset } from './exercisePresets'
+import { hasVariant, HANDS, TECHNIQUES, VARIANTS, type Hand, type TechniqueKind, type TechniqueVariant } from './technique'
 
 const KEY_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']
 const KEY_COUNTS = [2, 3, 4, 6, 12]
@@ -45,7 +46,8 @@ function Choice<T extends string | number>({ label, value, options, onChange, di
 /** The settings of each family. */
 function FamilySettings({ spec, set, disabled }: { spec: ExerciseSpec; set: (change: Partial<ExerciseSpec>) => void; disabled: boolean }) {
   const rhythm = <Choice label="Rhythm" value={spec.rhythm} disabled={disabled} onChange={(value) => set({ rhythm: value })}
-    options={Object.entries(RHYTHMS).map(([id, item]) => [id as ExerciseSpec['rhythm'], item.label])} />
+    options={Object.entries(RHYTHMS).filter(([, item]) => spec.family === 'technique' || !item.techniqueOnly)
+      .map(([id, item]) => [id as ExerciseSpec['rhythm'], item.label])} />
   const direction = <Choice label="Direction" value={spec.direction} disabled={disabled} onChange={(value) => set({ direction: value })}
     options={Object.entries(DIRECTIONS).filter(([id]) => spec.family === 'arpeggio' || id !== 'alternate')
       .map(([id, text]) => [id as ExerciseSpec['direction'], text])} />
@@ -102,6 +104,18 @@ function FamilySettings({ spec, set, disabled }: { spec: ExerciseSpec; set: (cha
       {(spec.section === 'toKey' || spec.section === 'route') && <Choice label="Path" value={spec.path} disabled={disabled} onChange={(value) => set({ path: value })}
         options={Object.entries(PATHS).map(([id, text]) => [id as Path, capital(text)])} />}
       <p className="builder-through">Chords in C{spec.mode === 'minor' ? ' minor' : ''}: {sectionChords(spec.section, spec.mode, { target: spec.target, path: spec.path }).map(chordName).join(' ')}</p>
+    </>,
+    technique: <>
+      <Choice label="Exercise" value={spec.technique} disabled={disabled} onChange={(value) => set({ technique: value })}
+        options={Object.entries(TECHNIQUES).map(([id, item]) => [id as TechniqueKind, item.label])} />
+      {hasVariant(spec.technique) && <Choice label="Scale" value={spec.variant} disabled={disabled} onChange={(value) => set({ variant: value })}
+        options={Object.entries(VARIANTS).filter(([id]) => spec.technique === 'scale' || id === 'major' || id === 'natural')
+          .map(([id, text]) => [id as TechniqueVariant, spec.technique !== 'scale' && id === 'natural' ? 'Minor' : text])} />}
+      <Choice label="Hand" value={spec.hand} disabled={disabled} onChange={(value) => set({ hand: value })}
+        options={Object.entries(HANDS).map(([id, text]) => [id as Hand, text])} />
+      {['scale', 'arpeggio', 'chromatic', 'hanon'].includes(spec.technique) &&
+        <Choice label="Range" value={spec.octaves} disabled={disabled} onChange={(value) => set({ octaves: value })} options={[[1, 'One octave'], [2, 'Two octaves']]} />}
+      {rhythm}
     </>,
   }
   return fields[spec.family]

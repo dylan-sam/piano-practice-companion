@@ -1,3 +1,6 @@
+import { SongTools } from './SongTools'
+import { useRecordings } from '../audio/useRecordings'
+import { Recordings } from '../ui/Recordings'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Player } from '../audio/player'
 import { MELODY_PARTS, useMixer } from '../audio/useMixer'
@@ -174,6 +177,8 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
     }
   }, [styleId, patternId, transpose, choruses, practice, settings, liveBpm, begin, go, resume, forgetPause])
 
+  // Recordings: a take of the song, the band started from its beginning
+  const recordings = useRecordings(playerRef, chart?.title ?? '', words.title, () => { if (chart) void startPlayback(chart) })
   const readiness = usePlayer(playerRef, () => {
     settleThrough(Infinity)
     setPlaying(false)
@@ -317,6 +322,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
       <header className="topbar">
         <Wordmark>{words.title}</Wordmark>
         <span className="topbar-spacer" />
+        <SongTools tune={kind === 'lead-sheets' ? tune : null} lead />
         <DisplayMenu autoScroll falling={{ unavailable: falling.unavailable ?? undefined }} mistakes />
         <MidiButton keyboard={keyboard} delayCheck />
         <SongsToggle source={source} text={words.items} />
@@ -357,6 +363,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
         bpm={bpm} bpmRange={BPM_RANGE} onBpm={setBpm}
         choruses={choruses} maxChoruses={24}
         onChoruses={(count) => changeArrangement(styleId, patternId, transpose, count)}>
+        <Recordings recordings={recordings} canRecord={!!chart && readiness.kind === 'ready'} />
         <ReadingPopover settings={settings} onChange={changeSettings} />
         <Practice chart={chart} settings={practice} waits="with"
           onChange={changePractice}

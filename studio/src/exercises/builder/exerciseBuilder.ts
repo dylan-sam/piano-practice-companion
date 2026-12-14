@@ -11,6 +11,8 @@
 //   rhythm     a rhythm figure on a vamp
 //   prelude    a section of a Baroque prelude (baroque.ts): its chords a bar each, the right hand's
 //              three voices in block chords (the top voice written) or a figuration
+//   technique  a rudiment for one hand (technique.ts): five-finger pattern, scale,
+//              chromatic scale, arpeggio, broken chords, Hanon No. 1, trills
 //
 // Every family can start in any key and repeat in other keys, the key moving by a step chosen.
 // A spec is written as text for links and saved presets ("arpeggio;chord=dom7;notes=3-5-7-9"):
@@ -25,11 +27,12 @@ import {
   stepOf, tonesOf, TRIADS, nearest, type ChordType,
 } from './exerciseMusic'
 import { line, makeLickChart, nameInC, parseChords, transposeSymbol, type ChordSpan, type TimedNote } from './lickCharts'
+import { hasVariant, HANDS, techniqueChord, techniqueLevel, techniqueLine, TECHNIQUES, VARIANTS, type Hand, type TechniqueKind, type TechniqueVariant } from './technique'
 import { MODES, neighbourKey, PATHS, preludeUnit, SECTIONS, TARGETS, TEXTURES, tonicName, type Mode, type Path, type Section, type Target, type Texture } from './baroque'
 
-export type Family = 'arpeggio' | 'scale' | 'line' | 'approach' | 'interval' | 'rhythm' | 'prelude'
+export type Family = 'arpeggio' | 'scale' | 'line' | 'approach' | 'interval' | 'rhythm' | 'prelude' | 'technique'
 export type Move = 'none' | 'halfUp' | 'halfDown' | 'wholeUp' | 'minorThirdUp' | 'fourthUp' | 'fifthUp' | 'diatonic'
-export type Rhythm = 'quarter' | 'eighth' | 'triplet'
+export type Rhythm = 'quarter' | 'eighth' | 'triplet' | 'sixteenth' | 'dotted' | 'snap'
 export type Direction = 'up' | 'down' | 'updown' | 'alternate'
 
 /** The settings of an exercise (each family reads the ones it needs). */
@@ -38,14 +41,14 @@ export interface ExerciseSpec {
   key: number // the first key, a pitch class (0: C)
   move: Move // how the key moves from one time to the next
   keys: number // how many keys (1: one key)
-  rhythm: Rhythm // arpeggio, scale, interval
+  rhythm: Rhythm // arpeggio, scale, interval (quarters, eighths, triplets); technique (all six)
   direction: Direction // arpeggio, scale
   chord: string // arpeggio: a triad or seventh chord (TRIADS, SEVENTHS); approach: maj7, min7 or dom7
   notes: string // arpeggio: which notes (NOTE_SETS)
   start: number // arpeggio: the chord note it starts on (0 the first of `notes`, 1 the next...)
   scale: string // scale: a name of SCALES
   pattern: string // scale: SCALE_PATTERNS
-  octaves: number // scale: 1 or 2
+  octaves: number // scale, technique: 1 or 2
   progression: string // line: PROGRESSIONS
   line: string // line: LINES
   approach: string // approach: APPROACHES
@@ -57,13 +60,16 @@ export interface ExerciseSpec {
   texture: Texture // prelude: block chords, a figuration or two voices (baroque.ts TEXTURES)
   target: Target // prelude, a path to a key: the neighbouring key it goes to (baroque.ts TARGETS)
   path: Path // prelude, a path or a journey: a ii-V-I of each new key, or the march in fifths
+  technique: TechniqueKind // technique: the rudiment (technique.ts TECHNIQUES)
+  variant: TechniqueVariant // technique: major, or natural, harmonic or melodic minor (the key is the tonic)
+  hand: Hand // technique: the hand that plays it
 }
 
 // ---------- The choices of each setting, with their words ----------
 
 export const FAMILIES: Record<Family, string> = {
   arpeggio: 'Arpeggios', scale: 'Scales', line: 'Lines through a progression', approach: 'Approach notes', interval: 'Intervals', rhythm: 'Rhythm',
-  prelude: 'Baroque preludes',
+  prelude: 'Baroque preludes', technique: 'Technique (scales, arpeggios, Hanon...)',
 }
 
 /** Each move: its half steps, and how a title says it. */
@@ -78,10 +84,14 @@ export const MOVES: Record<Move, { label: string; step: number; words: string }>
   diatonic: { label: 'Up the scale of the key (diatonic chords)', step: 0, words: '' },
 }
 
-export const RHYTHMS: Record<Rhythm, { label: string; length: number; words: string }> = {
+/** The rhythms; the last three (technique only) have `techniqueOnly`, the dotted ones a pair of lengths (technique.ts). */
+export const RHYTHMS: Record<Rhythm, { label: string; length: number; words: string; techniqueOnly?: boolean }> = {
   eighth: { label: 'Eighth notes', length: 0.5, words: '' },
   triplet: { label: 'Eighth-note triplets', length: 1 / 3, words: ' in triplets' },
   quarter: { label: 'Quarter notes', length: 1, words: ' in quarter notes' },
+  sixteenth: { label: 'Sixteenth notes', length: 0.25, words: ' in sixteenth notes', techniqueOnly: true },
+  dotted: { label: 'Dotted (long-short)', length: 0.5, words: ' in dotted rhythm', techniqueOnly: true },
+  snap: { label: 'Snap (short-long)', length: 0.5, words: ' in snapped rhythm', techniqueOnly: true },
 }
 
 export const DIRECTIONS: Record<Direction, string> = {
@@ -197,7 +207,7 @@ const BASE: ExerciseSpec = {
   family: 'arpeggio', key: 0, move: 'none', keys: 1, rhythm: 'eighth', direction: 'up', chord: 'major', notes: '1-3-5-8', start: 0,
   scale: 'Mixolydian', pattern: 'straight', octaves: 1, progression: 'ii-V-I', line: 'guide3', approach: 'chromaticBelow',
   interval: 4, order: 'lower', figure: 'offbeat', section: 'opener', mode: 'major', texture: 'block',
-  target: 'dominant', path: 'cadence',
+  target: 'dominant', path: 'cadence', technique: 'scale', variant: 'major', hand: 'right',
 }
 
 /** Each family's starting settings. */
@@ -209,6 +219,7 @@ export const FAMILY_DEFAULTS: Record<Family, ExerciseSpec> = {
   interval: { ...BASE, family: 'interval', move: 'halfUp', keys: 12 },
   rhythm: { ...BASE, family: 'rhythm' },
   prelude: { ...BASE, family: 'prelude' },
+  technique: { ...BASE, family: 'technique', direction: 'updown' },
 }
 
 const FIELDS = Object.keys(BASE).filter((field) => field !== 'family') as (keyof Omit<ExerciseSpec, 'family'>)[]
@@ -245,6 +256,9 @@ function known(field: string, value: string | number): boolean {
     case 'texture': return String(value) in TEXTURES
     case 'target': return String(value) in TARGETS
     case 'path': return String(value) in PATHS
+    case 'technique': return String(value) in TECHNIQUES
+    case 'variant': return String(value) in VARIANTS
+    case 'hand': return String(value) in HANDS
     default: return false
   }
 }
@@ -278,6 +292,10 @@ export function fit(spec: ExerciseSpec): ExerciseSpec {
     next.start = Math.min(next.start, NOTE_SETS[next.notes].steps.length - 1)
   }
   if (next.family === 'approach' && !(next.chord in APPROACH_CHORDS)) next.chord = 'maj7'
+  // Only scales have the harmonic and melodic minors (the patterns of chords take the plain minor)
+  if (next.family === 'technique' && next.technique !== 'scale' && (next.variant === 'harmonic' || next.variant === 'melodic')) next.variant = 'natural'
+  // The faster and dotted rhythms are the technique exercises' only
+  if (next.family !== 'technique' && RHYTHMS[next.rhythm].techniqueOnly) next.rhythm = 'eighth'
   if (next.move !== 'none' && next.keys < 2 && next.move !== 'diatonic') next.keys = 2
   if (next.move === 'none' && next.keys > 1) next.keys = 1
   return next
@@ -321,6 +339,25 @@ function scaleWords(spec: ExerciseSpec): string {
   return pattern + (spec.octaves === 2 ? ', two octaves' : '')
 }
 
+// Minor tonics as written music names them (C# minor, not Db minor)
+const MINOR_TONICS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B']
+
+/** A technique exercise's words: "C major scale, two octaves", "Harmonic minor scales", "Hanon No. 1". */
+function techniqueWords(spec: ExerciseSpec, plural: boolean): string {
+  const variant = hasVariant(spec.technique) ? `${VARIANTS[spec.variant].toLowerCase()} ` : ''
+  const octaves = spec.octaves === 2 && ['scale', 'arpeggio', 'chromatic', 'hanon'].includes(spec.technique) ? ', two octaves' : ''
+  const name = {
+    five: `${variant}five-finger pattern${plural ? 's' : ''}`,
+    scale: `${variant}scale${plural ? 's' : ''}`,
+    arpeggio: `${variant}arpeggio${plural ? 's' : ''}`,
+    broken: `${variant}broken chords`,
+    chromatic: `chromatic scale${plural ? 's' : ''}`,
+    hanon: 'Hanon No. 1',
+    trills: `${variant}trills 1-2, 2-3, 3-4, 4-5`,
+  }[spec.technique]
+  return name + octaves
+}
+
 /** The name of an exercise, from its settings, with its chord symbols written for reading. */
 export function exerciseTitle(spec: ExerciseSpec): string {
   const rhythm = RHYTHMS[spec.rhythm].words
@@ -355,6 +392,19 @@ export function exerciseTitle(spec: ExerciseSpec): string {
       }
       case 'rhythm':
         return `Rhythm on ${nameInC(spec.key)}7${keysWords(spec, ` ${MOVES[spec.move].words}`)}: ${FIGURES[spec.figure].label}`
+      case 'technique': {
+        const hand = spec.hand === 'right' ? 'right hand' : 'left hand'
+        const tonic = hasVariant(spec.technique) && spec.variant !== 'major' ? prettyChordText(MINOR_TONICS[spec.key]) : keyName(spec.key)
+        if (spec.move === 'none' || spec.keys < 2) {
+          const from = spec.technique === 'chromatic' ? `${capital(techniqueWords(spec, false))} from ${tonic}`
+            : spec.technique === 'hanon' ? `Hanon No. 1 in ${tonic}${techniqueWords(spec, false).slice('Hanon No. 1'.length)}`
+              : `${tonic} ${techniqueWords(spec, false)}`
+          return `${from}: ${hand}${RHYTHMS[spec.rhythm].words}`
+        }
+        const moving = ` ${MOVES[spec.move].words}${spec.keys === 12 ? '' : ` (${spec.keys} keys)`}`
+        const what = spec.technique === 'hanon' ? `Hanon No. 1${techniqueWords(spec, true).slice('Hanon No. 1'.length)}` : capital(techniqueWords(spec, true))
+        return `${what}${moving}${inKey}: ${hand}${RHYTHMS[spec.rhythm].words}`
+      }
       case 'prelude': {
         // " in A minor", " in A and D minor", " in 4 minor keys in fourths", " in all minor keys"
         const words = keysWords(spec, ` in all ${spec.mode} keys`)
@@ -384,6 +434,7 @@ export function exerciseCategory(spec: ExerciseSpec): string {
     case 'interval': return 'Intervals'
     case 'rhythm': return 'Rhythm'
     case 'prelude': return 'Baroque preludes'
+    case 'technique': return 'Technique'
   }
 }
 
@@ -520,6 +571,13 @@ function rhythmUnit(spec: ExerciseSpec, root: number, rootPitch: number): Unit {
   return { chords: [[`${nameInC(root)}7`, end]], notes, beats: end }
 }
 
+/** A technique rudiment in one key, over the band's tonic chord (technique.ts). */
+function techniqueUnit(spec: ExerciseSpec, root: number): Unit {
+  const { notes, beats } = techniqueLine(spec.technique, spec.variant, root, spec.hand, spec.octaves === 2 ? 2 : 1, spec.rhythm)
+  const minor = hasVariant(spec.technique) && spec.variant !== 'major'
+  return { chords: [[techniqueChord(spec.technique, spec.variant, minor ? MINOR_TONICS[root] : nameInC(root)), beats]], notes, beats }
+}
+
 /** One key of a family that repeats a unit in each key. */
 type UnitMaker = (spec: ExerciseSpec, root: number, rootPitch: number) => Unit
 
@@ -606,6 +664,7 @@ function levelOf(spec: ExerciseSpec): number {
     case 'approach': return 2
     case 'rhythm': return FIGURES[spec.figure].level
     case 'prelude': return Math.max(SECTIONS[spec.section].level, TEXTURES[spec.texture].level)
+    case 'technique': return techniqueLevel(spec.technique, spec.octaves, spec.rhythm)
     case 'scale': return spec.pattern === 'straight' && !triplets ? 1 : 2
     case 'interval': return spec.interval > 7 || triplets ? 2 : 1
     default: return triplets || spec.notes.length > 8 ? 2 : 1
@@ -624,6 +683,7 @@ export function buildExercise(spec: ExerciseSpec): Chart {
       case 'interval': return intervals(fitted)
       case 'line': return progressionLine(fitted)
       case 'prelude': return chain(fitted, (spec, root) => preludeUnit(spec.section, spec.mode, root, spec.texture, { target: spec.target, path: spec.path }))
+      case 'technique': return chain(fitted, techniqueUnit)
     }
   })()
   const category = exerciseCategory(fitted)
@@ -636,7 +696,12 @@ export function buildExercise(spec: ExerciseSpec): Chart {
   const oneKey = fitted.move === 'none' || fitted.move === 'diatonic'
   // A prelude is played straight, slowly, by the Baroque band (a minor one in one key with its own key signature)
   const prelude = fitted.family === 'prelude' ? { style: 'baroque', bpm: 60, minor: oneKey && fitted.mode === 'minor' } : {}
-  return makeLickChart({ title: exerciseTitle(fitted), chords, notes, info, key: oneKey ? fitted.key : 0, ...prelude })
+  // Technique is played straight over the Baroque band's quiet held chord and pulse; slower for quicker notes
+  const technique = fitted.family === 'technique' ? {
+    style: 'baroque', bpm: { quarter: 100, eighth: 92, dotted: 80, snap: 80, triplet: 72, sixteenth: 66 }[fitted.rhythm],
+    minor: oneKey && hasVariant(fitted.technique) && fitted.variant !== 'major',
+  } : {}
+  return makeLickChart({ title: exerciseTitle(fitted), chords, notes, info, key: oneKey ? fitted.key : 0, ...prelude, ...technique })
 }
 
 // ---------- The example presets ----------
@@ -652,4 +717,5 @@ export const EXAMPLES: ExercisePreset[] = [
   { id: 'example-scale', name: 'Mixolydian scale over C7: up and down', spec: 'scale' },
   { id: 'example-enclosures', name: 'ii-V-I in all keys: enclosing every 3rd', spec: 'line;move=fourthUp;keys=12;line=enclose3' },
   { id: 'example-intervals', name: 'Major 6ths in half steps: lower note first', spec: 'interval;interval=9' },
+  { id: 'example-technique', name: 'Major scales in fifths: right hand', spec: 'technique;move=fifthUp;keys=12' },
 ]

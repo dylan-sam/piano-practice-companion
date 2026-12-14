@@ -2,7 +2,8 @@
 // song, or (on some screens) an endless line of progressions. The song list, Import, the catalog
 // and the moves between these sources are the same on every sightreading screen.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { SONG_QUERY, STYLE_QUERY, takeQuery } from '../router'
 import { listProgressions, randomSong } from '../library/catalog'
 import { fetchChocoTune } from '../library/choco'
 import type { CatalogProgression } from '../library/scoreSearch'
@@ -118,6 +119,30 @@ export function useSongSource({ playing, onOpen, onLeave, onError }: SourceEvent
     setLibraryOpen(next === 'pick')
     if (next !== 'infinite') setTune(null)
   }
+
+  // A song asked for in the address (coming back from a player's editor or Pattern Creator,
+  // SongTools.tsx): opened once the songs are listed (a ChoCo chart is fetched); the style asked
+  // with it is taken by the band (useBand.ts), then both leave the address
+  const askedRef = useRef(typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get(SONG_QUERY))
+  const openRef = useRef(open)
+  const loadChocoRef = useRef(loadChoco)
+  useEffect(() => {
+    openRef.current = open
+    loadChocoRef.current = loadChoco
+  })
+  useEffect(() => {
+    const id = askedRef.current
+    if (!id) return
+    const found = tunes.find((item) => item.id === id)
+    if (!found && !id.startsWith('choco:')) return
+    askedRef.current = null
+    takeQuery(SONG_QUERY)
+    const done = () => takeQuery(STYLE_QUERY)
+    if (found) {
+      openRef.current(found)
+      done()
+    } else void loadChocoRef.current(id.slice('choco:'.length)).catch((cause: unknown) => onError(String(cause))).finally(done)
+  }, [tunes, onError])
 
   return {
     mode, shown, libraryOpen, setLibraryOpen, tunes, setTunes, tune, importOpen, setImportOpen,

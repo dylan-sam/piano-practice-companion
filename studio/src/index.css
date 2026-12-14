@@ -382,6 +382,23 @@ button:disabled {
   color: var(--muted);
 }
 
+/* A song's difficulty, "Lvl: 1" to "Lvl: 100" (music/difficulty.ts), before its composer and style */
+.tune-level {
+  display: inline-block;
+  min-width: 22px;
+  margin-right: 6px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.library-sort {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
 /* ---------- Lead sheet ---------- */
 
 /* The sheet size of the Display menu (A- / A+): the title and the bars are zoomed, the paper keeps its margins */
@@ -751,6 +768,20 @@ button:disabled {
 /* A mark before a staff line ends just left of it, in the sheet's margin */
 .lead-section-margin {
   transform: translateX(-100%);
+}
+
+/* Practice > Read ahead: a card over the music already reached (LeadSheet), or the chords hidden (Chart) */
+.read-cover {
+  position: absolute;
+  z-index: 2;
+  background: var(--paper);
+  border: 1px dashed var(--paper-edge);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.chord-read-covered {
+  visibility: hidden;
 }
 
 .lead-loop {
@@ -3969,7 +4000,7 @@ input.fader::-moz-range-thumb {
 /* A lesson step's target reached on a screen */
 .lesson-reached { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #2e9d55; font-weight: 600; }
 
-/* Delete all my data (main menu footer): the button, then a warning to confirm */
+/* Delete all my data (main menu footer): the button and its confirmation */
 .home-reset { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
 .recover-songs { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .delete-data-confirm {
@@ -4384,12 +4415,27 @@ input.fader::-moz-range-thumb {
 .stat-area-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .stat-area-bar i { display: block; height: 100%; background: var(--accent); }
 .stat-areas, .stat-work { grid-column: span 2; }
+/* The skill chart (SkillChart.tsx): six skills round a circle */
+.stat-skills { grid-row: span 2; align-items: stretch; }
+.skill-chart { width: 100%; max-width: 340px; align-self: center; overflow: hidden; }
+.skill-ring { fill: none; stroke: var(--line); stroke-width: 1; }
+.skill-spoke { stroke: var(--line); stroke-width: 1; }
+.skill-name { fill: var(--muted); font-size: 14px; }
+.skill-shape { fill: var(--accent); fill-opacity: 0.28; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
 
 /* Phones: two columns, the week and the lists across both */
 @media (max-width: 520px) {
   .stats-grid, .home-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .stat { padding: 12px; }
-  .stat-week, .stat-areas, .stat-work { grid-column: span 2; }
+  .stat-week, .stat-areas, .stat-work, .stat-skills { grid-column: span 2; }
+  .stat-skills { grid-row: auto; }
+/* The skill chart (SkillChart.tsx): six skills round a circle */
+.stat-skills { grid-row: span 2; align-items: stretch; }
+.skill-chart { width: 100%; max-width: 340px; align-self: center; overflow: hidden; }
+.skill-ring { fill: none; stroke: var(--line); stroke-width: 1; }
+.skill-spoke { stroke: var(--line); stroke-width: 1; }
+.skill-name { fill: var(--muted); font-size: 14px; }
+.skill-shape { fill: var(--accent); fill-opacity: 0.28; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
   .stat-value { font-size: 26px; }
   .home-tile { min-height: 104px; padding: 12px; }
   .home-tile-lessons, .home-tile-gamepad { grid-column: span 2; }
@@ -4635,4 +4681,30 @@ input.fader::-moz-range-thumb {
   }
   .popover.band .mixer-sync { contain: inline-size; } /* Sync and its text follow the strips' width */
   .popover.band .mixer { justify-content: center; }
+}
+
+/* ---------- Recordings (ui/Recordings.tsx): next to Practice ---------- */
+.record-dot { display: inline-block; width: 9px; height: 9px; margin-left: 6px; border-radius: 50%; border: 1.5px solid currentColor; vertical-align: middle; }
+.record-dot-on { border-color: var(--danger); background: var(--danger); animation: record-blink 1.2s ease-in-out infinite; }
+@keyframes record-blink { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .record-dot-on { animation: none; } }
+.recordings-panel { display: grid; gap: 10px; width: min(380px, calc(100vw - 32px)); padding: 4px 6px; }
+.recordings-panel > .button-primary { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
+.recordings-panel > .button-primary .icon { width: 14px; height: 14px; color: var(--danger); fill: var(--danger); }
+.recordings-now { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; color: var(--danger); }
+.recordings-hint { margin: 0; color: var(--muted); font-size: 13px; }
+.recordings-low { margin: 0; padding: 8px 10px; border-radius: 6px; background: var(--control); color: var(--danger); font-size: 13px; }
+.recordings-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 50vh; overflow-y: auto; }
+.recordings-list li { display: grid; gap: 6px; }
+.recording-row { display: flex; align-items: center; gap: 2px; min-height: 34px; }
+.recording-name { flex: 1 1 auto; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.recording-name small { color: var(--muted); font-size: 12px; }
+.recording-making { width: 100%; }
+.recording-delete { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.recording-export { padding: 6px 0; }
+/* On a wide screen's one-line bottom bar */
+@media (min-width: 1760px) and (min-height: 501px) {
+  /* Room for Rec beside four buttons: the controls closer, a long pattern name cut short */
+  .transport .controls { gap: 14px; }
+  .transport .controls select { max-width: 175px; text-overflow: ellipsis; }
 }

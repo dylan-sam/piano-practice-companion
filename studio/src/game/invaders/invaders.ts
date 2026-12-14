@@ -89,9 +89,9 @@ export function itemLabel(item: string): string | null {
  * A question of the settings in a key (`random` gives numbers from 0 to 1): a random answer of
  * those chosen, or with the focus on often one of the mistakes among them (mistakes.ts focusPick).
  */
-export function makeQuestion(settings: InvadersSettings, keyPc: number, random: () => number = Math.random, mistakes: Record<string, number> = {}): Question {
+export function makeQuestion(settings: InvadersSettings, keyPc: number, random: () => number = Math.random): Question {
   const choices = choicesOf(settings)
-  const focused = settings.focus ? focusPick(mistakes, (item) => choices.some((id) => questionItem(settings.mode, id) === item), random) : null
+  const focused = settings.focus ? focusPick('invaders', (item) => choices.some((id) => questionItem(settings.mode, id) === item), random) : null
   const answer = focused ? focused.slice(settings.mode.length + 1) : choices[Math.floor(random() * choices.length)]
   if (settings.mode === 'intervals') {
     const interval = INTERVALS.find((i) => i.id === answer)!
