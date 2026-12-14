@@ -1,11 +1,10 @@
-// The main menu's Delete all my data button: it asks once more, with what will be lost, before
-// deleting everything the app keeps on this device (resetData.ts) and starting afresh.
+// The main menu's Delete all my data button asks once more before clearing app data (resetData.ts).
 
 import { useState } from 'react'
 import { deleteAllData } from '../library/resetData'
 import { reportError } from '../errorReports'
 
-/** A button, then a warning that must be confirmed. */
+/** Show a brief confirmation before deleting the app's stored data. */
 export function DeleteAllData() {
   const [asking, setAsking] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -25,12 +24,8 @@ export function DeleteAllData() {
     return <button className="chip delete-data" onClick={() => setAsking(true)}>Delete all my data</button>
   }
   return (
-    <div className="delete-data-confirm" role="alertdialog" aria-labelledby="delete-data-title" aria-describedby="delete-data-text">
+    <div className="delete-data-confirm" role="alertdialog" aria-labelledby="delete-data-title">
       <strong id="delete-data-title">Are you sure?</strong>
-      <p id="delete-data-text">
-        All your data on this device will be deleted forever: your saved and imported songs and playlists, your
-        settings and styles, remembered mistakes, levels passed and lesson progress. This cannot be undone.
-      </p>
       <div className="delete-data-actions">
         <button className="button delete-data-yes" onClick={() => void confirm()} disabled={deleting}>
           {deleting ? 'Deleting...' : 'Yes, delete everything'}
