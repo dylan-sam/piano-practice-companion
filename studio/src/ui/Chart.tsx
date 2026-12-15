@@ -31,7 +31,7 @@ interface ChartProps {
   romanNumerals?: boolean // false where Roman numerals would give an answer away (default true)
   autoScroll?: boolean // keep the playing bar near the middle of the screen (player and sightreader)
   preview?: number | null // the next chorus's first bar, in this transposition, drawn faded after the last bar
-  readAhead?: ReadAhead // Practice > Read ahead: hide the chords reached on the row, up to a beat, two beats or the bar line
+  readAhead?: ReadAhead // Practice > Read ahead: hide the chords reached on the row, up to a beat, two beats, the bar line or the next bar line
 }
 
 interface PlacedBar {

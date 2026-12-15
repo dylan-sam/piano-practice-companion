@@ -152,7 +152,7 @@ turns it into a drill of shells, two-hand, rootless or quartal voicings.
 Read a melody and play it with the band: every note turns green, orange or red,
 with your timing. In **wait mode** (Practice menu, on every sightreading screen)
 the band stops at each note or chord until you play it; **Read ahead** covers the
-music as it is played, so your eyes stay a beat, two beats or a bar ahead. **Scoring** checks the melody, the chords or both hands, the
+music as it is played, so your eyes stay a beat, two beats, a bar or two bars ahead. **Scoring** checks the melody, the chords or both hands, the
 left hand going from the bass alone to the song's piano pattern.
 
 Exercises Sightreading plays exercises and licks of a few bars. **Build

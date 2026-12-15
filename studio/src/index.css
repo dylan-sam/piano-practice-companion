@@ -4003,17 +4003,18 @@ input.fader::-moz-range-thumb {
 /* Delete all my data (main menu footer): the button and its confirmation */
 .home-reset { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
 .recover-songs { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* The confirmation takes the button's place in the row, on one line: the row does not move */
 .delete-data-confirm {
-  max-width: 520px;
-  margin: 0 auto;
-  padding: 12px 14px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 2px 10px;
   border: 1px solid #d95757;
   border-radius: 8px;
   background: var(--paper);
-  text-align: left;
 }
-.delete-data-confirm p { margin: 6px 0 10px; }
-.delete-data-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.delete-data-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 .delete-data-yes { background: #d95757; border-color: #d95757; color: #fff; }
 .backup-message { flex-basis: 100%; margin: 4px 0; text-align: center; }
 

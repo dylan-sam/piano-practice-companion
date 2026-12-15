@@ -56,7 +56,7 @@ export function Practice({ chart, settings, onChange, onPickLoop, waits }: Pract
             <select className="select" aria-label="Read ahead" value={ahead} onChange={(e) => setAhead(e.target.value as ReadAhead)}>
               {READ_AHEAD.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
             </select>
-            <span className="practice-unit">A card covers the music you have reached, up to the next beat, two beats or the bar line, so your eyes must stay ahead of your hands</span>
+            <span className="practice-unit">A card covers the music you have reached, up to the next beat, two beats, the bar line or the next bar line, so your eyes must stay ahead of your hands</span>
           </label>}
           {waits !== 'only' && <>
           <div className="practice-row">

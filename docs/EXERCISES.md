@@ -412,13 +412,14 @@ band never waits. The setting is the same for every screen and kept on the devic
 
 ### Read ahead
 
-**Practice > Read ahead** (Off by default; 1 beat, 2 beats or The bar), on Chord,
+**Practice > Read ahead** (Off by default; 1 beat, 2 beats, The bar or 2 bars), on Chord,
 Lead Sheet, Licks and Exercises Sightreading: as the music plays, a card covers
 what it has reached on the staff line playing, up to the end of the beat, of the
-next beat or of the bar, so your eyes have to stay ahead of your hands, as in
+next beat, of the bar or of the next bar, so your eyes have to stay ahead of your hands, as in
 Étude's read-ahead drill. The lead sheets draw a card over the line, chord symbols
 included, from its start to just before the first note not covered (reaching into
-the next bar, or the start of the next line, with 2 beats near a bar line); the
+the next bar, or the start of the next line, with 2 beats near a bar line, and
+with 2 bars the whole next bar); the
 chord chart hides the chords of its row up to the same point. The setting is the
 same for every screen and kept on the device (`src/exercises/readAhead.ts`). It is
 not offered on the endless line of chord cards, which scroll past anyway.

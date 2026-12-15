@@ -40,7 +40,7 @@ interface LeadSheetProps {
   preview?: number | null // the first bar of the next chorus, in this transposition, drawn faded after the last bar
   fixedBars?: boolean // every bar of a line exactly the same width, however crowded (notes written as they are played)
   previewNotes?: boolean // the preview shows the bar's melody (false: its chords only, the notes being yours)
-  readAhead?: ReadAhead // Practice > Read ahead: cover the music reached, up to a beat, two beats or the bar line
+  readAhead?: ReadAhead // Practice > Read ahead: cover the music reached, up to a beat, two beats, the bar line or the next bar line
 }
 
 

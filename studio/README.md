@@ -310,8 +310,8 @@ the keys are judged) and goes on (`goOn`); the judges say what is due (`MelodyJu
 ([docs/EXERCISES.md](../docs/EXERCISES.md#wait-mode)).
 
 **Practice > Read ahead** (`src/exercises/readAhead.ts`, kept on the device, off by default):
-`readAheadEnd` says how far the cover reaches (the end of the beat, of the next beat, or the
-bar line); `LeadSheet` draws `.read-cover` cards from the bar boxes and anchors it already
+`readAheadEnd` says how far the cover reaches (the end of the beat, of the next beat, the
+bar line, or the end of the next bar); `LeadSheet` draws `.read-cover` cards from the bar boxes and anchors it already
 measures (`readAheadCovers`: the playing line's bars before the playing one, the playing bar up
 to the anchor of that time, the next bar when the cover reaches into it), and `Chart` hides the
 chords of the playing row that start before it (`.chord-read-covered`)
