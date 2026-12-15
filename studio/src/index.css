@@ -2872,10 +2872,13 @@ input.fader::-moz-range-thumb {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* The lick buttons line up with the lick menus (not with their labels above them) */
-.lick-picker {
+/* The lick buttons line up with the lick menus (not with their labels above them), as a button
+   beside a labelled menu does in any picker (Random song: Train a progression) */
+.lick-picker,
+.sight-picker:has(> .control) {
   align-items: flex-end;
 }
+.sight-picker:has(> .control) > .button { height: 32px; } /* as tall as the menu beside it */
 
 .lick-picker > .chip {
   height: 32px;
