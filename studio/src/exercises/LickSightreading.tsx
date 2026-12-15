@@ -124,7 +124,7 @@ export function LickSightreading() {
   const band = useBand<string | null>(defaultPatternForStyle, BPM_RANGE)
   const { styleId, patternId, keyChoice, setKeyChoice, transpose, setTranspose, bpm, setBpm, choruses, setChoruses, practice, setPractice } = band
 
-  const { keyboard, feedback, chordFeedback, settleThrough, begin, go, resume, clear, keyListenerRef, ...reading } = useMelodyJudging(playerRef)
+  const { keyboard, feedback, chordFeedback, barMistakes, settleThrough, begin, go, resume, clear, keyListenerRef, ...reading } = useMelodyJudging(playerRef)
   // The arrangement playing, for the falling notes
   const [playingNotes, setPlayingNotes] = useState<MelodyOccurrence[]>([])
   const source = useSongSource({
@@ -143,7 +143,9 @@ export function LickSightreading() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   // A Practice loop picked on the sheet: tap its first bar, then its last
-  const loopPicking = useLoopPicking((loop) => changeArrangement(styleId, patternId, transpose, choruses, { ...practice, loop }))
+  /** Set the Practice loop to some bars: picked on the sheet, or the hardest ones of the mistake strip. */
+  const setLoop = (loop: [number, number]) => changeArrangement(styleId, patternId, transpose, choruses, { ...practice, loop })
+  const loopPicking = useLoopPicking(setLoop)
 
   // The licks of the checked lick playlists (all of them when none is checked)
   const licksIn = useCallback((groups: string[] = []) =>
@@ -448,7 +450,7 @@ export function LickSightreading() {
       <header className="topbar">
         <Wordmark>Lick Sightreading</Wordmark>
         <span className="topbar-spacer" />
-        <DisplayMenu autoScroll falling={{ unavailable: falling.unavailable ?? undefined }} />
+        <DisplayMenu autoScroll falling={{ unavailable: falling.unavailable ?? undefined }} mistakes={mode !== 'infinite'} />
         <MidiButton keyboard={keyboard} delayCheck />
         <SongsToggle source={source} />
       </header>
@@ -490,6 +492,7 @@ export function LickSightreading() {
           {shownChart && !falling.on && <ReadingSheet chart={shownChart} style={style} transpose={shownTranspose} position={position} beat={beat}
             playing={playing} loopPicking={loopPicking} loop={practice.loop} feedback={feedback} chordFeedback={chordFeedback} reading={reading}
             bpm={liveBpm} hint={readingHint(reading.checking, 'the lick over each chord', leftHandStage(settings))}
+            mistakes={mode === 'infinite' ? undefined : { bars: barMistakes, onLoop: setLoop }}
             preview={mode === 'infinite' ? null : nextChorusPreview(practice, choruses, playing, currentChorus, transpose)} />}
           {!chart && mode === 'pick' && <p className="sight-hint">Choose a chord chart (search the ChoCo catalog, or your own imported iReal Pro charts) and a lick: the lick is written over every chord of the chart.</p>}
           {!licks.length && <p className="sight-hint">Loading the licks...</p>}

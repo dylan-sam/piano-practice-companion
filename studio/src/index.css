@@ -4277,7 +4277,8 @@ input.fader::-moz-range-thumb {
 }
 
 /* Phones and narrow windows (the bottom bar's height is then automatic): the width of the screen,
-   just above the compact bottom bar */
+   just above the compact bottom bar, without the keyboard picture (the chord's and the scale's
+   note names say the same in less room) */
 @media (max-width: 820px) and (min-height: 501px), (max-width: 600px) {
   .chord-helper {
     right: 8px;
@@ -4286,6 +4287,11 @@ input.fader::-moz-range-thumb {
     width: auto;
     max-height: 55dvh;
   }
+  .chord-helper .helper-keyboard { display: none; }
+}
+/* A short landscape phone: no keyboard picture either */
+@media (max-height: 500px) {
+  .chord-helper .helper-keyboard { display: none; }
 }
 
 /* The Substitutions menu (ui/Substitutions.tsx): one row a substitution, a handle to drag it to

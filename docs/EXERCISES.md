@@ -458,8 +458,8 @@ keyboard menu of the top bar).
 
 ### Mistakes per bar and adaptive tempo
 
-**Display > Mistakes per bar** (on by default), in Chord, Lead Sheet and Exercises
-Sightreading: a strip over the sheet, one cell per written bar, turns red where you miss,
+**Display > Mistakes per bar** (on by default), in Chord, Lead Sheet, Exercises and
+Lick Sightreading (over a song, not on an infinite line): a strip over the sheet, one cell per written bar, turns red where you miss,
 stronger the more you missed there during the play-through (every chorus counts). Chord
 Sightreading counts the chords missed; Lead Sheet Sightreading counts what **Scoring**
 checks: the melody notes missed or played wrong, the chords missed, or both. **Loop the
@@ -506,7 +506,7 @@ auto-scroller On/Off).
 
 | Control | Choices |
 |---|---|
-| Mode | **Pick a song** or **Random song** (Lead Sheet Sightreading), **Pick an exercise** or **Random exercise** (Exercises Sightreading) |
+| Mode | **Pick a song** or **Random song** (Lead Sheet Sightreading: a random lead sheet, if you like one holding a chosen progression, offered when at least one lead sheet holds it, with how many), **Pick an exercise** or **Random exercise** (Exercises Sightreading) |
 | Songs | Lead Sheet Sightreading: the 1,479 shipped lead sheets (OpenEWLD and Nottingham) and every saved tune with a melody. **Import** MuseScore MusicXML files or a PPC .json export: they are saved for the Lead Sheet Player too |
 | Exercises | Exercises Sightreading: six example exercises (one per category), your own presets, and the 175 licks of the [lick database](LICKS.md). **Build exercise** opens the [exercise builder](#the-exercise-builder) |
 | Style, piano pattern | as in the players |
@@ -826,6 +826,14 @@ melody is left out, the ChoCo catalog or your own charts; **Random song**; or
 keyboard. Nothing is right or wrong: every key is written out on the chart as
 you play (`writeLine` in `studio/src/exercises/improvisation.ts`), and the page
 starts again at each chorus (each sheet of an infinite line).
+
+**Practice** works as on the other screens over a song: loop some bars (Choose
+bars, then tap the first and the last on the sheet, or a section), go round the
+keys from chorus to chorus (the notes are written in each chorus's key) and speed
+up each chorus. On an infinite line there is no loop and no keys (each
+progression brings its own key): only Speed up, a little faster at each new
+sheet. Wait mode, Read ahead and Adapt the tempo are for the screens that judge
+what you play, so they are not offered here.
 
 - Keys are written on a grid: sixteenths in a straight style, eighths in a swung
   one (the swung "and" is written as an eighth). A bar played twice in a chorus

@@ -102,7 +102,8 @@ so you can play along.
   tritone substitution, a passing diminished chord...), drawn in blue on the
   sheet with their Roman numerals.
 - **Chord helper**: tap a chord to see it on a keyboard with the scales to
-  improvise with, and hear them.
+  improvise with, and hear them (on a phone, the note names without the keyboard
+  picture, to leave room for the music).
 - **Your songs and playlists**: write or edit charts, import iReal Pro
   playlists and MusicXML lead sheets, make, rename and delete playlists, open a
   song someone shared as a link (it asks which playlist it goes into), export a song or a

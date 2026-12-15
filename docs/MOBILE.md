@@ -133,7 +133,9 @@ in `ui/useNarrowScreen.ts`:
 
 The home screen puts its statistics and its tiles two to a row on phones (the
 week's minutes, the time by area and what to work on across both), and the
-Lessons tab's week circles shrink to fit a row. On a step's page, the pictures
+Lessons tab's week circles shrink to fit a row. The chord helper leaves out its keyboard picture on a phone (and on a short
+landscape screen): the chord's and the scale's note names remain, so the panel
+leaves room for the music. On a step's page, the pictures
 of what to play show 2 bars of a song or an exercise on an upright phone (4
 wider), and the Baroque preludes of Unit 11 are drawn 4 bars of block chords or
 two voices, 2 bars of eighth notes or 1 bar of sixteenths to a line

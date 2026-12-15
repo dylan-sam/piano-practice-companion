@@ -1,8 +1,9 @@
 // Free Improvisation: the band plays a chord chart (a song, a random song or an endless line of
 // progressions) while you improvise on a MIDI keyboard. Each key is written out on the chart as
 // you play, coloured by how it sits on the chord (improvisation.ts, toneColors.ts); the page is
-// wiped at each new chorus. A lesson step can open it on the chords of an exercise it builds (a
-// Baroque prelude of Unit 11), its melody left out.
+// wiped at each new chorus. Practice loops bars, goes round the keys and speeds up a song from chorus
+// to chorus (an infinite line only speeds up, sheet to sheet). A lesson step can open it on the
+// chords of an exercise it builds (a Baroque prelude of Unit 11), its melody left out.
 
 import { SongTools } from './SongTools'
 import { useRecordings } from '../audio/useRecordings'
@@ -16,7 +17,7 @@ import { useMidiKeyboard } from '../audio/useMidiKeyboard'
 import { useHeardBeat, usePausedAt, usePlayer } from '../audio/usePlayer'
 import { BASE_BPM, type Arrangement } from '../engine/arrange'
 import { defaultPatternForStyle, patternsForStyle, PIANO_PATTERNS } from '../engine/pianoPatterns'
-import { barAtBeat, nextChorusPreview, slotAtBeat, type Timeline } from '../engine/timeline'
+import { barAtBeat, chorusKeyOffset, nextChorusPreview, slotAtBeat, type Timeline } from '../engine/timeline'
 import { warmUpMidi } from '../engine/warmup'
 import { reportError } from '../errorReports'
 import { loadBundledLeadSheets } from '../library/bundled'
@@ -28,7 +29,9 @@ import { hasMelody, withoutMelody, type Chart as ChartData } from '../music/char
 import type { Tune } from '../music/songs'
 import { buildExercise, categoryList, exerciseCategory, exerciseTitle, readSpec } from './builder/exerciseBuilder'
 import { barKeyCentres } from '../music/roman'
-import { BPM_RANGE, NO_PRACTICE, applyPracticeChange, type PracticeSettings } from '../music/practice'
+import { BPM_RANGE, NO_PRACTICE, applyPracticeChange, rampedBpm, type PracticeSettings } from '../music/practice'
+import { Practice } from '../ui/Practice'
+import { useLoopPicking } from '../ui/useLoopPicking'
 import { substituteChart } from '../music/substitutions'
 import { getStyle, STYLES } from '../styles'
 import { Wordmark } from '../ui/AppLink'
@@ -121,6 +124,11 @@ export function FreeImprovisation() {
   const style = getStyle(styleId)
   const position = timeline ? barAtBeat(timeline, beat) : null
   const chorus = position?.chorus ?? 0
+  // Practice: the key of this chorus (Keys) and its tempo (Speed up), for a song
+  const shownTranspose = playing && mode !== 'infinite' ? chorusKeyOffset(practice, chorus, transpose) : transpose
+  const liveBpm = mode === 'infinite' ? bpm : rampedBpm(bpm, practice, Math.min(chorus, choruses - 1), BPM_RANGE)
+  const liveBpmRef = useRef(liveBpm)
+  useEffect(() => { liveBpmRef.current = liveBpm }, [liveBpm])
 
   /** The beat the band is heard at, for a key going down or up now (null when the band is not playing). */
   const heardBeat = () => {
@@ -157,9 +165,9 @@ export function FreeImprovisation() {
     setTimeline(prepared.arrangement.timeline)
     if (fromSeconds > 0) await player.play(prepared.arrangement.midi, fromSeconds)
     else await endless.play(prepared)
-    player.setRate(bpm / BASE_BPM)
+    player.setRate(liveBpmRef.current / BASE_BPM)
     setPlaying(true)
-  }, [endless, bpm, forgetPause])
+  }, [endless, forgetPause])
 
   /** Arrange and play a song (with the substitutions of `nextPractice`). */
   const startPlayback = useCallback(async (chart: ChartData, nextStyle = styleId, nextPattern = patternId,
@@ -191,6 +199,12 @@ export function FreeImprovisation() {
     if (!endless.goesOn.current) return
     const prepared = endless.take() ?? nextChunk(lineRef.current, false)
     if (!prepared?.line) return
+    // Practice > Speed up: each new sheet a little faster
+    if (practice.ramp) {
+      const faster = Math.min(BPM_RANGE[1], bpm + practice.ramp)
+      liveBpmRef.current = faster
+      setBpm(faster)
+    }
     lineRef.current = prepared.line
     setLine(prepared.line)
     try {
@@ -200,7 +214,7 @@ export function FreeImprovisation() {
       setError(String(cause))
       endless.stop()
     }
-  }, [endless, nextChunk, startPrepared, prepareAfter])
+  }, [endless, nextChunk, startPrepared, prepareAfter, practice.ramp, bpm, setBpm])
 
   // Recordings: a take over a song (not over an endless line), the band started from its beginning
   const recordings = useRecordings(playerRef, chords?.title ?? '', 'Free Improvisation', () => {
@@ -212,7 +226,7 @@ export function FreeImprovisation() {
     if (endless.missed()) void switchToNext()
   }, () => STYLES.map(warmUpMidi))
   const mixer = useMixer(playerRef, readiness, { mode: 'free-improvisation', mutedAtFirst: lesson?.mute })
-  useEffect(() => { playerRef.current?.setRate(bpm / BASE_BPM) }, [bpm])
+  useEffect(() => { playerRef.current?.setRate(liveBpm / BASE_BPM) }, [liveBpm])
 
   useHeardBeat(playing, playerRef, (current) => {
     setBeat(current)
@@ -312,8 +326,8 @@ export function FreeImprovisation() {
   }
 
   /**
-   * Change the substitutions (the Substitutions menu, songs only): a playing song goes on from where
-   * the band is, the page kept.
+   * Change the Practice settings (loop, keys, speed up) or the substitutions (songs only): a new
+   * loop starts the song over, the rest goes on from where the band is, the page kept.
    */
   const changePractice = (next: PracticeSettings) => {
     const player = playerRef.current
@@ -327,6 +341,9 @@ export function FreeImprovisation() {
       keep: (changed, count) => band.set({ practice: changed, choruses: count }),
     })
   }
+
+  /** Set the Practice loop to some bars, picked on the sheet (tap its first bar, then its last). */
+  const loopPicking = useLoopPicking((loop: [number, number]) => changePractice({ ...practice, loop }))
 
   /** Choose the key for this song and the next ones. */
   const chooseKey = (choice: KeyChoice) => {
@@ -350,7 +367,7 @@ export function FreeImprovisation() {
   const subs = mode === 'infinite' ? undefined : practice.subs
   const keyPlan = useMemo(() => ({ subs }), [subs])
   // The chord helper (tap a bar): its chords and the bar's key, with a lesson map's key passages
-  const chordHelper = useChordHelper({ chart: bandChart, transpose, keys: keysOfBars, keyPlan, chorus,
+  const chordHelper = useChordHelper({ chart: bandChart, transpose: shownTranspose, keys: keysOfBars, keyPlan, chorus,
     sounding: position && position.measure >= 0 ? { measure: position.measure, beatInBar: beat - position.start } : null })
   const hear = useHear(playerRef, readiness.kind === 'ready')
   // Lesson scales only: a lesson song's scale map, or the key's scale of a lesson's exercise
@@ -360,20 +377,20 @@ export function FreeImprovisation() {
   const suggest = useMemo<Suggest | undefined>(() => {
     if (!check.suggestedOnly) return undefined
     if (scaleMap) {
-      const mapKey = (scaleMap.tonic + transpose + 12) % 12
+      const mapKey = (scaleMap.tonic + shownTranspose + 12) % 12
       return (measure, chord, next) => mapSuggestion(scaleMap, mapKey, measure, chord, next)
     }
     return exercise ? (_measure, _chord, _next, key) => (key ? keyScaleNotes(key) : null) : undefined
-  }, [check.suggestedOnly, scaleMap, transpose, exercise])
-  const written = useMemo(() => (timeline ? writeLine(keys, timeline, chorus, transpose, style.swing, now, keysOfBars, suggest) : null),
-    [keys, timeline, chorus, transpose, style.swing, now, keysOfBars, suggest])
+  }, [check.suggestedOnly, scaleMap, shownTranspose, exercise])
+  const written = useMemo(() => (timeline ? writeLine(keys, timeline, chorus, shownTranspose, style.swing, now, keysOfBars, suggest) : null),
+    [keys, timeline, chorus, shownTranspose, style.swing, now, keysOfBars, suggest])
   const sheet = useMemo(() => (bandChart ? { ...substituteChart(bandChart, subs, chorus), melody: { notes: written?.notes ?? [] } } : null),
     [bandChart, subs, chorus, written])
   const noteClasses = useMemo(() => Object.fromEntries((written?.colors ?? []).map((color, index) => [index, `tone-note-${color}`])),
     [written])
   useChorusTones(written?.counts, chorus, playing)
 
-  const keyPc = chords ? (chords.key + transpose + 12) % 12 : 0
+  const keyPc = chords ? (chords.key + shownTranspose + 12) % 12 : 0
   const positionLabel = !chords ? 'Choose a song or start an infinite line' :
     playing && timeline && beat < timeline.countIn ? 'Count-in' :
       position ? barReadout(position.measure, chords.bars.length) : chords.title
@@ -398,17 +415,18 @@ export function FreeImprovisation() {
             disabled={!bank || readiness.kind !== 'ready'}>New infinite line</button>
         </div>}
         {sheet && <>
-          <LeadSheet chart={sheet} style={style} transpose={transpose}
+          <LeadSheet chart={sheet} style={style} transpose={shownTranspose}
             activeMeasure={position && position.measure >= 0 ? position.measure : null}
             beatInBar={position ? beat - position.start : 0} barBeats={position?.beats ?? 4} autoScroll={playing}
-            noteClasses={noteClasses} onBarClick={chordHelper.open} fixedBars previewNotes={false}
+            range={loopPicking.firstBar !== null ? [loopPicking.firstBar, loopPicking.firstBar] : mode === 'infinite' ? null : practice.loop}
+            noteClasses={noteClasses} onBarClick={loopPicking.picking ? loopPicking.chooseBar : chordHelper.open} fixedBars previewNotes={false}
             preview={mode === 'infinite' ? null : nextChorusPreview(practice, choruses, playing, chorus, transpose)} />
           <ToneColorsLine tones={written?.counts ?? { chord: 0, color: 0, approach: 0, outside: 0 }} />
           {suggestable && <label className="check impro-check">
             <input type="checkbox" checked={check.suggestedOnly} onChange={(event) => setCheck({ suggestedOnly: event.target.checked })} />
             Lesson scales only: a note turns green only when it is in the {scaleMap ? 'scales suggested below for that chord' : "key's scale"} (off: every colour tone counts)
           </label>}
-          {scaleMap && <SongScaleIdeas map={scaleMap} mapKey={(scaleMap.tonic + transpose + 12) % 12}
+          {scaleMap && <SongScaleIdeas map={scaleMap} mapKey={(scaleMap.tonic + shownTranspose + 12) % 12}
             bar={playing && position && position.measure >= 0 ? position.measure : null} />}
           <p className="sight-hint">{HINT}</p>
           <p className="sight-hint tone-legend">
@@ -437,6 +455,7 @@ export function FreeImprovisation() {
         onChoruses={(count) => changeArrangement(styleId, patternId, transpose, count)}>
         {mode !== 'infinite' && <Recordings recordings={recordings} canRecord={!!chords && readiness.kind === 'ready'} />}
         <ChordHelperButton helper={chordHelper} />
+        <Practice chart={chords} settings={practice} onChange={changePractice} onPickLoop={loopPicking.start} endless={mode === 'infinite'} />
         {mode !== 'infinite' && <Substitutions practice={practice} onChange={changePractice} />}
         <Mixer {...mixer(style.comp.program)} parts={BAND_PARTS} />
       </Transport>}

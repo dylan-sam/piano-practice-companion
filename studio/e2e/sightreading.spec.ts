@@ -45,6 +45,27 @@ test('Lead Sheet Sightreading counts the melody notes missed in the strip', asyn
   await expect(strip.getByRole('button', { name: /Loop the hardest bars/ })).toBeVisible({ timeout: 40_000 })
 })
 
+// Lick Sightreading has the strip too over a song, not on an infinite line
+test('Lick Sightreading shows the mistakes per bar over a song', async ({ page }) => {
+  await page.goto('/sightreading/licks')
+  await page.locator('.library-list .tune-title').first().click({ timeout: 30_000 })
+  await expect(page.getByRole('group', { name: 'Mistakes per bar' })).toContainText('none yet', { timeout: 60_000 })
+  await page.getByRole('button', { name: 'Infinite progressions' }).click()
+  await expect(page.getByRole('group', { name: 'Mistakes per bar' })).toHaveCount(0)
+})
+
+// Random song in Lead Sheet Sightreading can train a progression: a lead sheet holding it
+test('Lead Sheet Sightreading draws a random song holding the progression chosen', async ({ page }) => {
+  await page.goto('/sightreading/lead-sheets')
+  await page.getByRole('button', { name: 'Random song' }).click()
+  const train = page.getByRole('combobox', { name: 'Train a progression (optional)' })
+  await expect(train.locator('option').nth(1)).toBeAttached({ timeout: 60_000 })
+  const iiVI = await train.locator('option', { hasText: /^ii – V – I \(/ }).getAttribute('value')
+  await train.selectOption(iiVI!)
+  await page.getByRole('button', { name: 'Choose random song' }).click()
+  await expect(page.locator('.abcjs-staff').first()).toBeVisible({ timeout: 60_000 })
+})
+
 // Practice > Adapt the tempo: a chorus with nothing played right ends 5% slower (300 -> 285 bpm)
 test('Adapt the tempo slows the band down after a chorus played badly', async ({ page }) => {
   test.setTimeout(150_000)
@@ -110,6 +131,26 @@ test('Free Improvisation offers Lesson scales only where scales are suggested', 
   await page.goto('/improvisation/free?song=A Foggy Day')
   await expect(page.locator('.abcjs-staff').first()).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('checkbox', { name: /Lesson scales only/ })).toHaveCount(0)
+})
+
+// Free Improvisation's Practice: a song loops its bars, goes round the keys and speeds up; an
+// infinite line only speeds up, sheet to sheet
+test('Free Improvisation has a Practice menu, without loop or keys on an infinite line', async ({ page }) => {
+  await page.goto('/improvisation/free?song=Avalon')
+  await expect(page.locator('.abcjs-staff').first()).toBeVisible({ timeout: 60_000 })
+  await page.getByRole('button', { name: 'Practice' }).click()
+  const panel = page.locator('.practice-panel')
+  await expect(panel.getByRole('button', { name: 'Choose bars' })).toBeVisible()
+  await expect(panel.locator('.practice-row', { hasText: 'Keys' })).toBeVisible()
+  await expect(panel.getByText('bpm each chorus')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Infinite progressions' }).click()
+  await page.getByRole('button', { name: 'New infinite line' }).click({ timeout: 60_000 })
+  await expect(page.locator('.abcjs-staff').first()).toBeVisible({ timeout: 60_000 })
+  await page.getByRole('button', { name: 'Practice' }).click()
+  await expect(panel.getByText('bpm each new sheet')).toBeVisible()
+  await expect(panel.locator('.practice-row', { hasText: 'Keys' })).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: 'Choose bars' })).toHaveCount(0)
 })
 
 // Free Improvisation writes the keys as they are played: the bars of a line keep their width

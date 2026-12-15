@@ -47,7 +47,7 @@ function GameOptions({ falling, runner }: { falling?: FallingChoice; runner?: bo
  */
 export function DisplayOptions({ roman = true, autoScroll = false, falling, runner, mistakes = false }: {
   roman?: boolean; autoScroll?: boolean; falling?: FallingChoice; runner?: boolean
-  mistakes?: boolean // the mistakes per bar strip is offered (Chord and Lead Sheet Sightreading)
+  mistakes?: boolean // the mistakes per bar strip is offered (Chord, Lead Sheet, Exercises and Lick Sightreading)
 }) {
   const display = useDisplay()
   return (

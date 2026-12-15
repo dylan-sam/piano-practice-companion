@@ -14,16 +14,17 @@ interface PracticeProps {
   onChange: (next: PracticeSettings) => void
   onPickLoop: () => void
   waits?: 'with' | 'only' // the screen judges a MIDI keyboard: wait mode is offered (alone, on an endless line)
+  endless?: boolean // an endless line that is not judged (Free Improvisation): only Speed up, a sheet at a time
 }
 
 // The Practice panel: loop, going round the keys, tempo ramp, and wait mode and adaptive tempo on the
-// screens that judge
-export function Practice({ chart, settings, onChange, onPickLoop, waits }: PracticeProps) {
+// screens that judge. On an endless line that is not judged, only the tempo ramp, from sheet to sheet
+export function Practice({ chart, settings, onChange, onPickLoop, waits, endless }: PracticeProps) {
   const [wait, setWait] = useWaitMode()
   const [ahead, setAhead] = useReadAhead()
   const offersWait = !!waits && wait
   const reads = waits === 'with' // the screens that draw the music (not the endless line of chord cards)
-  const active = (waits !== 'only' && (settings.loop !== null || changesKeys(settings) || settings.ramp !== 0 || (!!waits && !!settings.adaptive))) ||
+  const active = endless ? settings.ramp !== 0 : (waits !== 'only' && (settings.loop !== null || changesKeys(settings) || settings.ramp !== 0 || (!!waits && !!settings.adaptive))) ||
     offersWait || (reads && ahead !== 'off')
   const marks = sections(chart)
 
@@ -59,7 +60,7 @@ export function Practice({ chart, settings, onChange, onPickLoop, waits }: Pract
             <span className="practice-unit">A card covers the music you have reached, up to the next beat, two beats, the bar line or the next bar line, so your eyes must stay ahead of your hands</span>
           </label>}
           {waits !== 'only' && <>
-          <div className="practice-row">
+          {!endless && <div className="practice-row">
             <span className="label">Loop</span>
             <div className="practice-loop">
               {settings.loop ? (
@@ -101,9 +102,9 @@ export function Practice({ chart, settings, onChange, onPickLoop, waits }: Pract
                 })}
               </div>
             )}
-          </div>
+          </div>}
 
-          <label className="practice-row">
+          {!endless && <label className="practice-row">
             <span className="label">Keys</span>
             <select
               className="select"
@@ -118,7 +119,7 @@ export function Practice({ chart, settings, onChange, onPickLoop, waits }: Pract
                 </option>
               ))}
             </select>
-          </label>
+          </label>}
 
           <div className="practice-row">
             <span className="label" id="ramp-label">
@@ -132,7 +133,7 @@ export function Practice({ chart, settings, onChange, onPickLoop, waits }: Pract
               <button aria-label="More" disabled={settings.ramp >= 20} onClick={() => onChange({ ...settings, ramp: settings.ramp + 2 })}>
                 +
               </button>
-              <span className="practice-unit">bpm each chorus</span>
+              <span className="practice-unit">{endless ? 'bpm each new sheet' : 'bpm each chorus'}</span>
             </div>
           </div>
           {waits && <label className="practice-row">

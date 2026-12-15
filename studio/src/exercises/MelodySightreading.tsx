@@ -28,7 +28,8 @@ import { useSubstitutedChart } from '../ui/useSubstitutedChart'
 import { Transport } from '../ui/Transport'
 import { useLoopPicking } from '../ui/useLoopPicking'
 import { useAdaptiveTempo } from './useAdaptiveTempo'
-import { ExerciseStatus, HeldNotes, KeyChoiceControl } from './ExerciseControls'
+import { ExerciseStatus, HeldNotes, KeyChoiceControl, RandomSongPicker } from './ExerciseControls'
+import { useLeadSheetProgressions } from './useLeadSheetProgressions'
 import { transposeFor, type KeyChoice } from './nameProgression'
 import { MidiButton, ReadingPopover, ReadingSheet } from './ReadingControls'
 import { readingCount, readingHint, readingTally, barReadout } from './readingText'
@@ -228,9 +229,12 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
     setPlaying(false)
   }
 
-  /** Open a random lead sheet (or exercise) other than the one on the stand. */
-  const chooseRandomSong = () => {
-    const others = leadSheets.filter((t) => t.id !== tune?.id)
+  // Random song can train a progression: the lead sheets that hold it
+  const progressions = useLeadSheetProgressions(leadSheets, kind === 'lead-sheets' && mode === 'random')
+
+  /** Open a random lead sheet (or exercise) other than the one on the stand, holding `progressionId` when one is chosen. */
+  const chooseRandomSong = (progressionId = '') => {
+    const others = leadSheets.filter((t) => t.id !== tune?.id && (!progressionId || progressions.holds(t, progressionId)))
     if (others.length) source.open(others[Math.floor(Math.random() * others.length)])
   }
 
@@ -333,10 +337,12 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
         onNew={kind === 'exercises' ? toggleBuilder : undefined} newLabel="Build exercise" panel={builder || undefined} modes={[{ id: 'pick', text: `Pick ${words.item === 'song' ? 'a' : 'an'} ${words.item}` },
           { id: 'random', text: `Random ${words.item}` }]}>
           <ExerciseStatus error={error} readiness={readiness} keyboard={keyboard} />
-          {mode === 'random' && <div className="sight-picker">
-            <button className="button button-primary" onClick={chooseRandomSong}
-              disabled={!leadSheets.length}>Choose random {words.item}</button>
-          </div>}
+          {mode === 'random' && (progressions.choices.length
+            ? <RandomSongPicker catalog={progressions.choices} onChoose={chooseRandomSong} />
+            : <div className="sight-picker">
+              <button className="button button-primary" onClick={() => chooseRandomSong()}
+                disabled={!leadSheets.length}>Choose random {words.item}</button>
+            </div>)}
           {tune && falling.on && <FallingView notes={falling.notes} beat={falling.beat} bars={falling.bars} playing={playing}
             held={keyboard.held} anyOctave={settings.anyOctave} keyListenerRef={keyListenerRef} />}
           {falling.on && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} playClicks={mixerProps.playClicks} />}
