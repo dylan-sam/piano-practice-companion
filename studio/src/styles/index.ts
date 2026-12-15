@@ -63,7 +63,7 @@ const withDrumFit = (style: StyleDefinition, fit: Partial<Record<number, number[
   ({ ...style, drums: { ...style.drums, fit } })
 
 /**
- * Baroque: the band of Unit 10's preludes and Bach pieces, also a style of every menu; straight and
+ * Baroque: the band of Unit 11's preludes and Bach pieces, also a style of every menu; straight and
  * quiet. The bass is a piano bass note held for each half bar, as in Bach's figuration preludes; the
  * comp (Held chords) is a close chord held for the bar, and its piano patterns are the basso
  * continuo (a chord on each beat) and Bach's figure (the chord broken in sixteenths); the drums
@@ -140,7 +140,7 @@ export function getStyle(id: string): StyleDefinition {
  * songs take their chart's style.
  */
 export function styleForChart(chart: Pick<Chart, 'style' | 'time'>): string {
-  // The band a piece brings (the Baroque band of Unit 10's Bach pieces) plays its 3/4 as it is
+  // The band a piece brings (the Baroque band of Unit 11's Bach pieces) plays its 3/4 as it is
   if (chart.style === BAROQUE.id) return chart.style
   return chart.time?.[0] === 3 && chart.time[1] === 4 ? JAZZ_WALTZ.id : chart.style
 }

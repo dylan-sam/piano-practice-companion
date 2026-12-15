@@ -1,7 +1,7 @@
 // The first bars of a lesson song as its step asks to play them: the melody on the treble staff,
 // and under it the left hand of the step's stage on the bass staff, with the count under each
-// left-hand note (1, 2&...). Written in C like every theory picture (the page draws it in the
-// step's key). The left hand is made by the same rules the app judges it by:
+// left-hand note (1, 2&...), written in the step's key. The left hand is made by the same rules
+// the app judges it by:
 //
 //   stage 1  the bass note of each chord (sightReading.ts LeftHandStage 'bass'), struck when the
 //            chord starts and held until the next one
@@ -9,6 +9,9 @@
 //            root, the 3rd and the 7th), struck on every beat, each chord in the inversion nearest
 //            the one before
 //   stage 3  the song's pattern, as the band's piano plays it (pianoPatterns.ts), straight
+//
+// The first bars of an exercise of a lesson step are drawn the same way (exerciseAbc), with the
+// left hand the step asks for.
 
 import { melodyToAbc, spelledNote, spellPitch, type Spelled } from '../music/abc'
 import { chartFromMeasures, type Chart } from '../music/chart'
@@ -264,11 +267,7 @@ export function excerptAbc(chart: Chart, stage: ExcerptStage, pattern?: string, 
   const excerpt = excerptChart(chart, bars)
   const transpose = ((((keyPc - chart.key) % 12) + 18) % 12) - 6
   const majorPc = ((chart.minor ? keyPc + 3 : keyPc) % 12 + 12) % 12
-  const lead = melodyToAbc(excerpt, transpose, { ...DEFAULT_DISPLAY, roman }, excerpt.bars.length + 1, { clef: 'treble' })
-  const lines = lead.abc.trim().split('\n')
-  const header = lines.filter((line) => /^[ML]:/.test(line))
-  const key = lines.find((line) => line.startsWith('K:'))!.replace(/\s*clef=\w+/, '')
-  const melody = lines.filter((line) => !/^[A-Z]:|^%%/.test(line)).join(' ')
+  const { header, key, body: melody } = staffParts(melodyToAbc(excerpt, transpose, { ...DEFAULT_DISPLAY, roman }, excerpt.bars.length + 1, { clef: 'treble' }).abc)
   // The left hand under it, bar for bar
   const played = excerptTimeline(excerpt, transpose).bars.filter((bar) => bar.measure >= 0)
   const hand = handAbc(leftHand(excerpt, stage, pattern, transpose), played.map((bar) => bar.start), played.map((bar) => bar.beats), majorPc)
@@ -289,29 +288,89 @@ export function patternAbc(pattern: string, symbols: string[]): string {
   return ['X:1', 'M:4/4', `L:1/${UNIT * 4}`, 'K:C clef=bass', hand.notes, `w: ${hand.count}`].join('\n') + '\n'
 }
 
-// What the excerpt shows at each stage, and how to practise it
-const EXCERPT_WORDS: Record<ExcerptStage, string[]> = {
-  1: ['The top staff is the melody, the bottom staff your left hand; the number under each left-hand note is the beat it is struck on. At stage 1 the left hand plays only the bass note of each chord, struck when the chord starts and held until the chord changes.',
-    'Read the melody alone first. Then add the bass notes, slowly, counting the beats out loud.'],
-  2: ['The bottom staff is your left hand at stage 2: the chord struck on every beat, counted 1 2 3 4, with three notes for a 7th chord (the root, the 3rd and the 7th). See how little the hand moves from chord to chord: the notes two chords share stay where they are, and the others move to the nearest key.',
-    'Play the left hand alone through these bars first, counting out loud; then add the melody.'],
-  3: ['The bottom staff is the song\'s pattern as the band\'s piano plays it, counted under each strike as you say it out loud: a number is a beat, and "&" is the "and" between two beats, halfway through the beat (a little later when the band swings). Count every beat in your head, even the ones you do not play.',
-    'Learn it hands apart: the left hand alone until it runs by itself, then the melody over it, slowly.'],
+// What the picture of a song's first bars shows, at each stage
+const EXCERPT_WORDS: Record<ExcerptStage, string> = {
+  1: 'Top staff: the melody. Bottom staff: your left hand, the bass of each chord, held until the next one; the number under each note is the beat it is struck on.',
+  2: 'Bottom staff: your left hand, the chord struck on every beat, counted 1 2 3 4. The notes two chords share stay where they are; the others move to the nearest key.',
+  3: 'Bottom staff: your left hand, playing the song\'s pattern, counted under each strike as you say it out loud: a number is a beat, "&" the "and" halfway between two beats (a little later in swing).',
+}
+
+// What the picture shows on the step that only listens to the pattern
+const LISTEN_WORDS = 'Bottom staff: the left-hand pattern you are hearing, the one you will play in the next step, counted under each strike: a number is a beat, "&" the "and" halfway between two beats.'
+
+/** A picture of what to do on a lesson step's page: a staff written in the step's key, with what it shows. */
+export interface Excerpt { id: string; title: string; text: string[]; abc: string }
+
+/**
+ * The picture of a lesson song's first bars, for a step at a stage or for the step that listens to
+ * the pattern (`listening`), drawn in `keyPc` with chord names, `bars` long.
+ */
+export function excerptPicture(chart: Chart, stage: ExcerptStage, pattern: string | undefined, listening: boolean, keyPc: number,
+  bars = EXCERPT_BARS): Excerpt {
+  return {
+    id: `excerpt-${stage}`,
+    title: listening ? `The pattern in the first bars of ${chart.title}` : `The first bars of ${chart.title}, as you play them`,
+    text: [listening ? LISTEN_WORDS : EXCERPT_WORDS[stage]],
+    abc: excerptAbc(chart, stage, pattern, keyPc, false, bars),
+  }
 }
 
 /**
- * The card of a lesson song's first bars (its title, its paragraphs, its picture), for a step at
- * a stage, or for the step that listens to the pattern (`listening`), drawn in `keyPc` with chord
- * names or Roman numerals (`inKey`: the page does not move it again), `bars` long.
+ * How the hands play an exercise on a lesson page: the right hand's line doubled an octave lower
+ * by the left (hands together), the right hand alone, the right hand over the roots, or over the
+ * roots with the guide tone the right hand is not playing.
  */
-export function excerptCard(chart: Chart, stage: ExcerptStage, pattern: string | undefined, listening: boolean, keyPc: number, roman: boolean,
-  bars = EXCERPT_BARS):
-  { id: string; title: string; text: string[]; abc: string; inKey: true } {
+export type ExerciseHands = 'octave' | 'right' | 'roots' | 'guide'
+
+/**
+ * The left hand under a guide-tone line: each root (stage 1), with the chord's 3rd or 7th above
+ * it, the one the right hand is not playing when the chord starts.
+ */
+function withGuideTones(events: HandEvent[], chart: Chart, starts: Map<number, number>): HandEvent[] {
+  const notes = (chart.melody?.notes ?? []).map((note) => ({ at: (starts.get(note.bar) ?? 0) + note.at, beats: note.beats, pc: note.pitch % 12 }))
+  return events.map((event) => {
+    if (!event.chord) return event
+    const guides = [...requiredPitchClasses(event.chord)].filter((pc) => pc !== event.chord!.root % 12)
+    const heard = notes.find((note) => note.at <= event.at + 0.001 && event.at < note.at + note.beats - 0.001)?.pc
+    const other = guides.find((pc) => pc !== heard) ?? guides[0]
+    if (other === undefined) return event
+    const bass = event.pitches[0]
+    return { ...event, pitches: [bass, bass + (((other - bass) % 12) + 12) % 12] }
+  })
+}
+
+/** The notes of a staff written by melodyToAbc: its meter and length lines, its key, and its bars (chord symbols dropped when `bare`). */
+function staffParts(abc: string, bare = false): { header: string[]; key: string; body: string } {
+  const lines = abc.trim().split('\n')
+  const body = lines.filter((line) => !/^[A-Z]:|^%%/.test(line)).join(' ')
   return {
-    inKey: true,
-    id: `excerpt-${stage}`,
-    title: listening ? `The pattern in the first bars of ${chart.title}` : `The first bars of ${chart.title}, stage ${stage}`,
-    text: listening ? [EXCERPT_WORDS[3][0]] : EXCERPT_WORDS[stage],
-    abc: excerptAbc(chart, stage, pattern, keyPc, roman, bars),
+    header: lines.filter((line) => /^[ML]:/.test(line)),
+    key: lines.find((line) => line.startsWith('K:'))!.replace(/\s*clef=\w+/, ''),
+    body: bare ? body.replace(/"[^"]*"/g, '') : body,
   }
+}
+
+/**
+ * The first bars of an exercise (exerciseBuilder.ts) as its lesson step asks to play them, written
+ * as the exercise writes them: the right hand's line with its chord symbols, and under it the left
+ * hand as `hands` says, with its count when it plays roots.
+ */
+export function exerciseAbc(chart: Chart, hands: ExerciseHands, bars = EXCERPT_BARS): string {
+  const excerpt = excerptChart(chart, bars)
+  const count = excerpt.bars.length + 1
+  const lead = staffParts(melodyToAbc(excerpt, 0, DEFAULT_DISPLAY, count, { clef: 'treble' }).abc)
+  if (hands === 'right') return ['X:1', ...lead.header, `${lead.key} clef=treble`, lead.body].join('\n') + '\n'
+  let lower: string[]
+  if (hands === 'octave') {
+    const low = { ...excerpt, melody: excerpt.melody && { ...excerpt.melody, notes: excerpt.melody.notes.map((note) => ({ ...note, pitch: note.pitch - 12 })) } }
+    lower = [`[V:LH] ${staffParts(melodyToAbc(low, 0, DEFAULT_DISPLAY, count, { clef: 'bass' }).abc, true).body}`]
+  } else {
+    const played = excerptTimeline(excerpt, 0).bars.filter((bar) => bar.measure >= 0)
+    const starts = new Map(played.map((bar) => [bar.measure, bar.start]))
+    const roots = leftHand(excerpt, 1)
+    const majorPc = ((chart.minor ? chart.key + 3 : chart.key) % 12 + 12) % 12
+    const hand = handAbc(hands === 'guide' ? withGuideTones(roots, excerpt, starts) : roots, played.map((bar) => bar.start), played.map((bar) => bar.beats), majorPc)
+    lower = [`[V:LH] ${hand.notes}`, `w: ${hand.count}`]
+  }
+  return ['X:1', ...lead.header, lead.key, '%%staves {RH LH}', 'V:RH clef=treble', 'V:LH clef=bass', `[V:RH] ${lead.body}`, ...lower].join('\n') + '\n'
 }

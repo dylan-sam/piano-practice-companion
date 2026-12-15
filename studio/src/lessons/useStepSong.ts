@@ -1,5 +1,6 @@
 // The lead sheet of a lesson step's song, for the picture of its first bars on the step's page
-// (songExcerpt.ts): the bundled lead sheets are loaded once, the first time a song step is opened.
+// (songExcerpt.ts) and the key its theory is shown in: the bundled lead sheets are loaded once,
+// the first time a step with a song is opened.
 
 import { useEffect, useState } from 'react'
 import { loadBundledLeadSheets } from '../library/bundled'
@@ -10,9 +11,9 @@ import type { LessonStep } from './program'
 
 let leadSheets: Promise<Tune[]> | null = null
 
-/** The step's song, when the step plays a song at a stage or listens to its pattern, once loaded. */
+/** The step's song, once loaded (null for a step without one, or whose song is not a lead sheet, such as a lick). */
 export function useStepSong(step: LessonStep | undefined): Chart | null {
-  const title = step && (step.kind === 'song' || step.kind === 'listen') ? step.link?.song : undefined
+  const title = step?.link?.song
   const [loaded, setLoaded] = useState<{ title: string; chart: Chart | null } | null>(null)
   useEffect(() => {
     if (!title) return

@@ -1,8 +1,9 @@
-// The music of a lesson page's theory pictures (theory.ts) away from the screen: chord symbols
-// read from the cards' text, a key chosen on the page (the pictures are written in C), the
-// chord names of a staff turned into Roman numerals, and the ABC a progression is heard from.
+// The music of a lesson page's theory (theory.ts) away from the screen: chord symbols read from
+// the cards' text, a key chosen on the page (the pictures and texts are written in C), the notes
+// of a text moved to that key, the chord names of a staff turned into Roman numerals, and the ABC
+// a progression is heard from.
 
-import { closeVoicingTones, parseChord, transposeChord, type Chord } from '../music/chords'
+import { closeVoicingTones, parseChord, prettyNoteName, transposeChord, type Chord } from '../music/chords'
 import { romanRoot } from '../music/roman'
 
 /** A chord as the cards write it (D−7, B♭7, Dø7, C♯°7) in the app's notation (D-7, Bb7, Dh7, C#o7). */
@@ -13,6 +14,46 @@ export const toSymbol = (text: string): string =>
 export function cardChord(text: string, transpose: number): Chord | null {
   const chord = parseChord(toSymbol(text))
   return chord ? transposeChord(chord, transpose) : null
+}
+
+const LETTERS = 'CDEFGAB'
+const LETTER_PCS = [0, 2, 4, 5, 7, 9, 11]
+
+/**
+ * A note name written in C ("B♭") moved to another key by its interval, letters and half steps
+ * together, so that it is spelled as in that key: B♭ in C (its ♭7) is A♭ in B♭ and E♭ in F.
+ */
+function moveName(letter: string, accidentals: string, letters: number, semitones: number): string {
+  const from = LETTERS.indexOf(letter)
+  const pc = LETTER_PCS[from] + [...accidentals].reduce((sum, sign) => sum + (sign === '♯' ? 1 : -1), 0)
+  const to = (from + letters) % 7
+  const shift = ((((pc + semitones - LETTER_PCS[to]) % 12) + 18) % 12) - 6
+  return LETTERS[to] + (shift < 0 ? '♭'.repeat(-shift) : '♯'.repeat(shift))
+}
+
+/** A theory text moved to a key whose tonic is written with the letter `letters` above C (see keyText). */
+function textIn(text: string, letters: number, semitones: number): string {
+  return text.replace(/\{([^}]*)\}/g, (_, part: string) =>
+    part.replace(/(^|[\s(,/-])([A-G])([♭♯]*)/g, (__, before: string, letter: string, signs: string) =>
+      before + moveName(letter, signs, letters, semitones)))
+}
+
+/**
+ * A theory text, written in C, in the key `keyPc`: in each part written in braces ("on {C}, it is
+ * {C D E♭}"), every note name, and the root and bass of every chord symbol ("{D−7 G7/B}"), moves
+ * to that key; the braces are dropped. Words outside braces stay as they are. A tonic on a black
+ * key is written as the key menu names it (E♭), unless its other name spells the text with fewer
+ * double flats or sharps (C Dorian in F♯ rather than G♭, whose 3rd would be B♭♭).
+ */
+export function keyText(text: string, keyPc: number): string {
+  const semitones = ((keyPc % 12) + 12) % 12
+  const named = LETTERS.indexOf(prettyNoteName(semitones)[0])
+  /** How many double signs a spelling writes. */
+  const doubles = (written: string) => (written.match(/♭♭|♯♯/g) ?? []).length
+  const first = textIn(text, named, semitones)
+  if (!doubles(first) || LETTER_PCS.includes(semitones)) return first
+  const other = textIn(text, (named + (prettyNoteName(semitones).includes('♭') ? 6 : 1)) % 7, semitones)
+  return doubles(other) < doubles(first) ? other : first
 }
 
 /** The shift from C to a key, between a fourth down and a tritone up, so pictures stay near the staff. */

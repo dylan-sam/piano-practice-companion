@@ -711,7 +711,7 @@ Campus, Mainz (2017).
 not in the catalog, built by `pnpm run lesson-songs`
 (`studio/scripts/build-lesson-songs.mjs`): the study tunes written for the
 Lessons tab (CC BY 4.0), What Is This Thing Called Love?, and a **Bach pieces**
-playlist for Unit 10. The parts its steps learn one at a time are in
+playlist for Unit 11. The parts its steps learn one at a time are in
 `studio/public/leadsheets/bach-parts.json` ("Bach pieces in parts"), read only
 by Exercises Sightreading, so the song catalogue lists each piece once:
 
@@ -729,7 +729,7 @@ its upper voice, the sixteenths) became the melody. The chords were named from
 all the notes of each bar (the lowest note after the slash) and checked by hand
 against the score; the Minuet's ornament in bar 7 is left out. The result is
 kept as text in `studio/scripts/bach-pieces.mjs`, so building the file needs no
-LilyPond. The band of these pieces is the Baroque band of Unit 10, and their
+LilyPond. The band of these pieces is the Baroque band of Unit 11, and their
 chord symbols are written as Bach spells them (F♯°7 in C minor).
 
 ## Rights

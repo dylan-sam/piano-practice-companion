@@ -1,4 +1,4 @@
-// The Lessons tab: a 57-week program for pianists new to jazz (program.ts), drawn as a path: each
+// The Lessons tab: a 61-week program for pianists new to jazz (program.ts), drawn as a path: each
 // unit a row of week circles (done, the current one, started, to come), a week opened showing its
 // steps as cards. Each step card has a title and one sentence; its Start button opens the step's
 // page (LessonStepPage.tsx: what to do, why, the theory), whose "Understood, start" opens the
@@ -101,11 +101,11 @@ function UnitCard({ unit, progress, next, open, shownWeek, onToggle, onWeek, onD
   const unitDone = steps.filter((item) => progress.done.includes(item.id)).length
   const complete = unitDone === steps.length
   const shown = unit.weekList.find((week) => week.week === shownWeek) ?? unit.weekList.find((week) => next && week.steps.includes(next)) ?? unit.weekList[0]
-  const title = unit.number ? `Unit ${unit.number}. ${unit.title}` : unit.title
+  const title = `Unit ${unit.number}. ${unit.title}`
   return (
     <section className={`unit-card${open ? ' unit-open' : ''}${complete ? ' unit-complete' : ''}`} aria-label={title}>
       <button className="unit-head" aria-expanded={open} onClick={() => onToggle(!open)}>
-        <span className="unit-badge" aria-hidden="true">{complete ? <Icon name="trophy" /> : unit.number || <Icon name="trophy" />}</span>
+        <span className="unit-badge" aria-hidden="true">{complete ? <Icon name="trophy" /> : unit.number}</span>
         <span className="unit-text">
           <span className="lesson-unit-title">{title}</span>
           <span className="lesson-unit-weeks">{unit.weeks} · {complete ? 'unit complete' : `${unitDone} of ${steps.length} steps done`}</span>
@@ -181,9 +181,10 @@ export function Lessons() {
         <section className="lessons-intro">
           <h1>Jazz piano in {WEEKS} weeks</h1>
           <p>
-            About 13 months at 20 to 30 minutes a day, 5 days a week, with a MIDI keyboard. Every session has four parts:
+            About 14 months at 20 to 30 minutes a day, 5 days a week, with a MIDI keyboard. Every session has four parts:
             hands together, the song, improvising and ear training. Every song is learnt with a left hand that grows in
-            stages (bass, chords, then the song's pattern). Unit 10 then takes the ii-V-I back to J. S. Bach, to improvise
+            stages (bass, chords, then the song's pattern). Unit 10 reviews a song of every unit and ends with a standard you
+            learn on your own; Unit 11 then takes the ii-V-I back to J. S. Bach, to improvise
             preludes in the Baroque style: in one key, through the neighbouring keys, then in two voices.
           </p>
           <details className="lessons-how">

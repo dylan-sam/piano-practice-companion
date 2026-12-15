@@ -1,5 +1,5 @@
 // The tunes of the Lessons tab that are not in the shipped lead sheets (docs/LESSONS.md): three
-// study tunes written for it, What Is This Thing Called Love? and the Bach pieces of Unit 10
+// study tunes written for it, What Is This Thing Called Love? and the Bach pieces of Unit 11
 // (bach-pieces.mjs), as a bundled lead sheet file: public/leadsheets/lessons.json; and the parts of
 // the Bach pieces its steps learn one at a time, for Exercises Sightreading only:
 // public/leadsheets/bach-parts.json. Run with `pnpm run lesson-songs` after changing a tune here.
@@ -125,7 +125,7 @@ const THIS_THING = chart({
   ],
 })
 
-// Unit 10's Bach pieces, whole and in the parts its steps learn one at a time
+// Unit 11's Bach pieces, whole and in the parts its steps learn one at a time
 const MUTOPIA = 'Mutopia Project (mutopiaproject.org)'
 const BACH = [
   { title: 'Prelude in C major, BWV 846', bars: BWV846, key: 0, bpm: 66, parts: [[1, 4], [5, 19], [20, 35]],

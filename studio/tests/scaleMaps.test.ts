@@ -33,7 +33,7 @@ describe('scale maps', () => {
   })
 
   test('every song improvised over in the lessons (Free Improvisation) has a map', () => {
-    // (an exercise improvised over, a Baroque prelude of Unit 10, is not a song)
+    // (an exercise improvised over, a Baroque prelude of Unit 11, is not a song)
     for (const item of ALL_STEPS.filter((step) => step.link?.route === ROUTES.freeImprovisation && step.link.song && !step.link.exercise)) {
       expect(scaleMapFor(item.link!.song), item.link!.song).toBeDefined()
     }

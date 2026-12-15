@@ -608,7 +608,7 @@ In minor keys the raised 6th and 7th are spelled on their own letters
 
 #### Baroque preludes
 
-The kind of Unit 10 of the Lessons ([LESSONS.md](LESSONS.md#baroque-improvisation-unit-10)),
+The kind of Unit 11 of the Lessons ([LESSONS.md](LESSONS.md#baroque-improvisation-unit-11)),
 in `studio/src/exercises/builder/baroque.ts`: a section of a figuration prelude in
 the style of J. S. Bach, a chord a bar, played straight and slowly (60 BPM) by a
 band of its own (a piano bass held for each half bar, a soft hi-hat on each beat,
@@ -890,7 +890,7 @@ under the sheet, from its scale map (`studio/src/lessons/scaleMaps.ts`,
 
 **Lesson scales only** (under the colour counts, kept on the device, on by
 default) appears where the step suggests notes: a lesson song with a scale map,
-or the chords of a lesson's exercise (Unit 10's two voices). With it on, a note
+or the chords of a lesson's exercise (Unit 11's two voices). With it on, a note
 that is not a chord tone is green only when it is one of the suggested notes
 over the chord sounding, and red otherwise (it can still turn blue as an
 approach tone); off, the general colours above apply. The suggested notes

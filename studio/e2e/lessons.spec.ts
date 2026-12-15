@@ -1,7 +1,7 @@
-// The Lessons tab: a step's Start button opens its page (what to do, why, the theory), whose
+// The Lessons tab: a step's Start button opens its page (the theory, what to do, why), whose
 // "Understood, start" opens its screen set up for the step; back leads to the page again.
 // Progress is kept on this device. Free Improvisation writes out the keys played (a fake MIDI keyboard).
-// A Baroque prelude step (Unit 10) shows its voices on a grand staff and judges its chords.
+// A Baroque prelude step (Unit 11) shows its voices on a grand staff and judges its chords.
 
 import { expect, test } from '@playwright/test'
 import { collectErrors, fakeMidiKeyboard, midiKeys, overflows, tapMidiKey } from './helpers'
@@ -16,14 +16,14 @@ test('changing only the lesson step query opens the new step', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1, name: 'Avalon, stage 2, chords' })).toBeVisible()
   await page.goto('/lessons/step?id=w1-hands1')
   await expect(page.getByRole('heading', { name: 'In this unit' })).toBeVisible()
-  await page.goto('/lessons/step?id=sub1-ear')
+  await page.goto('/lessons/step?id=sub1-record')
   await expect(page.getByRole('heading', { name: 'Unit recap' })).toBeVisible()
 })
 
 test('a lesson step opens Lead Sheet Sightreading with its song and left-hand stage', async ({ page }) => {
   const errors = collectErrors(page)
   await page.goto('/lessons')
-  await expect(page.getByRole('heading', { name: 'Jazz piano in 57 weeks' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Jazz piano in 61 weeks' })).toBeVisible()
   // Units start closed; a unit shows one week at a time
   await expect(page.locator('details.lesson-unit[open]')).toHaveCount(0)
   await page.getByText('Unit 1. Time, chords and the first song').click()
@@ -45,7 +45,7 @@ test('a lesson step opens Lead Sheet Sightreading with its song and left-hand st
   await expect(page).toHaveURL(/\/lessons\/step\?id=w1-avalon1/)
   await expect(page.getByRole('heading', { level: 1, name: 'Avalon, stage 1, bass' })).toBeVisible()
   // The song's first bars at this stage: the melody over the left hand, with the count
-  await expect(page.getByRole('heading', { name: 'The first bars of Avalon, stage 1' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('heading', { name: 'The first bars of Avalon, as you play them' })).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('.theory-staff svg').first()).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('heading', { name: 'References' })).toBeVisible()
   await page.getByRole('button', { name: 'Understood, start' }).click()
@@ -227,6 +227,74 @@ test('a backup brings everything back after Delete all my data', async ({ page }
   await expect(page.getByRole('combobox', { name: 'Playlist' }).locator('option', { hasText: 'Kept in the backup' })).toHaveCount(1)
 })
 
+test('a step page: the theory first, in the key of the step, then what to do as a list with its picture', async ({ page }) => {
+  const errors = collectErrors(page)
+  // Study Blues is in F: the triads of the theory are written there, and follow the key menu
+  await page.goto('/lessons/step?id=w5-improvise-studyBlues')
+  const theory = page.getByRole('heading', { name: 'The theory' })
+  const todo = page.getByRole('heading', { name: 'What to do' })
+  await expect(theory).toBeVisible()
+  await expect(page.getByText('Shown in F, the key of this step.')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.theory-card').filter({ hasText: 'Triads' })).toContainText('(F A C)')
+  expect((await theory.boundingBox())!.y).toBeLessThan((await todo.boundingBox())!.y)
+  await page.getByRole('combobox', { name: 'Key' }).selectOption({ label: 'C' })
+  await expect(page.locator('.theory-card').filter({ hasText: 'Triads' })).toContainText('(C E G)')
+  await expect(page.getByText('Shown in C. This step is played in F.')).toBeVisible()
+  // What to do: numbered actions, the advice on improvising under them
+  expect(await page.locator('ol.lesson-what li').count()).toBeGreaterThan(2)
+  await expect(page.locator('.lesson-tip').filter({ hasText: 'Improvising over a song' })).toBeVisible()
+
+  // A rhythm exercise: the rhythm on a staff right under the list
+  await page.goto('/lessons/step?id=w1-hands3')
+  await expect(page.locator('.lesson-panel .lesson-picture').getByRole('heading', { name: 'The rhythm to play' })).toBeVisible()
+  await expect(page.locator('.lesson-picture .theory-staff svg')).toBeVisible({ timeout: 30_000 })
+
+  // A song at stage 2: no theory to show, only the picture of what to do
+  await page.goto('/lessons/step?id=w2-avalon2')
+  await expect(page.getByRole('heading', { name: 'What to do' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'The first bars of Avalon, as you play them' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('heading', { name: 'The theory' })).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('a recording step keeps a take, and a later step compares with it', async ({ page }) => {
+  const errors = collectErrors(page)
+  // A song stage says what to try when stuck
+  await page.goto('/lessons/step?id=w1-avalon1')
+  await expect(page.getByRole('heading', { name: 'If you get stuck' })).toBeVisible()
+  await expect(page.getByText('I lose the pulse.')).toBeVisible()
+  // No take yet: the step says how to make one; the comparison names the step with none kept
+  await page.goto('/lessons/step?id=w10-record')
+  await expect(page.getByRole('heading', { name: 'Your recording' })).toBeVisible()
+  await expect(page.getByText(/No take yet/)).toBeVisible()
+  await expect(page.getByText('Week 5, Record Avalon')).toBeVisible()
+  await expect(page.getByText('No recording kept for this step yet.')).toBeVisible()
+  // A take of the song, as the Rec button keeps them (opened once the app has made its database)
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open('ear-training-studio')
+    open.onsuccess = () => {
+      const put = open.result.transaction('recordings', 'readwrite').objectStore('recordings')
+        .put({ id: 'take-1', name: 'Tin Roof Blues, take 1', song: 'Tin Roof Blues', screen: 'Lead Sheet Sightreading', createdAt: Date.now(), seconds: 95, take: { segments: [] } })
+      put.onsuccess = () => { open.result.close(); resolve() }
+      put.onerror = () => reject(put.error)
+    }
+    open.onerror = () => reject(open.error)
+  }))
+  await page.reload()
+  await page.getByRole('radio', { name: 'Keep Tin Roof Blues, take 1' }).check()
+  await page.reload()
+  await expect(page.getByRole('radio', { name: 'Keep Tin Roof Blues, take 1' })).toBeChecked()
+  // The minor blues compares with it, and opens the Avalon step that has none kept
+  await page.goto('/lessons/step?id=mblues4-record')
+  await expect(page.getByRole('heading', { name: 'Compare with' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Recordings to compare with' })).toContainText('Tin Roof Blues, take 1')
+  await page.goto('/lessons/step?id=w10-record')
+  await page.getByRole('button', { name: 'Open that step' }).click()
+  await expect(page).toHaveURL(/id=sub1-record/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Record Avalon' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
 test('a Baroque prelude step: its voices on a grand staff, then the opener judged chord by chord', async ({ page }) => {
   test.setTimeout(180_000)
   const errors = collectErrors(page)
@@ -234,7 +302,7 @@ test('a Baroque prelude step: its voices on a grand staff, then the opener judge
   await page.addInitScript(() => localStorage.setItem('eartraining:wait-mode', 'true'))
   await page.goto('/lessons/step?id=baroque1-hands1')
   await expect(page.getByRole('heading', { level: 1, name: 'Opener in C major: block chords' })).toBeVisible()
-  await expect(page.getByText('Unit 10 · Week 46')).toBeVisible()
+  await expect(page.getByText('Unit 11 · Week 51')).toBeVisible()
   // The theory: the opener on a grand staff, its chords with their numerals, the book it comes from
   await expect(page.getByRole('heading', { name: "Bach's opener: a ii-V-I over the tonic" })).toBeVisible()
   await expect(page.locator('.theory-staff svg').first()).toBeVisible({ timeout: 30_000 })
@@ -329,9 +397,9 @@ test('two voices: the upper voice read and judged, then two voices of your own i
   expect(errors).toEqual([])
 })
 
-// Unit 10's song steps are Bach's own pieces: the first four bars of the Prelude in C major (a
+// Unit 11's song steps are Bach's own pieces: the first four bars of the Prelude in C major (a
 // part: an exercise, not a catalogue song) open in Exercises Sightreading with the Baroque band
-test('a Unit 10 song step opens a real Bach piece', async ({ page }) => {
+test('a Unit 11 song step opens a real Bach piece', async ({ page }) => {
   await page.goto('/lessons/step?id=baroque1-bach1')
   await page.getByRole('button', { name: 'Understood, start' }).click()
   await expect(page.locator('.readout')).toContainText('Prelude in C major, BWV 846 (bars 1–4)', { timeout: 60_000 })

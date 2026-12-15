@@ -4353,9 +4353,18 @@ input.fader::-moz-range-thumb {
   font-size: 13px;
 }
 
-/* A lesson step's text: its line breaks kept (an intro and an ending step has a paragraph for each) */
-.lesson-what {
-  white-space: pre-line;
+/* A lesson step's what to do: a numbered list of actions, then its pictures and its tips */
+.lesson-what { margin: 0 0 10px; padding-left: 1.4em; display: grid; gap: 6px; }
+.lesson-what li { padding-left: 2px; }
+.lesson-what li::marker { color: var(--accent); font-weight: 600; }
+.lesson-panel .lesson-picture { margin: 0 0 10px; background: var(--control); }
+.lesson-picture figcaption p { margin: 0 0 4px; }
+.lesson-tips { display: grid; gap: 8px; margin: 0 0 10px; }
+.lesson-tip { border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; }
+.lesson-tip h3 { margin: 0 0 4px; font-size: 0.95rem; }
+.lesson-tip p { margin: 0 0 4px; color: var(--ink-2); }
+@media (max-width: 600px) {
+  .lesson-panel .lesson-picture { padding: 10px; margin-inline: -6px; }
 }
 
 /* ---------- Home screen: greeting, today's lesson, statistics, tiles ---------- */
@@ -4512,6 +4521,7 @@ input.fader::-moz-range-thumb {
 .theory-card h3 { margin: 0 0 6px; font-size: 1rem; }
 .theory-card p { margin: 0 0 8px; color: var(--ink-2); }
 .theory-staff { color: var(--ink); max-width: 640px; margin-top: 6px; }
+.theory-staff svg { overflow: visible; }
 
 /* A progression: chord boxes in a row, each with its Roman numeral under it */
 .theory-progression { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 8px 0 4px; }
@@ -4530,14 +4540,12 @@ input.fader::-moz-range-thumb {
 .theory-numeral { font-size: 12px; color: var(--accent); font-weight: 600; letter-spacing: 0.02em; }
 
 /* The buttons stay in reach at the bottom of the page while it scrolls */
+/* The step's buttons, at the end of the page (they do not follow the scroll) */
 .lesson-page-actions {
-  position: sticky;
-  bottom: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   padding: 12px 0 calc(12px + var(--inset-bottom, 0px));
-  background: linear-gradient(to bottom, transparent, var(--desk) 30%);
 }
 
 .lesson-refs { font-size: 0.85rem; color: var(--muted); }
@@ -4708,3 +4716,17 @@ input.fader::-moz-range-thumb {
   .transport .controls { gap: 14px; }
   .transport .controls select { max-width: 175px; text-overflow: ellipsis; }
 }
+
+/* A lesson step's remedies for common difficulties, and its recordings to keep and compare */
+.lesson-stuck { display: grid; gap: 6px; margin: 0; }
+.lesson-stuck div { display: grid; grid-template-columns: minmax(10em, 1fr) 2fr; gap: 12px; }
+.lesson-stuck dt { font-weight: 600; }
+.lesson-stuck dd { margin: 0; color: var(--ink-2); }
+@media (max-width: 600px) { .lesson-stuck div { grid-template-columns: 1fr; gap: 2px; } }
+.lesson-takes { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 6px; }
+.lesson-takes li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lesson-takes .recording-row { flex: 1 1 14em; display: flex; align-items: center; gap: 8px; }
+.lesson-takes .recording-name { flex: 1; display: grid; }
+.lesson-takes .recording-name small { color: var(--ink-2); }
+.lesson-take-step { flex: 1 1 100%; font-weight: 600; font-size: 0.9rem; }
+.lesson-recordings h3 { margin: 10px 0 2px; font-size: 1rem; }

@@ -1,5 +1,6 @@
-// Progress through the Lessons tab, kept on this device: the steps marked done and the boxes
-// ticked in self-checks. Progress only suggests the next step; nothing is ever locked.
+// Progress through the Lessons tab, kept on this device: the steps marked done, the boxes ticked
+// in self-checks, and the recording kept for each step that asks for one (its take's id in the
+// recordings, library/recordings.ts). Progress only suggests the next step; nothing is ever locked.
 
 import { useCallback, useState } from 'react'
 import { loadJson, saveJson } from '../library/storage'
@@ -8,6 +9,7 @@ import type { LessonStep } from './program'
 export interface LessonProgress {
   done: string[] // ids of the steps marked done
   ticked: Record<string, number[]> // a self-check step's ticked boxes, by step id
+  kept?: Record<string, string> // the recording kept for a step (by step id), as a take's id
 }
 
 const KEY = 'eartraining:lessons:progress'
@@ -17,7 +19,8 @@ const EMPTY: LessonProgress = { done: [], ticked: {} }
 export function isLessonProgress(value: unknown): value is LessonProgress {
   const v = value as Partial<LessonProgress> | null
   return !!v && Array.isArray(v.done) && v.done.every((id) => typeof id === 'string') && !!v.ticked &&
-    typeof v.ticked === 'object' && Object.values(v.ticked).every((boxes) => Array.isArray(boxes) && boxes.every(Number.isInteger))
+    typeof v.ticked === 'object' && Object.values(v.ticked).every((boxes) => Array.isArray(boxes) && boxes.every(Number.isInteger)) &&
+    (v.kept === undefined || (!!v.kept && typeof v.kept === 'object' && Object.values(v.kept).every((id) => typeof id === 'string')))
 }
 
 /** The progress kept on this device. */
@@ -90,8 +93,16 @@ export function useLessonProgress() {
     return { ...current, ticked: { ...current.ticked, [id]: boxes.includes(box) ? boxes.filter((b) => b !== box) : [...boxes, box] } }
   }), [update])
 
+  /** Keep a take as a step's recording, or keep none (null). */
+  const keepRecording = useCallback((id: string, recording: string | null) => update((current) => {
+    const kept = { ...current.kept }
+    if (recording) kept[id] = recording
+    else delete kept[id]
+    return { ...current, kept }
+  }), [update])
+
   /** Forget all progress. */
   const reset = useCallback(() => update(() => EMPTY), [update])
 
-  return { progress, toggleDone, markDone, toggleTick, reset }
+  return { progress, toggleDone, markDone, toggleTick, keepRecording, reset }
 }

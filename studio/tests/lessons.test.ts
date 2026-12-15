@@ -44,8 +44,8 @@ describe('lesson links', () => {
 })
 
 describe('the program', () => {
-  test('57 weeks in order, with unique step ids', () => {
-    expect(PROGRAM.flatMap((unit) => unit.weekList.map((week) => week.week))).toEqual(Array.from({ length: 57 }, (_, i) => i + 1))
+  test('61 weeks in order, with unique step ids', () => {
+    expect(PROGRAM.flatMap((unit) => unit.weekList.map((week) => week.week))).toEqual(Array.from({ length: 61 }, (_, i) => i + 1))
     expect(new Set(ALL_STEPS.map((item) => item.id)).size).toBe(ALL_STEPS.length)
     expect(PROGRAM.every((unit) => unit.introduction.trim() && unit.recap.trim())).toBe(true)
   })
@@ -53,7 +53,7 @@ describe('the program', () => {
   test('a step that names another week names it as the Lessons tab numbers it', () => {
     const weekOf = (id: string) => PROGRAM.flatMap((unit) => unit.weekList).find((week) => week.steps.some((step) => step.id === id))!.week
     expect(weekOf(ALL_STEPS.find((step) => step.id === 'w11-hands1')!.id)).toBe(13) // the guide tones named by week 15's lick
-    expect(weekOf(ALL_STEPS.find((step) => step.id === 'w20-hands1')!.id)).toBe(27) // the iii-VI-ii-V named by week 24
+    expect(weekOf(ALL_STEPS.find((step) => step.id === 'w3-hands2')!.id)).toBe(3) // the dominant 7th arpeggios named by week 6's Mixolydian
   })
 
   test('every link opens something the app has', () => {
@@ -84,7 +84,7 @@ describe('the program', () => {
     const ending = (id: string) => PROGRAM.find((unit) => unit.id === id)!.weekList.at(-1)!.steps.every((item) => item.id.startsWith('sub'))
     expect(['u1', 'u2', 'u3', 'u4'].map(ending)).toEqual([true, true, true, true])
     expect(PROGRAM.map((unit) => `${unit.number} ${unit.weeks}`)).toEqual(['1 Weeks 1 to 5', '2 Weeks 6 to 12', '3 Weeks 13 to 19',
-      '4 Weeks 20 to 23', '5 Weeks 24 to 30', '6 Weeks 31 to 34', '7 Weeks 35 to 38', '8 Weeks 39 to 42', '9 Weeks 43 to 45', '10 Weeks 46 to 56', '0 Week 57'])
+      '4 Weeks 20 to 25', '5 Weeks 26 to 32', '6 Weeks 33 to 36', '7 Weeks 37 to 40', '8 Weeks 41 to 44', '9 Weeks 45 to 47', '10 Weeks 48 to 50', '11 Weeks 51 to 61'])
     // Steps written before keep their ids (the progress kept by id stays)
     expect(ALL_STEPS.some((item) => item.id === 'w23-embraceable2')).toBe(true)
     const avalon = ALL_STEPS.find((item) => item.id === 'sub1-avalon3')!
@@ -92,12 +92,50 @@ describe('the program', () => {
   })
 
   test('every week has the four parts of a session', () => {
-    for (const unit of PROGRAM.filter((u) => u.number)) {
+    for (const unit of PROGRAM.filter((u) => u.id !== 'review')) {
       for (const week of unit.weekList) {
         const kinds = new Set(week.steps.map((item) => item.kind))
         expect(kinds.has('hands') && kinds.has('ear') && (kinds.has('song') || kinds.has('improvise')), `week ${week.week}`).toBe(true)
       }
     }
+  })
+})
+
+describe('practice that leads somewhere', () => {
+  const index = (id: string) => ALL_STEPS.findIndex((item) => item.id === id)
+  test('every jazz drill ends with the place in its song where it is used', () => {
+    const drills = ALL_STEPS.filter((item) => item.kind === 'hands' && !item.id.startsWith('baroque'))
+    for (const item of drills) expect(item.what.at(-1)!.startsWith('In the song:'), item.id).toBe(true)
+  })
+  test('a song stage says what to try when stuck', () => {
+    for (const item of ALL_STEPS.filter((step) => step.kind === 'song' && step.link?.leftHand && ['bass', 'beats', 'pattern'].includes(step.link.leftHand) && !step.id.includes('-review-') && !step.id.startsWith('baroque') && !step.id.startsWith('review3'))) {
+      expect(item.stuck?.length, item.id).toBeGreaterThan(1)
+    }
+  })
+  test('recordings: each asks for a take on a screen, and compares with earlier steps that keep one', () => {
+    const recorded = ALL_STEPS.filter((item) => item.record)
+    expect(recorded.map((item) => item.id)).toEqual(expect.arrayContaining(['sub1-record', 'w10-record', 'mblues4-record', 'review2-record', 'review3-record1', 'review3-record2', 'baroque5-check']))
+    for (const item of recorded) expect(item.link, item.id).toBeDefined()
+    for (const item of ALL_STEPS.filter((step) => step.compare)) {
+      for (const id of item.compare!) {
+        expect(ALL_STEPS.find((step) => step.id === id)?.record, `${item.id} compares with ${id}`).toBe(true)
+        expect(index(id), `${item.id} compares with ${id}`).toBeLessThan(index(item.id))
+      }
+    }
+  })
+  test('the review comes back to a song of every jazz unit, then a standard of your own', () => {
+    const songsOf = (id: string) => new Set(PROGRAM.find((unit) => unit.id === id)!.weekList.flatMap((week) => week.steps)
+      .filter((item) => item.kind === 'song').map((item) => item.link?.song))
+    const review = songsOf('review')
+    for (const id of ['u1', 'u2', 'u3', 'uMinor', 'u4', 'uAltered', 'uMinorBlues', 'u5', 'u6']) {
+      expect([...songsOf(id)].some((song) => review.has(song)), id).toBe(true)
+    }
+    expect(PROGRAM.find((unit) => unit.id === 'review')!.weekList.at(-1)!.steps.map((item) => item.id)).toEqual(['review3-standard1', 'review3-standard2', 'review3-record1', 'review3-record2'])
+  })
+  test('the first step gives each key\'s fingering for both hands, slowly', () => {
+    const first = ALL_STEPS[0]
+    expect(first.link?.bpm).toBe(60)
+    for (const key of ['C:', 'F:', 'B♭:', 'E♭:']) expect(first.what.some((line) => line.startsWith(key) && line.includes('left hand')), key).toBe(true)
   })
 })
 
@@ -107,6 +145,8 @@ describe('progress', () => {
     expect(nextStep(ALL_STEPS, { done: [ALL_STEPS[0].id], ticked: {} })).toBe(ALL_STEPS[1])
     expect(isLessonProgress({ done: ['w1-hands1'], ticked: { 'w10-check': [0, 2] } })).toBe(true)
     expect(isLessonProgress({ done: 'w1' })).toBe(false)
+    expect(isLessonProgress({ done: [], ticked: {}, kept: { 'w10-record': 'take-1' } })).toBe(true)
+    expect(isLessonProgress({ done: [], ticked: {}, kept: { 'w10-record': 3 } })).toBe(false)
   })
 })
 
@@ -153,31 +193,31 @@ describe('the lesson tunes', () => {
   })
 
   test('the minor ii-V-i, altered dominants and minor blues units, their songs and exercises', () => {
-    expect(PROGRAM.map((unit) => unit.id)).toEqual(['u1', 'u2', 'u3', 'uMinor', 'u4', 'uAltered', 'uMinorBlues', 'u5', 'u6', 'baroque', 'review'])
+    expect(PROGRAM.map((unit) => unit.id)).toEqual(['u1', 'u2', 'u3', 'uMinor', 'u4', 'uAltered', 'uMinorBlues', 'u5', 'u6', 'review', 'baroque'])
     const songs = (id: string) => new Set(PROGRAM.find((unit) => unit.id === id)!.weekList.flatMap((week) => week.steps)
       .map((item) => item.link?.song).filter(Boolean))
     expect(songs('uMinor').has('Love Me Or Leave Me')).toBe(true)
     expect(songs('uMinorBlues')).toEqual(new Set(['Minor blues: guide tones, one per chord, from the 3rd', 'Minor Study Blues',
       'Minor blues: guide tones, two per chord', 'Minor blues: chord scales in eighth notes', 'Black And Tan Fantasy',
-      'Minor blues: guide tones, one per chord, from the 7th']))
-    // The altered unit's songs play the altered dominant substitution
+      'Minor blues: guide tones, one per chord, from the 7th', 'Tin Roof Blues']))
+    // The altered unit's songs play the altered dominant substitution (a review of an earlier song apart)
     const altered = PROGRAM.find((unit) => unit.id === 'uAltered')!.weekList.flatMap((week) => week.steps)
-    expect(altered.filter((item) => item.kind === 'song').every((item) => item.link?.subs?.includes('altered'))).toBe(true)
+    expect(altered.filter((item) => item.kind === 'song' && !item.id.includes('-review-')).every((item) => item.link?.subs?.includes('altered'))).toBe(true)
     // Intros and endings on several songs, each with its frame of bars
     const intros = ALL_STEPS.filter((item) => item.id.includes('-intro-'))
     expect(new Set(intros.map((item) => item.link?.song)).size).toBe(8)
-    expect(intros.every((item) => item.link?.frame && item.what.includes('bars added before the head'))).toBe(true)
+    expect(intros.every((item) => item.link?.frame && item.what.some((line) => line.includes('bars added before the head')))).toBe(true)
   })
 })
 
-describe('Baroque improvisation (Unit 10)', () => {
+describe('Baroque improvisation (Unit 11)', () => {
   const unit = PROGRAM.find((item) => item.id === 'baroque')!
   const steps = unit.weekList.flatMap((week) => week.steps)
   const specOf = (step: LessonStep) => readSpec(step.link!.exercise!)!
   const played = steps.filter((step) => step.link?.exercise)
 
-  test('is Unit 10, its steps keeping ids of their own, every prelude played by the Baroque band', () => {
-    expect([unit.number, unit.title]).toEqual([10, 'Baroque Improvisation'])
+  test('is Unit 11, its steps keeping ids of their own, every prelude played by the Baroque band', () => {
+    expect([unit.number, unit.title]).toEqual([11, 'Baroque Improvisation'])
     expect(steps.every((step) => step.id.startsWith('baroque'))).toBe(true)
     for (const step of played) {
       expect(specOf(step).family, step.id).toBe('prelude')
@@ -229,7 +269,7 @@ describe('Baroque improvisation (Unit 10)', () => {
   })
 })
 
-describe('Unit 10: Bach\'s own pieces', () => {
+describe('Unit 11: Bach\'s own pieces', () => {
   const unit = PROGRAM.find((item) => item.id === 'baroque')!
   const songs = unit.weekList.flatMap((week) => week.steps).filter((item) => item.kind === 'song')
   const bach = lessonSongs.playlists.find((list) => list.name === 'Bach pieces')!.charts

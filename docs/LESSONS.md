@@ -1,7 +1,7 @@
 # Lessons
 
 The **Lessons** tab (main menu; the home screen also offers today's lesson) is a
-57-week jazz piano program: about 13 months
+61-week jazz piano program: about 14 months
 at 20 to 30 minutes a day, 5 days a week, for a pianist who reads music and has
 a MIDI keyboard. The program is in `studio/src/lessons/program.ts`; this page
 says what it holds, how the screens are set up from it, and where it comes
@@ -10,13 +10,14 @@ from.
 - [The program](#the-program)
 - [How the explanations are structured](#how-the-explanations-are-structured)
 - [How a song is learnt](#how-a-song-is-learnt)
+- [Practice that comes back](#practice-that-comes-back)
 - [Time and the order of ideas](#time-and-the-order-of-ideas)
 - [Scales](#scales)
 - [Substitution weeks](#substitution-weeks)
 - [Minor, altered and minor blues](#minor-altered-and-minor-blues)
 - [Intros and endings](#intros-and-endings)
 - [Building a solo](#building-a-solo)
-- [Baroque improvisation (Unit 10)](#baroque-improvisation-unit-10)
+- [Baroque improvisation (Unit 11)](#baroque-improvisation-unit-11)
 - [Steps and their links](#steps-and-their-links)
 - [Progress](#progress)
 - [Songs](#songs)
@@ -24,8 +25,9 @@ from.
 
 ## The program
 
-Ten units and a review, each jazz unit bringing 1 to 3 songs and most songs one new
-left-hand pattern; Unit 10 improvises preludes in the style of Bach on the ii-V-I. Every week has the four parts of a session: **hands
+Nine jazz units, a review (Unit 10) and Baroque improvisation (Unit 11), each
+jazz unit bringing 1 to 3 songs and most songs one new left-hand pattern; Unit 11
+improvises preludes in the style of Bach on the ii-V-I. Every week has the four parts of a session: **hands
 together** (6 to 8 minutes), **the song** (10 to 12), **improvising** (4 to 6)
 and **ear training** (2 to 4).
 
@@ -34,21 +36,22 @@ and **ear training** (2 to 4).
 | 1 | 1 to 5 | Time, chords and the first song | Avalon (in F, then C); week 5: adding the ii |
 | 2 | 6 to 12 | The 12-bar blues | Study Blues, Tin Roof Blues; week 12: the secondary dominant |
 | 3 | 13 to 19 | The ii-V-I | Oh Lady Be Good, Honeysuckle Rose; week 19: the tritone substitution |
-| 4 | 20 to 23 | The minor ii-V-i | Love Me or Leave Me |
-| 5 | 24 to 30 | Song form and Rhythm Changes | Just You, Just Me; I Got Rhythm; What Is This Thing Called Love?; week 30: the passing diminished chord |
-| 6 | 31 to 34 | Altered dominants | What Is This Thing Called Love? and Love Me or Leave Me, their dominants with the ♭9 (and ♭13) |
-| 7 | 35 to 38 | The minor blues | Minor Study Blues, Black and Tan Fantasy |
-| 8 | 39 to 42 | Ballad and bossa | Embraceable You, 'S Wonderful, Tea for Two |
-| 9 | 43 to 45 | Modal playing | Modal Study |
-| 10 | 46 to 56 | Baroque Improvisation | figuration preludes: the opener, the march in fifths, the stretched cadence, the ending, a whole prelude; journeys to the neighbouring keys, the falling bass and the Monte; two voices in 3rds and 6ths; Bach's own pieces as the songs: the Prelude in C major BWV 846, the Prelude in C minor BWV 999, the Little Prelude BWV 939, the Minuet in G ([below](#baroque-improvisation-unit-10)) |
-| Review | 57 | Each unit's last song in a new key, faster; a recording of a blues and a standard | |
+| 4 | 20 to 25 | The minor ii-V-i | Love Me or Leave Me (six weeks: one new scale a week, the guide tones in six keys before all twelve) |
+| 5 | 26 to 32 | Song form and Rhythm Changes | Just You, Just Me; I Got Rhythm; What Is This Thing Called Love?; week 32: the passing diminished chord |
+| 6 | 33 to 36 | Altered dominants | What Is This Thing Called Love? and Love Me or Leave Me, their dominants with the ♭9 (and ♭13) |
+| 7 | 37 to 40 | The minor blues | Minor Study Blues, Black and Tan Fantasy |
+| 8 | 41 to 44 | Ballad and bossa | Embraceable You, 'S Wonderful, Tea for Two |
+| 9 | 45 to 47 | Modal playing | Modal Study |
+| 10 | 48 to 50 | Review | a song of every jazz unit in a new key, faster; a recording of a blues and a standard, compared with the earlier ones; a standard you have never played, learnt on your own |
+| 11 | 51 to 61 | Baroque Improvisation | figuration preludes: the opener, the march in fifths, the stretched cadence, the ending, a whole prelude; journeys to the neighbouring keys, the falling bass and the Monte; two voices in 3rds and 6ths; Bach's own pieces as the songs: the Prelude in C major BWV 846, the Prelude in C minor BWV 999, the Little Prelude BWV 939, the Minuet in G ([below](#baroque-improvisation-unit-11)) |
 
 The units and weeks are numbered from the program (`numberWeeks`; `unitName`
 gives "Unit 5" from a unit's id): a step's id keeps the week it was first
-written in (`w23-embraceable2`, now in week 39), and a unit keeps its id
+written in (`w23-embraceable2`, now in week 41), and a unit keeps its id
 (`u4` is now Unit 5), so the progress kept on the device stays when weeks are
 added; the weeks added later have ids of their own (`sub1-...` to `sub4-...`,
-`minor1-...`, `alt1-...`, `mblues1-...`).
+`minor1-...`, `alt1-...`, `mblues1-...`, `review1-...`). A step moved to
+another week keeps the progress of the step whose id it takes.
 
 Nothing is locked: any step can be opened at any time. Each step ends with a
 concrete target ("90% right at 80 BPM") rather than "until you know it". On the
@@ -62,16 +65,18 @@ Each open unit now starts with a short introduction connecting the skill already
 learnt to the new musical problem. Its goal names the performance to work toward;
 the **What to remember** recap below the week's steps identifies the ideas to
 carry into the next unit. The recap is available before completion as a guide,
-not as another task. Unit 10 explains the transfer from jazz skills (bass,
+not as another task. Unit 11 explains the transfer from jazz skills (bass,
 cadence and voice leading) to Baroque figuration while treating the styles as
 different musical languages. The first step page of a unit repeats its
 introduction; the last step page shows its recap, including for learners who
 arrive through Today's lesson.
 
-A step keeps one practical instruction under **What to do**, a brief musical
-reason under **Why**, and its existing measurable **Done when** target. The
-listening step gives the pattern's notes and rhythm; the following playing
-step refers back to that sound instead of repeating the full description.
+A step's **What to do** is a short numbered list of actions, one per line, in
+the order they are done; the explanations belong to its theory, shown before
+it. A brief musical reason stays under **Why**, with its measurable **Done
+when** target. The pattern a song's listening step makes you hear is explained
+once, in its theory card and its picture; the list only says what to listen to
+and what to do with it.
 Scale maps present pentatonics as useful starting sounds, then name where a
 particular chord needs a chord-tone target or resolution. In particular,
 the bluesy minor 3rd can rub against a dominant chord's major 3rd; that sound
@@ -126,6 +131,50 @@ the ♭9, ♯9 and ♭13 of a dominant written in its symbol take the place of t
 fourth chords; and Edward R. Winn, *How to Play Ragtime* (1913, public domain)
 for the bass note and chord alternation, here with single bass notes instead of
 octaves.
+
+## Practice that comes back
+
+Following an outside review of the program, the course leads each drill back to
+music and brings songs back after a while:
+
+- **One new demand at a time.** The first weeks change one thing at once: the
+  first scale is played slowly (60 BPM), each hand alone first, with the
+  fingering of each key for both hands; Avalon stays at 70 BPM while its left
+  hand goes from the bass to chords and to its pattern, and when it moves to C
+  the tempo goes back to one already played. The first improvising uses one
+  note per chord and plays with rhythm; the triad comes the week the triads are
+  drilled. The minor ii-V-i unit has six weeks: one new scale a week, the guide
+  tones in six keys before all twelve.
+- **Drills lead to the song.** Every hands-together drill of the jazz units
+  ends with a line "In the song:", saying where in the week's song it is used
+  (the bars to loop with Practice > Loop, or the chords to find): the guide
+  tones of Study Blues' bars 9 to 12, the E7 of Love Me or Leave Me for
+  Phrygian dominant, the bridge of Modal Study for E♭ Dorian (`IN_THE_SONG` in
+  `program.ts`, by step id). The bar numbers are those of the sheet, where a
+  pickup counts as bar 1.
+- **If you get stuck.** Each song stage has a short list of common
+  difficulties and what to try (`stuck`): losing the pulse, a note not found in
+  time (Wait in Practice), a hand stopping at a change (a loop of the two bars),
+  the pattern falling apart when the melody comes in.
+- **Reviews.** About every few weeks a step brings back an earlier song: from
+  memory before opening the sheet (Avalon, Love Me or Leave Me, I Got Rhythm),
+  in a key not played yet (Study Blues in G, Oh Lady Be Good in F, Honeysuckle
+  Rose in B♭, Tin Roof Blues in F, What Is This Thing Called Love? in F), or
+  from another part of its form; Unit 5 has a step that starts from the bridge
+  and from the last A, and recovers after a mistake without stopping.
+- **Recordings kept and compared.** A step that asks for a recording (Avalon
+  at the end of Unit 1, a blues in Unit 2, the minor blues, the review, the
+  standard of your own, the Baroque preludes) lists the takes made with the
+  **Rec** button of its screen, those of its song first, and keeps the one
+  chosen as the step's own (`kept` in the lesson progress). A later step that
+  compares (the blues with Avalon, the minor blues with the blues, the review
+  with all three, a second take of the standard with the first) sets the kept
+  takes side by side with **Listen**, or says which step has none kept yet,
+  with a button to open it (`LessonRecordings.tsx`).
+- **The review (Unit 10)** comes back to a song of every jazz unit in a new
+  key, a little faster, then ends with a standard you have never played: map
+  its form and cadences by ear, learn it with a left hand of your choice,
+  record a performance, and a second take the next day to compare.
 
 ## Time and the order of ideas
 
@@ -221,49 +270,87 @@ self-check), a title and one sentence (the first of what to do), **Start** and
 ## A step's page
 
 Start (on a step card or Today's lesson) opens the step's page
-(`LessonStepPage.tsx`) before its exercise:
+(`LessonStepPage.tsx`) before its exercise, in the order a student needs it:
 
-- **What to do**, in full sentences as a teacher would say it, when it is
-  done, how long, its tempo and key. The first step of each song also tells
-  the song's story and its form (blues, AABA, ABAC...). A short exercise
-  (a scale, a rhythm) is played several times in a row, often a fourth higher
-  each time (lessonLink `choruses` and `keyStep`), and its target counts every
-  time through;
-  A lick step names its lick and says what to listen for in it (the screen
-  opens on that lick; the others of its list come after); a step in a style of
-  its own (the bossa nova songs, the ballad) recalls its feel, and the theory
-  shows the bossa rhythm on a staff; a dictation step sets how many notes to
-  write and gives one thing to listen for;
+- **The theory** (`theory.ts`), first: up to three short cards, the most
+  specific first: the progression or substitution, the scale, the song's
+  left-hand pattern (on the song's stage 3 and its listening step), the chord
+  or voicing, the style. They are matched by the step's title, text, kind or
+  link. A step with nothing to explain has no theory section: most ear
+  training, a song at stage 1 or 2, recording steps. A card does more than
+  define its subject: it says what it is for and when it is used (the major
+  scale first because every other scale is described from it; Mixolydian as
+  the scale of each chord of a blues; rootless voicings because the bass
+  already plays the root), how it differs from what came before (Dorian
+  against the major scale and the natural minor, the blues scale against the
+  pentatonic, approach notes against passing notes), and where it comes from
+  (the blues, bebop, Kind of Blue, flamenco for Phrygian dominant). A term is
+  explained where it first comes: the turnaround on the Unit 2 steps that
+  first name it, the cadences (I, IV and V, home and away) on the first ear
+  steps, approach notes, motifs (call and response, riffs), embellishing the
+  melody, the melodic minor and modal jazz on cards of their own. When a step
+  uses something a later unit studies (the ii-V-I before Unit 3), its text or
+  card says so: just hear it for now. Each card has a
+  picture written in C: a staff engraved by abcjs (a scale, a voicing on one or
+  two staves, a pattern, a guide-tone line, a lick), or a progression as chord
+  boxes with their Roman numerals (the ii-V-I, the minor ii-V-i, the jazz and
+  minor blues, the turnarounds, Rhythm Changes, the substitutions, the sections
+  of a prelude). The page shows the theory **in the key the step is played
+  in** (its link's key, else its intro and ending's song, its song or its
+  exercise: `stepKey` in `stepPictures.ts`), and the **Key** menu next to it
+  moves the pictures and the explanations together: the notes and chords of a
+  card's text are written in braces (`on {C}, it is {C D E♭}`) and moved there
+  by `keyText` (`theoryMusic.ts`), spelled in the new key (C Dorian in E♭ is
+  E♭ F G♭ A♭ B♭ C D♭; a black-key tonic is written the way with fewer double
+  flats, so C Dorian in F♯ rather than G♭). Facts about a piece (Bach's Prelude
+  in C major, the key Camus plays in) are left outside braces. Chords can be
+  shown as chord names or Roman numerals, and **Listen** plays each picture on
+  the app's piano (`listen.ts`; the sound loads with the first press);
+- **What to do**: the numbered actions, then right under them the **pictures of
+  what to play** (`stepPictures.ts`), in the step's key with chord names, so
+  that no picture of the exercise waits in the theory:
+  - a song step at a stage, and the step that hears its pattern: the song's
+    first 4 bars (2 on a phone, a pickup on top) on a grand staff, the melody
+    with its chords over the left hand of the stage, and the count under each
+    left-hand strike ("1", "&" between beats, nothing under a rest)
+    (`songExcerpt.ts`). The left hand is made by the rules the app judges it
+    by: stage 1 the bass note of each chord, struck when it starts and held;
+    stage 2 the notes the judge requires (root, 3rd and 7th of a 7th chord) on
+    every beat, each chord in the inversion nearest the one before; stage 3 the
+    song's pattern as the band's piano plays it. Notes are spelled as degrees of
+    their chord (the 7th of A♭7 is G♭);
+  - an exercise step: its first bars as the exercise writes them
+    (`exerciseAbc`): both hands an octave apart for a scale or an arpeggio, the
+    right hand alone for a rhythm ("Play only on 2 and 4" shows those beats on
+    a staff), or the right hand's guide tones over the left hand's roots (with
+    the guide tone the right hand is not playing, when the step asks for it);
+  - a prelude step: its section in the texture it is played in (block chords
+    when the figuration or the voices are your own), its first bars only on a
+    long section (`preludeAbc`'s `bars`);
+  - then the advice on how to work that fits the step (improvising over a
+    song, training the ear, listening first, recording yourself: the cards
+    marked `tip`, `tipsFor`), and when it is done, how long, its tempo and key.
+  A short exercise (a scale, a rhythm) is played several times in a row, often
+  a fourth higher each time (lessonLink `choruses` and `keyStep`), and its
+  target counts every time through. A lick step names its lick and says what to
+  listen for in it (the screen opens on that lick; the others of its list come
+  after); a step in a style of its own (the bossa nova songs, the ballad)
+  recalls its feel; a dictation step sets how many notes to write and gives one
+  thing to listen for;
+- **If you get stuck**: on a song stage, common difficulties and what to try;
+- **Your recording** / **Compare your recordings**: on a step that asks for a
+  recording, the takes to keep as the step's own; on a step that compares, the
+  takes kept on earlier steps, each with Listen ([Practice that comes
+  back](#practice-that-comes-back));
+- **About the song**: the first step of each song tells the song's story, its
+  form (blues, AABA, ABAC...) and a recording to hear;
 - **Why**: what it trains;
-- **The song's first bars** (`songExcerpt.ts`), on a song step at a stage
-  and on the step that hears its pattern: the first 4 bars (2 on a phone, a
-  pickup on top) on a grand staff, in the key the page draws in, the melody
-  with its chords over the left hand of the stage, and the count under each
-  left-hand strike ("1", "&" between beats, nothing under a rest). The left
-  hand is made by the rules the app judges it by: stage 1 the bass note of each
-  chord, struck when it starts and held; stage 2 the notes the judge requires
-  (root, 3rd and 7th of a 7th chord) on every beat, each chord in the inversion
-  nearest the one before; stage 3 the song's pattern as the band's piano plays
-  it. Notes are spelled as degrees of their chord (the 7th of A♭7 is G♭). The
-  pattern cards draw the pattern itself over a ii-V-I or a blues the same way;
-- **The theory** (`theory.ts`): up to three short cards, the most specific
-  first: the progression or substitution, the scale, the song's left-hand
-  pattern (on the song's stage 3 and its listening step), the chord or voicing,
-  then the way of working. They are matched by the step's title, text, kind or
-  link. Each has a picture written in C: a staff engraved by abcjs (a scale, a
-  voicing on one or two staves, a pattern, a guide-tone line, a lick), or a
-  progression as chord boxes with their Roman numerals (the ii-V-I, the minor
-  ii-V-i, the jazz and minor blues, the turnarounds, Rhythm Changes, the
-  substitutions). The page draws them in the step's key or any key chosen,
-  with chord names or Roman numerals (`theoryMusic.ts`), and **Listen** plays
-  each picture on the app's piano (`listen.ts`; the sound loads with the first
-  press);
 - the song's scale ideas, for an improvising step; the self-check, when it has
   one;
-- **Understood, start** (opens the exercise set up for the step), Mark done,
-  Back to the lessons;
-- **References**: the unit's source and the books of its theory cards (Levine,
-  Aebersold, Siskind, Ligon, Open Music Theory, PianoFitness...).
+- **References**: the unit's source and the books of its theory cards and tips
+  (Levine, Aebersold, Siskind, Ligon, Open Music Theory, PianoFitness...);
+- at the end of the page, where the scroll leaves them: **Understood, start**
+  (opens the exercise set up for the step), Mark done, Back to the lessons.
 Today's lesson (the first step not done) heads the page as on the home screen.
 
 A step with a target is **ticked by itself** when its screen reaches it
@@ -316,7 +403,7 @@ Substitutions menu, [studio/README.md](../studio/README.md)).
 | 5 | Adding the ii before a long V7 | Avalon | 4 bars of C7 become 2 of G−7 and 2 of C7: a first ii-V, before Unit 3 |
 | 12 | Secondary dominant on the ii | Study Blues | the turnaround F7 D7 G−7 C7 becomes F7 D7 G7 C7 (the G−7 of bar 9 stays: the melody holds a B♭ over it) |
 | 19 | Tritone substitution | Honeysuckle Rose | C7 before F becomes G♭7 (the song already has A♭−7 D♭7 before G−7) |
-| 30 | Passing diminished chord | I Got Rhythm | B♭ B♭6 C−7 becomes B♭ B°7 C−7 in the A sections |
+| 32 | Passing diminished chord | I Got Rhythm | B♭ B♭6 C−7 becomes B♭ B°7 C−7 in the A sections |
 
 Each week has the same steps: an exercise of guide tones over the new chords
 (both hands, Exercises Sightreading; built from the substitution's progression,
@@ -335,11 +422,12 @@ would clash with a long melody note.
 Three units bring the minor side of jazz harmony, each after what it needs:
 
 - **Unit 4, the minor ii-V-i** (after the ii-V-I, before What Is This Thing
-  Called Love?, whose A sections are minor ii-V-i): the ø7 chord and the
-  harmonic minor scale, then the minor ii-V-i's guide tones in all keys, the
-  Phrygian dominant (Mixolydian ♭9 ♭13) and Locrian ♮2 scales, and minor ii-V-i
-  licks from standards, around **Love Me or Leave Me** (Donaldson, 1928), whose
-  A sections are Bø7 E7 A−7 before turning to C major.
+  Called Love?, whose A sections are minor ii-V-i), over six weeks so that one
+  thing changes at a time: the ø7 chord, then the harmonic minor scale, the
+  minor ii-V-i's guide tones in six keys (all twelve in the last week), the
+  Phrygian dominant (Mixolydian ♭9 ♭13) and Locrian ♮2 scales a week each, and
+  minor ii-V-i licks from standards, around **Love Me or Leave Me** (Donaldson,
+  1928), whose A sections are Bø7 E7 A−7 before turning to C major.
 - **Unit 6, altered dominants** (after the rootless voicings of Unit 5): the
   band plays the Substitutions menu's **altered dominant** (`subs=altered`):
   each dominant going down a 5th takes its ♭9, and its ♭13 too before a minor
@@ -353,7 +441,7 @@ Three units bring the minor side of jazz harmony, each after what it needs:
   turnaround) with rootless voicings, then **Black and Tan Fantasy** (Ellington
   and Miley, 1927), a minor blues in B♭ minor followed by a strain in B♭ major,
   with a walking bass; new guide-tone exercises over the minor blues, and a
-  recording to finish.
+  recording to finish, compared with the blues recorded in Unit 2.
 
 ## Intros and endings
 
@@ -372,15 +460,15 @@ what an intro and an ending are for, and how to build this one:
 | 4 | Avalon | the last 4 bars of the song (4 bars) | the last 4 bars again, the I as a 6th chord, held (4 bars) |
 | 11 | Tin Roof Blues | a turnaround twice, I VI ii V (4 bars) | ♭II7 then I (2 bars) |
 | 18 | Honeysuckle Rose | a vamp on the first ii-V (4 bars) | the "three times" tag: iii VI ii V twice, then I (5 bars) |
-| 23 | Love Me or Leave Me | a vamp on the minor ii-V, aiming for the ♭9 (4 bars) | the iv minor to the I, twice (4 bars) |
-| 27 | I Got Rhythm | I vi ii V, then a minor ii-V into the verse (4 bars) | ♭VI7, ♭II7, I (4 bars) |
-| 34 | What Is This Thing Called Love? | a vamp on the first ii-V, with its ♭9 (4 bars) | the "three times" tag with altered dominants (5 bars) |
-| 38 | Minor Study Blues | the last 4 bars of the blues (4 bars) | ♭VI7, V7, i−6 (4 bars) |
-| 40 | Embraceable You | the last 2 bars and a turnaround (4 bars) | the iv minor to the I^7 (3 bars) |
+| 25 | Love Me or Leave Me | a vamp on the minor ii-V, aiming for the ♭9 (4 bars) | the iv minor to the I, twice (4 bars) |
+| 29 | I Got Rhythm | I vi ii V, then a minor ii-V into the verse (4 bars) | ♭VI7, ♭II7, I (4 bars) |
+| 36 | What Is This Thing Called Love? | a vamp on the first ii-V, with its ♭9 (4 bars) | the "three times" tag with altered dominants (5 bars) |
+| 40 | Minor Study Blues | the last 4 bars of the blues (4 bars) | ♭VI7, V7, i−6 (4 bars) |
+| 42 | Embraceable You | the last 2 bars and a turnaround (4 bars) | the iv minor to the I^7 (3 bars) |
 
 The step's page has a card for the intro and one for the ending: their chords
-with Roman numerals (drawn in C, or in the key chosen on the page), and one way
-to play them written out on a staff, with what it shows (the guide tones of a
+with Roman numerals (in the song's key, or the key chosen on the page), and one
+way to play them written out on a staff, with what it shows (the guide tones of a
 tag, a ♭9 falling a half step, a riff played twice...). `tests/theory.test.ts`
 checks that each example follows the chords of its bars.
 
@@ -402,15 +490,15 @@ Hal Crook's *How to Improvise*, one thing at a time, and Jamey Aebersold's
 | 8 | one double-time phrase among long notes |
 | 9 | a motif moved up a half step with the bridge, and back |
 
-## Baroque improvisation (Unit 10)
+## Baroque improvisation (Unit 11)
 
-Unit 10 leaves jazz for the first way keyboard improvisation was taught: the
+Unit 11 leaves jazz for the first way keyboard improvisation was taught: the
 **figuration prelude** of J. S. Bach's time, a chord progression with each chord
 broken in one constant pattern. It is built on what the course has taught: Bach's
 opener is a ii-V-I over a held tonic, his march is the jazz diatonic cycle, and
-his cadences are the ii-V-I and the minor ii-V-i. **Part A** (weeks 46 to 50)
-builds a whole prelude in one key; **Part B** (weeks 51 to 54) travels to the
-neighbouring keys and adds two sequences; **Part C** (weeks 55 and 56) gives the
+his cadences are the ii-V-I and the minor ii-V-i. **Part A** (weeks 51 to 55)
+builds a whole prelude in one key; **Part B** (weeks 56 to 59) travels to the
+neighbouring keys and adds two sequences; **Part C** (weeks 60 and 61) gives the
 right hand two voices of its own, in 3rds and 6ths.
 
 Every step plays a section of a prelude, written by the exercise builder's
@@ -434,13 +522,13 @@ it uses:
 
 | Week | Piece | Why there |
 |---|---|---|
-| 46 | Prelude in C major, BWV 846, bars 1 to 4 | the opener, in Bach's figure |
-| 47 | Prelude in C minor, BWV 999, bars 1 to 16 | the opener over a pedal, in minor |
-| 48 | BWV 846, bars 5 to 19 | a II-V-I to G, the falling bass, the ii-V-I home |
-| 49 | BWV 846, bars 20 to 35 | the long dominant pedal and the ending over the tonic |
-| 50 | BWV 846, whole | the plan of a whole prelude |
-| 51 | Little Prelude in C major, BWV 939 | a journey to the dominant key and back |
-| 52 | BWV 999, whole | the long way to G minor and a dominant pedal |
+| 51 | Prelude in C major, BWV 846, bars 1 to 4 | the opener, in Bach's figure |
+| 52 | Prelude in C minor, BWV 999, bars 1 to 16 | the opener over a pedal, in minor |
+| 53 | BWV 846, bars 5 to 19 | a II-V-I to G, the falling bass, the ii-V-I home |
+| 54 | BWV 846, bars 20 to 35 | the long dominant pedal and the ending over the tonic |
+| 55 | BWV 846, whole | the plan of a whole prelude |
+| 56 | Little Prelude in C major, BWV 939 | a journey to the dominant key and back |
+| 57 | BWV 999, whole | the long way to G minor and a dominant pedal |
 | 53, 54 | BWV 939, then BWV 846, at tempo | the journeys again, as pieces for an audience |
 | 55, 56 | Minuet in G, BWV Anh. 114, bars 1 to 16, then whole | two voices of a real piece, and a journey to D |
 
@@ -460,17 +548,17 @@ and major before minor:
 
 | Week | Section | Steps |
 |---|---|---|
-| 46 | the opener: C, D−7/C, G7/B, C, Bach's ii-V-I over a held C | block chords 4 times; hear it in Bach's figure; broken chords up and back (70 BPM); your own figuration; ear: ii-V-I and IV-V-I |
-| 47 | the opener in A minor and over a pedal, in four keys | the minor opener (A−, Bø7/A, E7/G♯, A−); the opener over a pedal in C and G; the opener in C, G, D and A; the minor opener broken; your own figuration over a pedal in A minor; ear: the minor iv-V-i |
-| 48 | the march in fifths: Cmaj7 Fmaj7 Bø7 E−7 A−7 D−7 G7 C | block chords in C and A minor; hear it in Bach's figure; Bach's figure (50 BPM); your own figuration in A minor; ear: vi-ii-V-I |
-| 49 | the stretched cadence and the ending | D−7, C/G, G7sus, G7, C (a 4-3 suspension); C, C7, F/C, G7/C, C over a pedal; both in broken chords with a neighbour note; your own figuration in A minor, to a Picardy third; ear: the cadences |
-| 50 | a whole prelude, 17 bars | block chords; Bach's figure at 60 BPM; your own prelude in A minor, a pattern for each part; a recording in G major; dictation |
-| 51 | to a neighbouring key by its ii-V-I | the neighbouring keys (from C: G, F, A minor, E minor, D minor); C to G (A−7 D7 G, then the opener in G); A minor to C; C to F in broken chords; your own figuration from A minor to E minor; ear: II-V-I, the chord that leads to the dominant key |
-| 52 | to a neighbouring key by the march | the march in the new key's chords to its V7, the new note as early as possible (Camus): A minor to E minor (D7 Gmaj7 Cmaj7 F♯ø7 B7) and to F (D−7 G−7 C7); hear the long way to D minor, once round the circle; C to A minor in Bach's figure; your own figuration from C to G by the march |
-| 53 | two sequences | the falling bass (C G/B A− E−/G F C/E D−7 G7 C: Pachelbel, the Romanesca); the rising Monte (C C7/E F D7/F♯ G G7 C: the secondary dominants of Unit 2); the falling bass in A minor with a neighbour note; your own figuration on the Monte |
-| 54 | a journey round the neighbouring keys | from C to G, A minor, F, D minor and home with the stretched cadence and the ending (37 bars) in block chords; Camus's journey from A minor (C, E minor, D minor, F) in broken chords; your own journey by the march, a pattern for each key; a recording from D minor |
-| 55 | two voices: a 3rd, then a 6th | over D−, Eø7, A7, D− (Camus) and in C major, the 3rd on beat 1 turned into a 6th on beat 3; with passing notes; four notes to each chord on the march, the fourth aiming at the next chord (Wiedeburg, after Callahan); your own two voices in Free Improvisation |
-| 56 | two voices travelling | to A minor and back (D−, Eø7, A7, D− as the iv of A minor, Bø7 E7 A−, then the march home: Camus's second video), a 3rd and a 6th, then four notes; your own two voices over it; your own prelude round the keys of C in chords and two voices; a recording |
+| 51 | the opener: C, D−7/C, G7/B, C, Bach's ii-V-I over a held C | block chords 4 times; hear it in Bach's figure; broken chords up and back (70 BPM); your own figuration; ear: ii-V-I and IV-V-I |
+| 52 | the opener in A minor and over a pedal, in four keys | the minor opener (A−, Bø7/A, E7/G♯, A−); the opener over a pedal in C and G; the opener in C, G, D and A; the minor opener broken; your own figuration over a pedal in A minor; ear: the minor iv-V-i |
+| 53 | the march in fifths: Cmaj7 Fmaj7 Bø7 E−7 A−7 D−7 G7 C | block chords in C and A minor; hear it in Bach's figure; Bach's figure (50 BPM); your own figuration in A minor; ear: vi-ii-V-I |
+| 54 | the stretched cadence and the ending | D−7, C/G, G7sus, G7, C (a 4-3 suspension); C, C7, F/C, G7/C, C over a pedal; both in broken chords with a neighbour note; your own figuration in A minor, to a Picardy third; ear: the cadences |
+| 55 | a whole prelude, 17 bars | block chords; Bach's figure at 60 BPM; your own prelude in A minor, a pattern for each part; a recording in G major; dictation |
+| 56 | to a neighbouring key by its ii-V-I | the neighbouring keys (from C: G, F, A minor, E minor, D minor); C to G (A−7 D7 G, then the opener in G); A minor to C; C to F in broken chords; your own figuration from A minor to E minor; ear: II-V-I, the chord that leads to the dominant key |
+| 57 | to a neighbouring key by the march | the march in the new key's chords to its V7, the new note as early as possible (Camus): A minor to E minor (D7 Gmaj7 Cmaj7 F♯ø7 B7) and to F (D−7 G−7 C7); hear the long way to D minor, once round the circle; C to A minor in Bach's figure; your own figuration from C to G by the march |
+| 58 | two sequences | the falling bass (C G/B A− E−/G F C/E D−7 G7 C: Pachelbel, the Romanesca); the rising Monte (C C7/E F D7/F♯ G G7 C: the secondary dominants of Unit 2); the falling bass in A minor with a neighbour note; your own figuration on the Monte |
+| 59 | a journey round the neighbouring keys | from C to G, A minor, F, D minor and home with the stretched cadence and the ending (37 bars) in block chords; Camus's journey from A minor (C, E minor, D minor, F) in broken chords; your own journey by the march, a pattern for each key; a recording from D minor |
+| 60 | two voices: a 3rd, then a 6th | over D−, Eø7, A7, D− (Camus) and in C major, the 3rd on beat 1 turned into a 6th on beat 3; with passing notes; four notes to each chord on the march, the fourth aiming at the next chord (Wiedeburg, after Callahan); your own two voices in Free Improvisation |
+| 61 | two voices travelling | to A minor and back (D−, Eø7, A7, D− as the iv of A minor, Bø7 E7 A−, then the march home: Camus's second video), a 3rd and a 6th, then four notes; your own two voices over it; your own prelude round the keys of C in chords and two voices; a recording |
 
 Part B's paths are written by the app from the two keys (`pathChords` in
 `exercises/builder/baroque.ts`): the new key's ii-V-I, or the march, whose roots
@@ -480,14 +568,15 @@ note; the lower voice, a chord note, is drawn on the step's page and never count
 wrong. A descending passing note comes from the natural minor and a rising
 approach from the melodic minor, as Bach writes them.
 
-The step's page has the theory of what it plays, drawn from the same voice
-leading as the exercise: the section on a grand staff in block chords, its chords
-with their Roman numerals, the figuration of the step written out (two bars to a
-line in eighth notes, one in sixteenths, so a phone shows them at a readable
-size), how to make up a figuration on the improvising steps, and the plan of a
-prelude in four parts (begin over the tonic, travel, hold the dominant, end over
-the tonic). Part B's cards draw the step's own journey and the map of the keys;
-Part C's draw both voices on one staff (the upper stems up). These pictures are
+The step's page has the theory of what it plays: the section's chords with
+their Roman numerals, what its figuration is, how to make up a figuration on the
+improvising steps, and the plan of a prelude in four parts (begin over the
+tonic, travel, hold the dominant, end over the tonic); Part B's cards explain
+the neighbouring keys and the step's path, written from C major or C minor and
+shown in the step's key. Under what to do, the picture of the step draws the
+section itself from the same voice leading as the exercise, in its texture (two
+bars to a line in eighth notes, one in sixteenths, so a phone shows them at a
+readable size); Part C's draw both voices on one staff (the upper stems up). These pictures are
 written straight in the key chosen on the page, with its key signature and each
 note spelled as a note of its chord (the F♯ and D♯ of E minor), rather than moved
 from C.
@@ -527,7 +616,7 @@ from C.
 - The note colours of Free Improvisation follow
   [Impro-Visor](https://github.com/Impro-Visor/Impro-Visor) (GPL-2.0-or-later),
   ideas only.
-- Unit 10, Baroque improvisation: John Mortensen, *The Pianist's Guide to
+- Unit 11, Baroque improvisation: John Mortensen, *The Pianist's Guide to
   Historic Improvisation* (Oxford University Press, 2020), chapter 2, the
   figuration prelude (its openers, sequences, cadences and endings, the "Page
   One" opener in all keys); Austin Gross, "The Improvisation of Figuration

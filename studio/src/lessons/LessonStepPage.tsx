@@ -1,9 +1,13 @@
-// A lesson step's page, opened by its Start button (Lessons tab, Today's lesson): what to do and
-// when it is done, why, the music theory behind it with staves and progressions (theory.ts), the
-// song's scale ideas for an improvising step, the self-check, and the books it comes from. Its
-// "Understood, start" button opens the exercise, set up for the step; the exercise's back button
-// and top-bar title come back here (router.ts backRoute).
-
+// A lesson step's page, opened by its Start button (Lessons tab, Today's lesson), in the order a
+// student needs it: the music theory behind the step with staves and progressions (theory.ts),
+// shown in the key the step is played in (a menu moves pictures and texts to another key); then
+// what to do, a numbered list of actions with the pictures of what to play right under it
+// (stepPictures.ts), advice on how to work and when it is done; what to try if you get stuck; the
+// recording to keep and the earlier ones to compare with (LessonRecordings.tsx); the song's story,
+// why, the song's scale ideas for an improvising step, the self-check, and the books it comes
+// from. A step with no theory has no theory section. Its "Understood, start" button opens the
+// exercise, set up for the step; the exercise's back button and top-bar title come back here
+// (router.ts backRoute).
 import { useEffect, useState } from 'react'
 import { navigate, ROUTES } from '../router'
 import { Wordmark } from '../ui/AppLink'
@@ -14,15 +18,16 @@ import { ALL_STEPS, placeOf, type LessonStep } from './program'
 import { ScaleMapCard } from './ScaleMap'
 import { scaleMapFor } from './scaleMaps'
 import { KIND_ICONS, KIND_LABELS } from './stepKinds'
-import { referencesOf, theoryFor, type TheoryCard } from './theory'
-import type { Chart } from '../music/chart'
-import { TheoryCardView } from './TheoryPictures'
+import { referencesOf, theoryFor, tipsFor } from './theory'
+import { StepPictureView, TheoryCardView } from './TheoryPictures'
 import { stopListening } from './listen'
-import { transposeFor } from './theoryMusic'
+import { keyText, transposeFor } from './theoryMusic'
 import { rememberStep, useLessonProgress } from './useLessonProgress'
-import { EXCERPT_BARS, excerptCard, PHONE_EXCERPT_BARS, STAGE_OF } from './songExcerpt'
+import { EXCERPT_BARS, PHONE_EXCERPT_BARS } from './songExcerpt'
+import { stepKey, stepPictures } from './stepPictures'
 import { useNarrowScreen } from '../ui/useNarrowScreen'
 import { useStepSong } from './useStepSong'
+import { LessonRecordings } from './LessonRecordings'
 
 /** The step named by the page's address (?id=), or undefined. */
 function stepOfUrl(): LessonStep | undefined {
@@ -30,26 +35,14 @@ function stepOfUrl(): LessonStep | undefined {
   return ALL_STEPS.find((item) => item.id === id)
 }
 
-// The stage of a song step's left hand, by what its link asks of it
-
-/**
- * The card of the first bars of a song step's song, at the step's stage, in the key the page
- * draws in, with chord names or numerals, `bars` long (none until the song is loaded).
- */
-function excerptCardsOf(step: LessonStep, song: Chart | null, keyPc: number, roman: boolean, bars: number): TheoryCard[] {
-  const stage = step.kind === 'listen' ? 3 : (step.link?.leftHand ? STAGE_OF[step.link.leftHand] : undefined)
-  if (!song || !stage) return []
-  return [{ ...excerptCard(song, stage, step.link?.pattern, step.kind === 'listen', keyPc, roman, bars), match: () => true }]
-}
-
 /** Show a step's instructions, music, and unit context before opening its exercise. */
 export function LessonStepPage() {
   const step = stepOfUrl()
-  const { progress, markDone, toggleTick } = useLessonProgress()
-  // The key the theory's pictures are drawn in (the step's key first), with chord names or Roman numerals
+  const { progress, markDone, toggleTick, keepRecording } = useLessonProgress()
+  // The key the theory is shown in, pictures and texts (the step's key first), with chord names or Roman numerals
   const [keyPc, setKeyPc] = useState<number | null>(null)
   const [roman, setRoman] = useState(false)
-  // The song a song step plays, for the picture of its first bars
+  // The step's song, for the picture of its first bars and the key of its theory
   const song = useStepSong(step)
   const narrow = useNarrowScreen()
   // The Lessons tab shows this step again when it is opened next
@@ -80,10 +73,13 @@ export function LessonStepPage() {
 
   const map = step.kind === 'improvise' && step.link?.song ? scaleMapFor(step.link.song) : undefined
   const references = referencesOf(step)
-  const pictureKey = keyPc ?? step.link?.key ?? song?.key ?? 0
-  const cards = [...excerptCardsOf(step, song, pictureKey, roman, narrow ? PHONE_EXCERPT_BARS : EXCERPT_BARS), ...theoryFor(step)]
+  const playKey = stepKey(step, song)
+  const pictureKey = keyPc ?? playKey
+  const cards = theoryFor(step)
+  const tips = tipsFor(step)
+  const pictures = stepPictures(step, song, narrow ? PHONE_EXCERPT_BARS : EXCERPT_BARS)
   const view = { keyPc: pictureKey, transpose: transposeFor(pictureKey), roman }
-  const where = place ? `${place.unit.number ? `Unit ${place.unit.number}` : place.unit.title} · Week ${place.week}` : ''
+  const where = place ? `Unit ${place.unit.number} · Week ${place.week}` : ''
 
   return (
     <div className="app lessons">
@@ -105,27 +101,6 @@ export function LessonStepPage() {
           <p>{place.unit.introduction}</p>
         </section>}
 
-        <section className="lesson-panel" aria-labelledby="lesson-todo">
-          <h2 id="lesson-todo">What to do</h2>
-          <p className="lesson-what">{step.what}</p>
-          <dl className="lesson-meta">
-            <div><dt>Done when</dt><dd>{step.done}</dd></div>
-            <div><dt>How long</dt><dd>{step.minutes[0]} to {step.minutes[1]} minutes</dd></div>
-            {step.link?.bpm && <div><dt>Tempo</dt><dd>{step.link.bpm} BPM (start slower if you need to)</dd></div>}
-            {step.link?.key !== undefined && <div><dt>Key</dt><dd>{noteName(step.link.key, true)}</dd></div>}
-          </dl>
-        </section>
-
-        <section className="lesson-panel" aria-labelledby="lesson-why">
-          <h2 id="lesson-why">Why</h2>
-          <p>{step.why}</p>
-        </section>
-
-        {place && lastInUnit && <section className="lesson-panel" aria-labelledby="lesson-unit-recap">
-          <h2 id="lesson-unit-recap">Unit recap</h2>
-          <p>{place.unit.recap}</p>
-        </section>}
-
         {cards.length > 0 && <section className="lesson-theory" aria-labelledby="lesson-theory">
           <div className="lesson-theory-head">
             <h2 id="lesson-theory">The theory</h2>
@@ -140,8 +115,52 @@ export function LessonStepPage() {
               <button className="chip" aria-pressed={roman} onClick={() => setRoman(true)}>Roman numerals</button>
             </div>
           </div>
-          {pictureKey !== 0 && <p className="sight-hint">The theory below is explained in C; its pictures are drawn in {prettyNoteName(pictureKey)}, the key you play in.</p>}
+          <p className="sight-hint">{pictureKey === playKey
+            ? `Shown in ${prettyNoteName(playKey)}, the key of this step. Choose another key to see the same theory there.`
+            : `Shown in ${prettyNoteName(pictureKey)}. This step is played in ${prettyNoteName(playKey)}.`}</p>
           {cards.map((card) => <TheoryCardView key={card.id} card={card} view={view} />)}
+        </section>}
+
+        <section className="lesson-panel" aria-labelledby="lesson-todo">
+          <h2 id="lesson-todo">What to do</h2>
+          <ol className="lesson-what">{step.what.map((line) => <li key={line}>{line}</li>)}</ol>
+          {pictures.map((picture) => <StepPictureView key={picture.id} picture={picture} />)}
+          {tips.length > 0 && <div className="lesson-tips">
+            {tips.map((tip) => <div key={tip.id} className="lesson-tip">
+              <h3>{tip.title}</h3>
+              {tip.text.map((paragraph) => <p key={paragraph}>{keyText(paragraph, playKey)}</p>)}
+            </div>)}
+          </div>}
+          <dl className="lesson-meta">
+            <div><dt>Done when</dt><dd>{step.done}</dd></div>
+            <div><dt>How long</dt><dd>{step.minutes[0]} to {step.minutes[1]} minutes</dd></div>
+            {step.link?.bpm && <div><dt>Tempo</dt><dd>{step.link.bpm} BPM (start slower if you need to)</dd></div>}
+            {step.link?.key !== undefined && <div><dt>Key</dt><dd>{noteName(step.link.key, true)}</dd></div>}
+          </dl>
+        </section>
+
+        {step.stuck && <section className="lesson-panel" aria-labelledby="lesson-stuck">
+          <h2 id="lesson-stuck">If you get stuck</h2>
+          <dl className="lesson-stuck">
+            {step.stuck.map(([problem, remedy]) => <div key={problem}><dt>{problem}</dt><dd>{remedy}</dd></div>)}
+          </dl>
+        </section>}
+
+        <LessonRecordings step={step} kept={progress.kept ?? {}} onKeep={keepRecording} />
+
+        {step.about && <section className="lesson-panel" aria-labelledby="lesson-about">
+          <h2 id="lesson-about">About the song</h2>
+          {step.about.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        </section>}
+
+        <section className="lesson-panel" aria-labelledby="lesson-why">
+          <h2 id="lesson-why">Why</h2>
+          <p>{step.why}</p>
+        </section>
+
+        {place && lastInUnit && <section className="lesson-panel" aria-labelledby="lesson-unit-recap">
+          <h2 id="lesson-unit-recap">Unit recap</h2>
+          <p>{place.unit.recap}</p>
         </section>}
 
         {map && <ScaleMapCard map={map} keyPc={step.link?.key ?? map.tonic} />}
@@ -157,6 +176,12 @@ export function LessonStepPage() {
           </ul>
         </section>}
 
+
+        {references.length > 0 && <section className="lesson-refs" aria-labelledby="lesson-refs">
+          <h2 id="lesson-refs">References</h2>
+          <ul>{references.map((source) => <li key={source}>{source}</li>)}</ul>
+        </section>}
+
         <div className="lesson-page-actions">
           {step.link && <button className="button button-primary" onClick={() => navigate(lessonUrl(step.link!))}>
             <Icon name="start" /> Understood, start
@@ -164,11 +189,6 @@ export function LessonStepPage() {
           <button className="chip" aria-pressed={done} onClick={() => markDone(step.id)}>{done ? 'Done' : 'Mark done'}</button>
           <button className="chip" onClick={() => navigate(ROUTES.lessons)}>Back to the lessons</button>
         </div>
-
-        {references.length > 0 && <section className="lesson-refs" aria-labelledby="lesson-refs">
-          <h2 id="lesson-refs">References</h2>
-          <ul>{references.map((source) => <li key={source}>{source}</li>)}</ul>
-        </section>}
       </main>
     </div>
   )

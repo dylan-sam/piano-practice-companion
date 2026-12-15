@@ -37,7 +37,7 @@ interface MenuPage {
 const MENUS: Record<string, MenuPage> = {
   [ROUTES.home]: {
     title: 'Piano Practice Companion',
-    description: 'Play along with a band, train your ear, sightread and improvise on a MIDI keyboard, and follow a 57-week jazz piano program.',
+    description: 'Play along with a band, train your ear, sightread and improvise on a MIDI keyboard, and follow a 61-week jazz piano program.',
     items: [
       {
         title: 'Play along', icon: 'play', short: 'A band plays your charts',
@@ -65,8 +65,8 @@ const MENUS: Record<string, MenuPage> = {
         path: ROUTES.games,
       },
       {
-        title: 'Lessons', icon: 'lessons', short: '57 weeks of jazz piano and Bach',
-        description: 'A 57-week jazz piano program, 20 to 30 minutes a day: both hands and improvising from the first week, one song and one left-hand pattern at a time, then preludes improvised in the style of Bach. Each step opens the exercise it needs, already set up. Nothing is locked.',
+        title: 'Lessons', icon: 'lessons', short: '61 weeks of jazz piano and Bach',
+        description: 'A 61-week jazz piano program, 20 to 30 minutes a day: both hands and improvising from the first week, one song and one left-hand pattern at a time, then preludes improvised in the style of Bach. Each step opens the exercise it needs, already set up. Nothing is locked.',
         path: ROUTES.lessons,
       },
     ],

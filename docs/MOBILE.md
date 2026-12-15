@@ -133,10 +133,12 @@ in `ui/useNarrowScreen.ts`:
 
 The home screen puts its statistics and its tiles two to a row on phones (the
 week's minutes, the time by area and what to work on across both), and the
-Lessons tab's week circles shrink to fit a row. On a step's page, the Baroque
-preludes of Unit 10 are drawn 4 bars of block chords or two voices, 2 bars of
-eighth notes or 1 bar of sixteenths to a line (`preludeAbc` in `exercises/builder/baroque.ts`), so
-their notes keep a readable size on an upright phone.
+Lessons tab's week circles shrink to fit a row. On a step's page, the pictures
+of what to play show 2 bars of a song or an exercise on an upright phone (4
+wider), and the Baroque preludes of Unit 11 are drawn 4 bars of block chords or
+two voices, 2 bars of eighth notes or 1 bar of sixteenths to a line
+(`preludeAbc` in `exercises/builder/baroque.ts`), so their notes keep a readable
+size; the theory's key menu and chord buttons wrap under its title.
 
 Everything else (sound bank, exercises, saved tunes and settings, kept in the
 web view's storage) runs unchanged.

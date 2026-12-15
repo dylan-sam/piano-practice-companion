@@ -21,7 +21,7 @@ export function TodayLesson({ here = false }: { here?: boolean }) {
     <section className="today" aria-label="Today's lesson">
       <div className="today-text">
         <span className="today-kicker">
-          {next && place ? `Today's lesson · Week ${place.week} · ${place.unit.number ? `Unit ${place.unit.number}` : place.unit.title}` : 'Lessons'}
+          {next && place ? `Today's lesson · Week ${place.week} · Unit ${place.unit.number}` : 'Lessons'}
         </span>
         <strong className="today-title">{next ? next.title : `All ${weeks.length} weeks done`}</strong>
         <span className="today-progress">

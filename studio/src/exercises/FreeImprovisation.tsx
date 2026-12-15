@@ -2,7 +2,7 @@
 // progressions) while you improvise on a MIDI keyboard. Each key is written out on the chart as
 // you play, coloured by how it sits on the chord (improvisation.ts, toneColors.ts); the page is
 // wiped at each new chorus. A lesson step can open it on the chords of an exercise it builds (a
-// Baroque prelude of Unit 10), its melody left out.
+// Baroque prelude of Unit 11), its melody left out.
 
 import { SongTools } from './SongTools'
 import { useRecordings } from '../audio/useRecordings'

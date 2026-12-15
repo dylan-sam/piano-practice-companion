@@ -1,4 +1,4 @@
-// The Bach pieces of Unit 10 (docs/LESSONS.md), written as lead sheets: the right hand's line on the
+// The Bach pieces of Unit 11 (docs/LESSONS.md), written as lead sheets: the right hand's line on the
 // staff and the harmony as chord symbols, the left hand's bass after the slash. Bar by bar, in the
 // format of build-lesson-songs.mjs ("pitch:length", length in quarter notes, "r" a rest).
 //

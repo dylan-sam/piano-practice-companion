@@ -1,8 +1,8 @@
-// The pictures of a lesson step's theory cards (theory.ts): a staff engraved by abcjs from ABC
-// notation, and a progression drawn as chord boxes with their Roman numerals under them. Both are
-// written in C and drawn in the key chosen on the page (a card's `abcIn` writes its staff straight
-// in that key instead, with its own spelling), with chord names or Roman numerals, and both can be
-// heard (Listen).
+// The pictures of a lesson step's page: the theory cards' (theory.ts), a staff engraved by abcjs
+// from ABC notation and a progression drawn as chord boxes with their Roman numerals under them,
+// both written in C and drawn in the key chosen on the page, with chord names or Roman numerals
+// (and the cards' texts moved to that key); and the pictures of what to do (stepPictures.ts),
+// written in the step's own key. All can be heard (Listen).
 
 import { useEffect, useRef, useState } from 'react'
 import { loadAbcjs } from '../ui/abcjsLoad'
@@ -10,7 +10,8 @@ import { ChordSymbol } from '../ui/ChordSymbol'
 import { Icon } from '../ui/Icon'
 import { listen } from './listen'
 import type { ProgressionPicture, TheoryCard } from './theory'
-import { cardChord, progressionAbc, romanAbc } from './theoryMusic'
+import { cardChord, keyText, progressionAbc, romanAbc } from './theoryMusic'
+import type { StepPicture } from './stepPictures'
 
 const STAFF_WIDTH = 520 // abcjs layout width (narrower on a phone, so the notes keep their size); the drawing then scales to the card
 
@@ -19,22 +20,22 @@ export interface PictureKey { keyPc: number; transpose: number; roman: boolean }
 
 /**
  * A short staff, in the text colour of the theme; it scales with the card (laid out for its width
- * when drawn). `writtenIn`: the key the ABC is written in, for its Roman numerals (C unless said).
+ * when drawn). Its chord names become Roman numerals of C when asked (it is written in C).
  */
-export function Staff({ abc, label, view, writtenIn = 0 }: { abc: string; label: string; view: PictureKey; writtenIn?: number }) {
+export function Staff({ abc, label, view }: { abc: string; label: string; view: PictureKey }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let cancelled = false
     void loadAbcjs().then((abcjs) => {
       if (cancelled || !ref.current) return
-      abcjs.renderAbc(ref.current, view.roman ? romanAbc(abc, writtenIn) : abc, {
+      abcjs.renderAbc(ref.current, view.roman ? romanAbc(abc) : abc, {
         responsive: 'resize',
         staffwidth: Math.min(STAFF_WIDTH, ref.current.clientWidth || STAFF_WIDTH),
         visualTranspose: view.transpose,
         jazzchords: true,
         foregroundColor: 'currentColor',
         paddingleft: 0,
-        paddingright: 0,
+        paddingright: 16, // room for the last note and the final barline, which abcjs may draw past its width
         paddingtop: 0,
         paddingbottom: 0,
         format: { gchordfont: '"Petaluma Script" 18', vocalfont: '"IBM Plex Sans Variable" 11', stretchlast: 1 },
@@ -44,7 +45,7 @@ export function Staff({ abc, label, view, writtenIn = 0 }: { abc: string; label:
     return () => {
       cancelled = true
     }
-  }, [abc, label, view.roman, view.transpose, writtenIn])
+  }, [abc, label, view.roman, view.transpose])
   // abcjs sizes its own box from the width of its parent: the outer box sets that width
   return <div className="theory-staff"><div ref={ref} /></div>
 }
@@ -94,24 +95,37 @@ function ListenButton({ abc, transpose, what }: { abc: string; transpose: number
   )
 }
 
-/** One theory card: its title, its paragraphs, its pictures (each with Listen) and where it comes from. */
+/** One theory card: its title, its paragraphs (in the key chosen), its pictures (each with Listen) and where it comes from. */
 export function TheoryCardView({ card, view }: { card: TheoryCard; view: PictureKey }) {
   return (
     <article className="theory-card" aria-labelledby={`theory-${card.id}`}>
       <h3 id={`theory-${card.id}`}>{card.title}</h3>
-      {card.text.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+      {card.text.map((paragraph) => <p key={paragraph}>{keyText(paragraph, view.keyPc)}</p>)}
       {card.progression && <>
         <Progression picture={card.progression} label={`${card.title}: the chords`} view={view} />
         <ListenButton abc={progressionAbc(card.progression.chords, view.transpose)} transpose={0} what={`the chords of ${card.title}`} />
       </>}
-      {card.abcIn && <>
-        <Staff abc={card.abcIn(view.keyPc)} label={`${card.title}, written on a staff`} view={{ ...view, transpose: 0 }} writtenIn={view.keyPc} />
-        <ListenButton abc={card.abcIn(view.keyPc)} transpose={0} what={`the staff of ${card.title}`} />
-      </>}
-      {card.abc && !card.abcIn && <>
-        <Staff abc={card.abc} label={`${card.title}, written on a staff`} view={card.inKey ? { ...view, transpose: 0, roman: false } : view} />
-        <ListenButton abc={card.abc} transpose={card.inKey ? 0 : view.transpose} what={`the staff of ${card.title}`} />
+      {card.abc && <>
+        <Staff abc={card.abc} label={`${card.title}, written on a staff`} view={view} />
+        <ListenButton abc={card.abc} transpose={view.transpose} what={`the staff of ${card.title}`} />
       </>}
     </article>
+  )
+}
+
+/**
+ * A picture of what to do (stepPictures.ts): a staff written in the key the step is played in,
+ * with chord names, what it shows, and Listen.
+ */
+export function StepPictureView({ picture }: { picture: StepPicture }) {
+  return (
+    <figure className="theory-card lesson-picture" aria-labelledby={`picture-${picture.id}`}>
+      <figcaption>
+        <h3 id={`picture-${picture.id}`}>{picture.title}</h3>
+        {picture.text.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+      </figcaption>
+      <Staff abc={picture.abc} label={picture.title} view={{ keyPc: 0, transpose: 0, roman: false }} />
+      <ListenButton abc={picture.abc} transpose={0} what={picture.title.toLowerCase()} />
+    </figure>
   )
 }

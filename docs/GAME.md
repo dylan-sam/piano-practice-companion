@@ -130,7 +130,7 @@ It is offered only where every note to play is known (`fallingNotes.ts`):
 | Melody and chords, or chords only, with the left hand at a lesson stage | the melody (unless chords only) and the left hand of the stage over the band's own timeline: the bass note of each chord held (stage 1), the chord's required notes on every beat (stage 2), or the band's piano pattern with its swing (stage 3), by the same rules as the lesson pictures (`lessons/songExcerpt.ts`, `handEvents`) |
 | Chords in any voicing and rhythm | nothing: the Display menu says why |
 
-In the Baroque prelude steps of the Lessons (Unit 10), a written figuration (or
+In the Baroque prelude steps of the Lessons (Unit 11), a written figuration (or
 the upper of two voices) falls in blue over the bass of each chord in orange; the steps of block chords in any
 rhythm have nothing to drop, and those of your own figuration drop the chord's
 notes on every beat, as a guide.

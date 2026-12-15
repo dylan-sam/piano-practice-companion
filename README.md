@@ -3,7 +3,7 @@
 An app for practising harmony at the piano with real songs: play along with a band on
 **38,307 chord charts**, train your ear to name chord progressions, sight-read
 chords and melodies and improvise on a MIDI keyboard, play retro arcade games
-that train the same skills, and follow a 57-week jazz piano program that ends with preludes improvised in the style of Bach. It runs in a desktop browser and as an Android or iOS app.
+that train the same skills, and follow a 61-week jazz piano program that ends with preludes improvised in the style of Bach. It runs in a desktop browser and as an Android or iOS app.
 
 The charts come from [ChoCo](https://github.com/smashub/choco), a large open
 chord corpus, checked and corrected for this project (see [the data](#the-data)).
@@ -45,7 +45,7 @@ Dark mode, light mode or your own colours are under **Appearance**.
 | **Ear Training** | [Name the progression](#name-the-progression), [Melodic Dictation](#melodic-dictation) |
 | **Sightreading** (MIDI keyboard) | [Chord Sightreading](#chord-sightreading), [Lead Sheet Sightreading](#lead-sheet-and-exercises-sightreading), [Exercises Sightreading](#lead-sheet-and-exercises-sightreading), [Lick Sightreading](#lick-sightreading) |
 | **Improvisation** (MIDI keyboard) | [Free Improvisation](#free-improvisation) |
-| **Lessons** | [a 57-week jazz piano program](#lessons) |
+| **Lessons** | [a 61-week jazz piano program](#lessons) |
 | **Games** (MIDI keyboard) | [Survival](#survival), [Runner](#runner), [Falling notes](#falling-notes), [Interval & Chord Invaders](#interval--chord-invaders), with [coins, missions, a streak, achievements and a studio room](#coins-missions-and-your-studio) |
 
 <img src="docs/images/home.png" alt="The home screen" width="640">
@@ -184,17 +184,21 @@ when it is in the scales the lesson suggests for that chord.
 
 ![The Lessons tab](docs/images/lessons.png)
 
-A 57-week jazz piano program of 20 to 30 minutes a day, in ten units (the first
+A 61-week jazz piano program of 20 to 30 minutes a day, in eleven units (the first
 song, the blues, the ii-V-I, the minor ii-V-i, song form, altered dominants, the
-minor blues, ballad and bossa, modal playing, and Baroque improvisation: preludes
+minor blues, ballad and bossa, modal playing, a review that ends with a standard
+you learn on your own, and Baroque improvisation: preludes
 in the style of Bach built on the ii-V-I, journeys through the neighbouring keys
 and two voices in 3rds and 6ths, with Bach's own pieces as its songs: the
 Prelude in C major BWV 846, the Prelude in C minor BWV 999, the Little Prelude
-BWV 939 and the Minuet in G) and a review. Each week has hands
+BWV 939 and the Minuet in G). Each week has hands
 together, a song learnt in stages, improvising and ear training. Each step has a
-page that explains what to do and the theory behind it, with staves and
-progressions you can hear, then opens its screen already set up and ticks
-itself when the target is reached. Nothing is locked
+page with the theory behind it first, in the key you play in (staves,
+progressions and explanations follow the key you choose), then what to do as a
+short list of actions with the first bars to play drawn right under it and where
+the drill comes in the week's song; earlier songs come back to be played from
+memory or in a new key, and the recordings you keep are compared over the year; it opens
+its screen already set up and ticks itself when the target is reached. Nothing is locked
 ([docs/LESSONS.md](docs/LESSONS.md)).
 
 <img src="docs/images/lesson-step.png" alt="A lesson step's page" width="640">
@@ -654,7 +658,7 @@ authors. Google Play has no such restriction. This is not legal advice.
   Exploring Jazz Improvisation - Book 1* (Maricopa Open Digital Press, 2023,
   CC BY 4.0). The lesson songs' left-hand patterns follow J. Siskind, *Playing
   Solo Jazz Piano* (2022), M. Levine, *The Jazz Piano Book* (Sher Music, 1989)
-  and E. R. Winn, *How to Play Ragtime* (1913), in our own notes. Unit 10's
+  and E. R. Winn, *How to Play Ragtime* (1913), in our own notes. Unit 11's
   Baroque preludes follow J. Mortensen, *The Pianist's Guide to Historic
   Improvisation* (Oxford University Press, 2020), A. Gross, "The Improvisation
   of Figuration Preludes" (*Journal of Music Theory Pedagogy* 27, 2013) and

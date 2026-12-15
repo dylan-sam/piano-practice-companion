@@ -1,4 +1,4 @@
-// Baroque preludes (the Lessons tab's Unit 10, docs/LESSONS.md): the sections a prelude is built
+// Baroque preludes (the Lessons tab's Unit 11, docs/LESSONS.md): the sections a prelude is built
 // from, their chords one a bar, the three upper voices the right hand plays over the bass, and the
 // figurations that break those voices into a constant pattern, as in J. S. Bach's figuration
 // preludes (Mortensen, The Pianist's Guide to Historic Improvisation, ch. 2; Gross, "The
@@ -589,11 +589,12 @@ function staffBars(notes: NamedNote[], bars: number): StaffEvent[][] {
  * two-voice textures, the upper stems up), the bass in the left hand (two half notes a bar in
  * Bach's figure, as he writes it), 4 bars a system in block chords and in two voices, 2 in eighth
  * notes and 1 in sixteenths. Each note is spelled as a note of its chord (the F♯ of E minor).
+ * `bars`: only the first bars (a lesson page's picture of a long section).
  */
-export function preludeAbc(section: Section, mode: Mode, texture: Texture, journey: Journey = {}, key = 0): string {
+export function preludeAbc(section: Section, mode: Mode, texture: Texture, journey: Journey = {}, key = 0, bars = Infinity): string {
   const { chords, line, inner, bass } = voiceSection(section, mode, key, texture, journey)
   const two = isTwoVoice(texture)
-  const write = (notes: NamedNote[]) => abcBars(staffBars(notes, chords.length), key, mode).split(' | ')
+  const write = (notes: NamedNote[]) => abcBars(staffBars(notes, chords.length), key, mode).split(' | ').slice(0, bars)
   const named = write(two ? line : [...line, ...inner]).map((bar, i) => `"${chordName(chords[i][0]!)}"${bar}`)
   const lower = two ? write(inner) : []
   const low = write(bass)
