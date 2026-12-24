@@ -211,11 +211,7 @@ function HomeScreen({ page }: { page: MenuPage }) {
       </section>
       <PracticeStats />
       <footer className="home-footer">
-        Chord data from <a href="https://github.com/smashub/choco">ChoCo</a> (CC BY 4.0).
-        Studio is based on <a href="https://github.com/canbmaj7/openstand">OpenStand</a> (AGPL-3.0).
-        Piano: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano</a> by Alexander Holm (CC BY 3.0).{' '}
-        <a href={`${import.meta.env.BASE_URL}source.zip`}>Source</a>
-        {' · '}<a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
         <div className="home-reset"><BackupData /><DeleteAllData /><RecoverAppSongs /></div>
       </footer>
     </div>

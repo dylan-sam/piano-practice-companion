@@ -11,8 +11,28 @@ const chord = (symbol: string) => {
 describe('rootless voicings (the band\'s comping and the left-hand patterns share them)', () => {
   it('takes the alterations written', () => {
     expect(rootlessVoicings(chord('G7b9b13'))[0].map((i) => i % 12)).toEqual([4, 8, 10, 1])
-    expect(rootlessVoicings(chord('G7b9'))[0].map((i) => i % 12)).toEqual([4, 9, 10, 1])
+    // A natural 13 rubs against an altered ninth: G7b9 takes the fifth, G13b9 keeps its 13
+    expect(rootlessVoicings(chord('G7b9'))[0].map((i) => i % 12)).toEqual([4, 7, 10, 1])
+    expect(rootlessVoicings(chord('G13b9'))[0].map((i) => i % 12)).toEqual([4, 9, 10, 1])
+    expect(rootlessVoicings(chord('G7b5'))[0].map((i) => i % 12)).toEqual([4, 6, 10, 2])
+    expect(rootlessVoicings(chord('G7susb9'))[0].map((i) => i % 12)).toEqual([5, 7, 10, 1])
     expect(rootlessVoicings(chord('G7alt'))[0].map((i) => i % 12)).toEqual([4, 8, 10, 3])
+  })
+})
+
+describe('chords played as written (from OpenStand #199)', () => {
+  it('plays the flat sixth of C-b6, not a seventh', () => {
+    expect(chord('C-b6').quality).toBe('min')
+    expect(chordTones(chord('C-b6'))).toEqual([0, 3, 7, 8])
+    expect(closeVoicingTones(chord('C-b6'))).toEqual([0, 3, 7, 8])
+    expect(rootlessVoicings(chord('C-b6')).flat().map((i) => i % 12)).not.toContain(10)
+  })
+
+  it('voices the colours of major seventh and minor eleventh chords', () => {
+    expect(rootlessVoicings(chord('C^7#11'))[0]).toEqual([4, 6, 11, 14])
+    expect(rootlessVoicings(chord('C^7b5'))[0]).toEqual([4, 6, 11, 14])
+    expect(rootlessVoicings(chord('C^13'))[0]).toEqual([4, 9, 11, 14])
+    expect(rootlessVoicings(chord('C-11'))[0]).toEqual([3, 5, 10, 14])
   })
 })
 
@@ -35,7 +55,9 @@ describe('chart qualities sent by the catalog', () => {
     expect(chordTones(chord('C+7'))).toEqual([0, 4, 8, 10])
     expect(chord('C7sus').quality).toBe('sus7')
     expect(chord('C13sus').quality).toBe('sus7')
-    expect(chord('C11').quality).toBe('dom7')
+    // C11 is a ninth chord with the fourth in place of the third
+    expect(chord('C11').quality).toBe('sus7')
+    expect(chord('C7#11').quality).toBe('dom7')
     expect(chord('C13').quality).toBe('dom7')
     expect(chord('C5').quality).toBe('power')
     expect(chord('C1').quality).toBe('root')

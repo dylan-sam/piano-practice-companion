@@ -12,12 +12,24 @@ exercises, the Display menu, Android and iOS apps, a link to the source code,
 and lead sheets (a melody over the chords, drawn with abcjs), and the removal of
 OpenStand's example songs, telemetry and submission action.
 
+**Taken from later OpenStand versions** (checked against its history up to #239,
+2026-12-23; re-written in this code, which has moved far from OpenStand's): random
+keys (#124), the export ideas (#1, #70, #122, #126), the sheet sizes (#80), the chords
+played as written (#199: C-b6, C^7#11, C^13, C-11, C7b5, C7susb9, and no natural 13 on
+a 7b9 or 7#9 unless written; C11 is a 9sus4 chord), comping in phrases (#201), the
+jazz pianist, the drummer's head on the hi-hat, the walking bass that breathes and
+the recorded double bass and drums (#200, #239), and the drawing four times a beat
+(#229, with the highlighter under the writing and the level meter moving rather than
+resizing, #239). See [The band](#the-band) and [Drawing while playing](#drawing-while-playing).
+
 - [Screens](#screens)
 - [Styles and piano patterns](#styles-and-piano-patterns)
 - [Charts on screen](#charts-on-screen)
 - [Lead sheets](#lead-sheets)
 - [The Display menu](#the-display-menu)
 - [Tunes and playlists](#tunes-and-playlists)
+- [The band](#the-band)
+- [Drawing while playing](#drawing-while-playing)
 - [Playback without clicks](#playback-without-clicks)
 - [Building and running](#building-and-running)
 - [Code map](#code-map)
@@ -267,6 +279,18 @@ The Melody strip's name is a menu of the melody's instrument (`src/audio/melodyI
 the melody track (so the audio and MIDI exports have it, whatever program a chart
 gives its melody), and the player locks it on channel 3 (`Player.setProgram`, the
 channel's preset lock), so a change is heard at once, through loops and seeks.
+The double bass (Acoustic Bass, program 32) and the drum kit (GS kits 0 Standard and 32
+Jazz: kick, snare, cross-stick, hi-hat closed, pedal and open, toms, ride, ride bell,
+crash) are recordings: Meatbass by Karoryfer Samples and Virtuosity Drums by Versilian
+Studios and Karoryfer Samples, both public domain (CC0), put in by
+`scripts/add-recorded-band.mjs` (adapted from OpenStand's `recorded-sounds.mjs`, #200 and
+#239; the addresses of the 366 files are in `scripts/recorded-band.txt`). The bass has
+every third semitone in three dynamics, the middle one in two takes; the drums mix
+their close, overhead and room microphones, in up to five dynamics with alternating
+takes; the other keys of the kits stay GeneralUser GS's. Each sound is brought to the
+loudness of the one it replaces (measured through the synthesizer, three passes), so
+the Mixer's balance does not move; the loudest strokes are rounded off just below full
+scale rather than cut. About 1.7 MB more (8.4 MB in all).
 Violin and flute were added to the sound bank from GeneralUser GS
 (`scripts/add-melody-instruments.mjs`, Ogg Vorbis samples, about 370 KB). The piano
 (program 0, the band's piano, the melody's piano and the MIDI keyboard's sound) is the
@@ -274,7 +298,7 @@ Salamander Grand Piano, a Yamaha C5 recorded by Alexander Holm (CC BY 3.0), put 
 `scripts/add-salamander-piano.mjs` from the 30 notes of the Tone.js set (A0 to C8, every
 minor third; mono, 32 kHz, 9 seconds with a fade, Ogg Vorbis, about 1.7 MB), raised to the
 loudness of the old piano so the Mixer's balance does not move. The bank's address carries
-its version (`?v=3`) so a browser fetches the new one. Its parts:
+its version (`?v=4`) so a browser fetches the new one. Its parts:
 
 | Part | Channel | Notes |
 |---|---|---|
@@ -515,6 +539,34 @@ like a pause, with a mark (`.chord-start`). Play then goes on from there
 play-from-the-beginning button, a new loop, and **Start from the beginning
 again** in the helper forget it.
 
+## The band
+
+How the band plays, after OpenStand's later work (#201, #239), written again for this code:
+
+- **Comping in phrases** (`src/engine/phrases.ts`, the phrases in `src/styles/phrases.ts`):
+  in Swing, Ballad and Bossa Nova the piano plays ideas of two or four bars (a figure,
+  its answer, a rest) instead of an unrelated rhythm in each bar, never the same idea
+  twice in a row; a hit half a beat before a chord change plays the coming chord (a
+  push). A new chorus starts a new phrase; bars with more than two chords, chords
+  shorter than a beat and 6/8 bars play the style's rhythms. A style gets them through
+  `CompPart.phrases`.
+- **The jazz pianist** (`src/engine/pianist.ts`): in those styles and the Jazz Waltz
+  (`CompPart.lined`, Kelly's figures kept), the rootless voicings of the whole form are
+  chosen at once, as one line: the top note rises through one 16-beat phrase and comes
+  down through the next, in small steps, between C4 and E5, the lowest note above E3
+  (the bass's room), with no minor ninth. A short stab rings on where nothing follows
+  it; the hands sit 6 to 16 ticks behind the beat, the top voice a little louder.
+- **The drummer** (`src/styles/headDrums.ts`): with more than one chorus, a swing
+  drummer (Swing, Jazz Waltz) plays the first chorus on the hi-hat (open on 1 and 3,
+  closed on 2 and 4) and moves to the ride for the solos.
+- **The walking bass breathes** (`breathe` in `src/engine/bass.ts`): the band's own
+  walking line (Swing, without a piano pattern) swells and falls over a few bars, no
+  two notes alike, an off-beat now and then half swallowed, notes of slightly
+  different lengths, and now and then the last beat of a chord kicks into the next
+  one with a quiet repeat on its "and". Its notes stay as written; a piano pattern the
+  player studies (walking bass, boogie) is played exactly. A jazz pattern bass (the
+  Jazz Waltz) varies its touch.
+
 **Jazz Waltz** (`src/styles/jazzWaltz.ts`): drums and bass from OpenStand's
 jazz-waltz.ts (ride on 1, 2 and the "and" of 2, hi-hat pedal on 2 and 3, a
 feathered kick, an occasional snare comment; a bass mixing a held root, root
@@ -556,6 +608,21 @@ sends back (errors when a song loads).
 (`usePlayer`), so the menu shows without waiting for the band, the
 engraver or the exercises (the first download went from 1.2 MB to 0.34 MB of
 script).
+
+## Drawing while playing
+
+The Chord Player and the Lead Sheet Player follow the band four times a beat, not on
+every frame (from OpenStand #229; `src/ui/followSteps.ts`): the position is kept only when
+it moves on a step of a beat (`sameMoment`), so the screen is drawn again 8 times a second
+at 120 BPM instead of 60. The highlighter heads for the end of the step and the browser
+moves it there (`src/ui/Highlight.tsx`: a CSS transition of the step's length, at the
+band's tempo; a new bar starts from its left edge; on a lead sheet the highlight's width
+glides the same way). It lies under the writing of the bar (`.bar { isolation: isolate }`,
+`z-index: -1`) instead of being blended with it (`mix-blend-mode`), which a phone would
+have to work out again at every step; and the Mixer's level meter moves (`transform`)
+instead of changing size, so nothing around it is laid out again (#239). The exercises
+keep following every frame (their playheads and judging need it); a chart without a tempo
+(`bpm` left out) draws its highlighter where it is, as before.
 
 ## Playback without clicks
 
@@ -615,9 +682,9 @@ Then start `python server.py` from the project root and open
 
 See [docs/MOBILE.md](../docs/MOBILE.md) for the phone apps.
 
-The build writes `dist/source.zip`, linked from the home page's footer (the players' Source
-button and the footer also link the GitHub repository): the
-editable source code and the licenses, as the AGPL asks. The database is not
+The build writes `dist/source.zip`, the editable source code and the licenses as one
+download; the app itself links the GitHub repository from the home page's footer, as the
+AGPL asks. The database is not
 in it; it is rebuilt with the project's scripts ([the data](../docs/DATA.md)).
 
 ## Code map
@@ -652,6 +719,8 @@ module of the same folder differ only in case (say `ui/Tone.tsx` and
   Paul Rosen and Gregory Dyke.
 - The GeneralUser GS sound bank: its own terms, in
   `public/soundfonts/GeneralUser-GS-LICENSE.txt`.
+- The double bass and the drums: Meatbass by Karoryfer Samples and Virtuosity Drums by
+  Versilian Studios and Karoryfer Samples, public domain (CC0 1.0).
 - The piano: Salamander Grand Piano by Alexander Holm, CC BY 3.0
   (https://creativecommons.org/licenses/by/3.0/), samples from the Tone.js audio set; how they
   were changed is in `public/soundfonts/Salamander-LICENSE.txt`.

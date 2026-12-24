@@ -3,7 +3,7 @@
 // No SpessaSynth import here, so the export can use it without loading the live player.
 
 // The sound bank; its query names its version, so a browser fetches it again when it changes (2: violin and flute added; 3: the Salamander piano)
-export const SOUNDFONT_URL = `${import.meta.env.BASE_URL}soundfonts/openstand.sf3?v=3`
+export const SOUNDFONT_URL = `${import.meta.env.BASE_URL}soundfonts/openstand.sf3?v=4`
 
 // About +10 dB: brings the band from around -28 dBFS (RMS) to the level of other music
 const MASTER_GAIN = 3.2

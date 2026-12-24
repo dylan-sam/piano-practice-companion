@@ -1,8 +1,9 @@
 import type { Chart } from '../music/chart'
 import { JAZZ_WALTZ, WALTZ_DOWNBEAT_BASS } from '../styles/jazzWaltz'
 import { compoundStyle } from '../styles/compound'
+import { headDrums } from '../styles/headDrums'
 import type { StyleDefinition } from '../styles/types'
-import { generateBass } from './bass'
+import { breathe, generateBass } from './bass'
 import { generateBassPattern, type BassPatternId } from './bassPatterns'
 import { generateComp, pedalChanges } from './comp'
 import { generatePianoPattern, PIANO_PATTERNS, usesWalkingBass } from './pianoPatterns'
@@ -58,15 +59,16 @@ export function bassEventsForStyle(
     if (!walking) throw new Error('Swing walking bass pattern is missing')
     // Whether a tick falls in a compound bar (counted from a little before each bar's start)
     const compoundBar = (tick: number) => timeline.bars.some((bar) => bar.compound && tick >= toTicks(bar.start) - BAR_EDGE && tick < toTicks(bar.start + bar.beats) - BAR_EDGE)
-    const walked = generatePianoPattern(timeline, walking, style.swing)
-      .filter((event) => event.channel === CHANNELS.bass && !compoundBar(event.tick))
+    // The band's own line breathes (bass.ts breathe); a pattern the player studies stays as written
+    const walked = breathe(generatePianoPattern(timeline, walking, style.swing)
+      .filter((event) => event.channel === CHANNELS.bass && !compoundBar(event.tick)), timeline.slots, style.swing)
     const compoundSlots = timeline.slots.filter((slot) => slot.compound)
     return compoundSlots.length ? [...walked, ...generateBass(compoundSlots, compound.bass, style.swing)].sort((a, b) => a.tick - b.tick) : walked
   }
   if (pattern && (style.id === 'blues' || style.id === 'straight pop/rock')) return []
   // Under a Jazz Waltz piano pattern (chords on 2 and 3) the bass holds each chord's root
   if (pattern && style.id === JAZZ_WALTZ.id) return generateBass(timeline.slots, WALTZ_DOWNBEAT_BASS, style.swing)
-  return generateBass(timeline.slots, style.bass, style.swing, compound.bass)
+  return generateBass(timeline.slots, style.bass, style.swing, compound.bass, style.family === 'jazz')
 }
 
 /**
@@ -120,7 +122,8 @@ export function arrange(
       program: style.drums.kit,
       pan: 64,
       reverb: 12,
-      events: generateDrums(timeline.bars, style.drums, swing, timeline.clicks, compound.drums),
+      // With more than one chorus, a swing drummer keeps the head on the hi-hat and the solos on the ride
+      events: generateDrums(timeline.bars, style.drums, swing, timeline.clicks, compound.drums, choruses > 1 ? headDrums(style) : undefined),
     },
     ...(chart.melody?.notes.length && parts.melody !== false ? [{
       name: 'Melody',

@@ -1,6 +1,7 @@
 // Recordings (next to Practice): a take of the band and the MIDI keys, listed, renamed,
 // downloaded and deleted; hidden on endless lines. Edit Song and Pattern Creator on a sightreader
-// open the song in a player and come back with it. The top bar's Source button leads to GitHub.
+// open the song in a player and come back with it. The players' top bar has no Source button (the
+// home page links GitHub), and Display stays in the bar on a phone.
 
 import { expect, test } from '@playwright/test'
 import { barNumber, fakeMidiKeyboard, setTempo, tapMidiKey } from './helpers'
@@ -74,7 +75,11 @@ test('Edit Song on Chord Sightreading opens the song in the Chord Player\'s edit
   await expect(page.locator('.sheet-title')).toContainText('Avalon', { timeout: 30_000 })
 })
 
-test('the top bar\'s Source button leads to the GitHub repository', async ({ page }) => {
-  await page.goto('/play-along/chords')
-  await expect(page.locator('a.topbar-link')).toHaveAttribute('href', 'https://github.com/dylan-sam/piano-practice-companion')
+test('the players have no Source button, and keep Display in the bar on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const path of ['/play-along/chords', '/play-along/lead-sheets']) {
+    await page.goto(path)
+    await expect(page.locator('.topbar').getByRole('button', { name: 'Display' })).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('.topbar').getByRole('link', { name: /Source|GitHub/ })).toHaveCount(0)
+  }
 })

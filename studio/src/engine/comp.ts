@@ -1,6 +1,8 @@
 import { closeVoicingTones, rootlessVoicings, type Chord } from '../music/chords'
 import type { CompHit, CompPart } from '../styles/types'
-import { chance, humanize, rand, swingPlacer, toTicks, type NoteEvent } from './events'
+import { chance, clampVelocity, humanize, rand, swingPlacer, toTicks, type NoteEvent } from './events'
+import { planPhrases } from './phrases'
+import { ring, Touch, voiceLine, type Stroke } from './pianist'
 import { patternFor } from './meter'
 import type { Slot } from './timeline'
 
@@ -51,60 +53,94 @@ function chooseVoicing(chord: Chord, kind: CompPart['voicing'], prev: number[]):
 
 // Chords lasting 3 beats in a style written for 4 play beats 1, 2 and 4 of a 4-beat rhythm;
 // chords in a compound meter (6/8) play `compound`, the style's 6/8 rhythms, with straight eighths.
+// A style with phrases (CompPart.phrases) comps in ideas over several bars (phrases.ts), and its
+// rootless piano is voiced once all its strokes are known, as one line (pianist.ts); so is a part
+// marked `lined` (the Jazz Waltz, whose rhythms stay Wynton Kelly's figures).
 export function generateComp(slots: Slot[], part: CompPart, swing: number, countIn: number, compound: CompPart = part): NoteEvent[] {
   const events: NoteEvent[] = []
   let prev: number[] = []
+  const partOf = (slot: Slot) => (slot.compound ? compound : part)
+  const phrased = planPhrases(slots, partOf)
+  const lined = (slot: Slot, p: CompPart) => p.voicing === 'rootless' && !slot.compound && (!!p.phrases || !!p.lined)
+  // The strokes of the lined piano, voiced together after the loop
+  const played: { slot: Slot; at: number; written: number; velocity: number; stroke: Stroke }[] = []
 
   slots.forEach((slot) => {
-    const { rhythms, anticipation = 0 } = slot.compound ? compound : part
+    const active = partOf(slot)
+    const { rhythms, anticipation = 0 } = active
     const feel = slot.compound ? 0.5 : swing
-    const voicing = chooseVoicing(slot.chord, part.voicing, prev)
+    const planned = phrased.get(slot)
+    const line = slot.measure !== -1 && lined(slot, active)
+    const voicing = line ? prev : chooseVoicing(slot.chord, active.voicing, prev)
     prev = voicing
 
     if (slot.measure === -1) {
       // Final chord: one long hit with the root in the left hand
-      const notes = [slot.chord.root + 36, ...voicing]
+      // (a lined piano has kept no voicing of its own: it takes the nearest one afresh)
+      const last = voicing.length ? voicing : chooseVoicing(slot.chord, active.voicing, [])
+      const notes = [slot.chord.root + 36, ...last]
       for (const note of notes) {
-        events.push({ tick: toTicks(slot.start), channel: CHANNEL, note, velocity: part.velocity[1], duration: toTicks(slot.beats - 0.5) })
+        events.push({ tick: toTicks(slot.start), channel: CHANNEL, note, velocity: active.velocity[1], duration: toTicks(slot.beats - 0.5) })
       }
       return
     }
 
-    // Turn [at, duration, velocity] comp hits into objects
-    const timed = (rhythm: CompHit[][] | undefined) => rhythm?.map((hits) => hits.map(([at, dur, vel]) => ({ at, dur, vel })))
-    const byLength = Object.fromEntries(Object.entries(rhythms).map(([length, options]) => [length, timed(options)]))
-    const hits: CompHit[] = patternFor(byLength, slot.beats, !!slot.compound, { at: 0, dur: 0.6, vel: undefined }).map(
-      ({ at, dur, vel }): CompHit => [at, dur, vel],
-    )
+    let hits: CompHit[]
+    if (planned) {
+      hits = planned
+    } else {
+      // Turn [at, duration, velocity] comp hits into objects
+      const timed = (rhythm: CompHit[][] | undefined) => rhythm?.map((hits) => hits.map(([at, dur, vel]) => ({ at, dur, vel })))
+      const byLength = Object.fromEntries(Object.entries(rhythms).map(([length, options]) => [length, timed(options)]))
+      hits = patternFor(byLength, slot.beats, !!slot.compound, { at: 0, dur: 0.6, vel: undefined }).map(
+        ({ at, dur, vel }): CompHit => [at, dur, vel],
+      )
+      // Sometimes anticipate the chord by an eighth (the phrases write their own pushes)
+      if (hits.length && hits[0][0] === 0 && slot.start > countIn && chance(anticipation)) {
+        hits[0] = [-0.5, hits[0][1] + (1 - feel), hits[0][2]]
+      }
+    }
     if (!hits.length) return
 
-    // Sometimes anticipate the chord by an eighth
-    if (hits[0][0] === 0 && slot.start > countIn && chance(anticipation)) {
-      hits[0] = [-0.5, hits[0][1] + (1 - feel), hits[0][2]]
-    }
-
     const placed = swingPlacer(hits.map(([at]) => at), feel)
-    for (const [at, duration, vel] of hits) {
-      const velocity = vel ?? rand(part.velocity[0], part.velocity[1])
+    for (const [i, [at, written, vel]] of hits.entries()) {
+      const velocity = vel ?? rand(active.velocity[0], active.velocity[1])
+      if (line) {
+        played.push({ slot, at, written, velocity, stroke: { at: slot.start + placed(at), chord: slot.chord, phrase: Math.floor((slot.start - countIn) / 16) } })
+        continue
+      }
+      // The phrases say where the chords fall; a stab rings as long as there is room for it
+      const duration = planned ? ring(written, (hits[i + 1]?.[0] ?? slot.beats) - at) : written
       for (const note of voicing) {
-        events.push(
-          humanize(
-            {
-              tick: toTicks(slot.start + placed(at)),
-              channel: CHANNEL,
-              note,
-              velocity,
-              duration: toTicks(duration),
-            },
-            6,
-            4,
-          ),
-        )
+        events.push(humanize({ tick: toTicks(slot.start + placed(at)), channel: CHANNEL, note, velocity, duration: toTicks(duration) }, 6, 4))
       }
     }
   })
 
-  return events
+  // The lined piano: one line over the form, a touch behind the beat, the top voice sung out
+  const line = voiceLine(played.map((p) => p.stroke))
+  const touch = new Touch()
+  played.forEach(({ slot, at, written, velocity, stroke }, i) => {
+    const before = played[i - 1]
+    if (!before || before.stroke.phrase !== stroke.phrase) touch.newPhrase()
+    const next = played[i + 1]?.stroke.at ?? Infinity
+    const length = ring(written, Math.min(next, slot.start + slot.beats) - stroke.at)
+    const tick = toTicks(stroke.at) + touch.late(!Number.isInteger(at))
+    const lean = velocity + touch.lean(length, before?.slot === slot)
+    line[i].forEach((note, voice) => {
+      const melody = voice === line[i].length - 1
+      const roll = voice && Math.round(rand(0, 3)) // the fingers never land quite together
+      events.push({
+        tick: tick + roll,
+        channel: CHANNEL,
+        note,
+        velocity: clampVelocity(lean + (melody ? 5 : voice ? -3 : 0)),
+        duration: Math.max(1, toTicks(length) - roll),
+      })
+    })
+  })
+
+  return events.sort((a, b) => a.tick - b.tick)
 }
 
 // Piano pedal for legato styles: lifted as each new chord sounds and pressed again just after,

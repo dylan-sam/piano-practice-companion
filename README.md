@@ -587,9 +587,10 @@ OpenStand, which is under the AGPL, so the app and the rest of this project's
 code are too. You may use, change and share it, also commercially, as long as
 everyone who uses your version, including over a network, can get its source
 code under the same license. The app links to its own source for that reason:
-the home page's footer to `source.zip`, and the players' Source button and the footer to the GitHub repository
-([dylan-sam/piano-practice-companion](https://github.com/dylan-sam/piano-practice-companion))
-next to it.
+the home page's footer links the GitHub repository
+([dylan-sam/piano-practice-companion](https://github.com/dylan-sam/piano-practice-companion)),
+which also holds the licences and the credits (ChoCo, OpenStand, the Salamander
+Grand Piano).
 
 **Data: [CC BY 4.0](data/LICENSE.md).** The database and the catalogs built
 from it (`data/`, `studio/public/catalog/`, `studio/public/exercises/`) are
@@ -609,7 +610,9 @@ Weimar Jazz Database (ODbL 1.0) are not shipped: they are built only in the
 **Libraries, sound bank and fonts** keep their own licenses: abcjs (MIT), GeneralUser GS
 (`studio/public/soundfonts/GeneralUser-GS-LICENSE.txt`, free to use, also
 commercially), the Salamander Grand Piano (CC BY 3.0, Alexander Holm,
-`studio/public/soundfonts/Salamander-LICENSE.txt`), Petaluma
+`studio/public/soundfonts/Salamander-LICENSE.txt`), the recorded double bass
+(Meatbass by Karoryfer Samples) and drum kit (Virtuosity Drums by Versilian
+Studios and Karoryfer Samples), both public domain (CC0), Petaluma
 (`studio/src/assets/fonts/Petaluma-OFL.txt`), Press Start 2P
 (`studio/src/assets/fonts/PressStart2P-OFL.txt`, the game's font) and IBM
 Plex, all under the SIL Open Font License. The game's pixel art is drawn for
@@ -630,11 +633,17 @@ authors. Google Play has no such restriction. This is not legal advice.
   When in Rome, the Rock Corpus, the Jazz Corpus, Schubert Winterreise and
   iReal Pro charts.
 - **Player**: [OpenStand](https://github.com/canbmaj7/openstand)
-  (AGPL-3.0-or-later), revision `9d49d2a`, modified for this project
+  (AGPL-3.0-or-later), revision `9d49d2a`, modified for this project, with
+  later OpenStand work taken in up to #239 (December 2026): the band's comping
+  in phrases, its pianist, drummer and walking bass, the recorded bass and
+  drums, the chords played as written, and the drawing four times a beat
   (see [studio/README.md](studio/README.md)).
 - **Synthesizer**: [SpessaSynth](https://github.com/spessasus/SpessaSynth);
   sound bank GeneralUser GS by S. Christian Collins; piano: Salamander Grand Piano
-  by Alexander Holm (CC BY 3.0), samples as prepared by [Tone.js](https://github.com/Tonejs/audio).
+  by Alexander Holm (CC BY 3.0), samples as prepared by [Tone.js](https://github.com/Tonejs/audio);
+  double bass: [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass) by Karoryfer
+  Samples (CC0); drums: [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums)
+  by Versilian Studios and Karoryfer Samples (CC0).
 - **Code adapted from other projects**: the technique exercises from
   [Étude](https://github.com/knervous/Etude) (`src/practice/technique.ts`, MIT No
   Attribution), with its read-ahead drill as Practice > Read ahead; the difficulty

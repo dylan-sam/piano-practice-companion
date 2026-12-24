@@ -17,6 +17,7 @@ import { useStaffInput, type Ghost, type StaffInput } from './useStaffInput'
 import { spelledName } from '../music/staff'
 import { loadAbcjs, loadedAbcjs, type Abcjs } from './abcjsLoad'
 import { evenBars, MIN_SCALE } from './evenBars'
+import { FOLLOW_STEPS, stepEnd } from './followSteps'
 import { readAheadEnd, type ReadAhead } from '../exercises/readAhead'
 
 interface LeadSheetProps {
@@ -26,6 +27,7 @@ interface LeadSheetProps {
   activeMeasure: number | null
   beatInBar: number
   barBeats: number
+  bpm?: number // the band's tempo: the highlight glides between the steps of a beat (Highlight.tsx)
   range?: [number, number] | null // looped bars
   onBarClick?: (index: number) => void
   autoScroll?: boolean
@@ -247,7 +249,7 @@ function paintNotes(notes: readonly DrawnNote[], feedback: Record<string, 'corre
   paintClasses(notes, classes)
 }
 
-export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, barBeats, range, onBarClick, autoScroll, noteFeedback, readAhead = 'off',
+export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, barBeats, bpm, range, onBarClick, autoScroll, noteFeedback, readAhead = 'off',
   chordFeedback, writing, noteClasses, staffInput, zoom = 1, preview: previewAsked = null, fixedBars = false, previewNotes = true }: LeadSheetProps) {
   const display = useDisplay()
   // Display > Next chorus preview turns the look ahead off
@@ -443,7 +445,10 @@ export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, b
 
   // The highlight's right edge: from note to note, as they are played
   const activeAnchors = activeMeasure === null ? undefined : boxes.anchors.get(activeMeasure)
-  const reach = active && activeAnchors ? anchorX(activeAnchors, Math.min(beatInBar, barBeats)) - active.left : 0
+  // Playing, it heads for the end of the step and glides there (the players draw four times a beat)
+  const headed = bpm ? stepEnd(beatInBar) : beatInBar
+  const reach = active && activeAnchors ? anchorX(activeAnchors, Math.min(headed, barBeats)) - active.left : 0
+  const glide = bpm ? { transition: `width ${60 / bpm / FOLLOW_STEPS}s linear` } : {}
   const coverEnd = activeMeasure === null ? null : readAheadEnd(readAhead, beatInBar, barBeats)
   const covers = coverEnd === null || activeMeasure === null ? [] : readAheadCovers(notes, boxes, activeMeasure, coverEnd, barBeats)
   return (
@@ -460,8 +465,9 @@ export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, b
         ))}
         {active && (
           <span
+            key={`${activeMeasure}:${active.left}:${active.top}`} // a new bar starts from its left edge
             className="bar-highlight lead-highlight"
-            style={{ left: active.left, top: active.top, width: Math.max(0, reach), height: active.height }}
+            style={{ left: active.left, top: active.top, width: Math.max(0, reach), height: active.height, ...glide }}
           />
         )}
         <div ref={scoreRef} className="lead-engraving" />

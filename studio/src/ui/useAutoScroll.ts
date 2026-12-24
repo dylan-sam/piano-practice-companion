@@ -41,7 +41,8 @@ function readingY({ highlight, row, next }: ReadingRow): number {
 /**
  * Scroll the sheet while it plays so the yellow highlight stays near the middle of the visible
  * area: nothing happens until it reaches the middle, or when the whole sheet fits. `position`
- * changes on every frame of playback; scrolling by hand pauses the auto-scroll for a moment.
+ * changes as playback moves on (four times a beat in the players, every frame in the exercises);
+ * scrolling by hand pauses the auto-scroll for a moment.
  * `locate` finds the reading row (by default the chord chart's highlighted bar).
  */
 export function useAutoScroll(sheetRef: RefObject<HTMLElement | null>, enabled: boolean, position: unknown,

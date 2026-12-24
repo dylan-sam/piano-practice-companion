@@ -54,6 +54,7 @@ export const JAZZ_WALTZ: StyleDefinition = {
   comp: {
     program: 0,
     voicing: 'rootless',
+    lined: true, // Kelly's figures, voiced as one line over the form (engine/pianist.ts)
     velocity: [56, 72],
     rhythms: {
       // Kelly's figures, one picked each bar ([beat, length])

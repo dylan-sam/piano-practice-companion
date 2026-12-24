@@ -3,6 +3,8 @@ import { barMeters, ROW_CELLS, tuplets, type Chart as ChartData, type ChartBar, 
 import { chordLabel, keyPrefersFlats, parseChord, prettyNoteName, transposeChord, type Chord } from '../music/chords'
 import type { StyleDefinition } from '../styles/types'
 import { ChordSymbol, type ChordNotation } from './ChordSymbol'
+import { FOLLOW_STEPS, stepEnd } from './followSteps'
+import { Highlight } from './Highlight'
 import { sheetScaleStyle, useDisplay } from './display'
 import { keyChange } from '../music/roman'
 import { useFitChords } from './fitChords'
@@ -20,6 +22,7 @@ interface ChartProps {
   activeMeasure: number | null
   beatInBar: number
   barBeats: number
+  bpm?: number // the band's tempo: the highlighter glides between the steps of a beat (Highlight.tsx)
   range?: [number, number] | null // looped bars
   selectedBar?: number | null // the bar being edited
   onBarClick?: (index: number, chordIndex: number) => void // chordIndex: the written chord clicked (0 by keyboard)
@@ -119,7 +122,8 @@ interface BarProps {
   prev: PlacedBar | undefined
   keyPc: number
   active: boolean
-  progress: number
+  progress: number // where the highlighter is (or, with stepTime, gets to by the end of this step)
+  stepTime?: number // seconds of a step when the highlighter glides (the players); else it is drawn where it is
   showTime: TimeSignature | null
   inRange: boolean
   selected: boolean
@@ -143,7 +147,7 @@ function clickedChord(target: EventTarget, bar: Element, chords: PlacedBar['chor
 }
 
 /** Render one chart bar, leaving context chords empty when the exercise requests it. */
-function Bar({ rowCells, conceal, concealOtherChords, placed, prev, keyPc, active, progress, showTime, inRange, selected, onClick, startChord,
+function Bar({ rowCells, conceal, concealOtherChords, placed, prev, keyPc, active, progress, stepTime, showTime, inRange, selected, onClick, startChord,
   chordFeedback, notation, preview, covered }: BarProps) {
   const { bar, chords, column, closesRow, index } = placed
   // Where each chord starts in the bar, for the read-ahead cover
@@ -229,7 +233,8 @@ function Bar({ rowCells, conceal, concealOtherChords, placed, prev, keyPc, activ
         </span>
       )}
       {showTime && <TimeSig time={showTime} />}
-      {active && <span className="bar-highlight" style={{ transform: `scaleX(${progress})` }} />}
+      {active && (stepTime ? <Highlight progress={progress} stepTime={stepTime} />
+        : <span className="bar-highlight" style={{ transform: `scaleX(${progress})` }} />)}
       {asRepeat && (
         <span className={`chord chord-repeat${startChord !== null ? ' chord-start' : ''}${covered > 0 ? ' chord-read-covered' : ''}`} style={{ gridColumn: '1 / -1' }} aria-label="Repeat the previous bar">
           {GLYPH.repeatBar}
@@ -334,7 +339,7 @@ function withPreviewBar(chart: ChartData, shift: number): ChartData {
 }
 
 export function Chart(props: ChartProps) {
-  const { chart: written, style, transpose, activeMeasure, beatInBar, barBeats, range, selectedBar, onBarClick, header } = props
+  const { chart: written, style, transpose, activeMeasure, beatInBar, barBeats, bpm, range, selectedBar, onBarClick, header } = props
   const [startBar, startChord] = props.startAt ? props.startAt.split(':').map(Number) : [-1, -1]
   const conceal = props.concealHidden ?? false
   const concealOtherChords = props.concealOtherChords ?? false
@@ -384,7 +389,8 @@ export function Chart(props: ChartProps) {
                 prev={row[b - 1]}
                 keyPc={keyPc}
                 active={activeMeasure === placed.index && placed.index < written.bars.length}
-                progress={Math.min(1, beatInBar / barBeats)}
+                progress={Math.min(1, (bpm ? stepEnd(beatInBar) : beatInBar) / barBeats)}
+                stepTime={bpm ? 60 / bpm / FOLLOW_STEPS : undefined}
                 showTime={placed.index === 0 ? chart.time : placed.bar.partial ? null : (placed.bar.time ?? null)}
                 inRange={!!range && placed.index >= Math.min(...range) && placed.index <= Math.max(...range)}
                 selected={selectedBar === placed.index}

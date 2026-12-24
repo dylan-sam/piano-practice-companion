@@ -1,6 +1,7 @@
-import type { BassPart, CompHit, DrumHit, StyleDefinition } from './types'
+import type { BassPart, CompHit, CompPhrase, DrumHit, StyleDefinition } from './types'
 import type { DrumName } from './drums'
 import { JAZZ_WALTZ } from './jazzWaltz'
+import { BALLAD_PHRASES, BOSSA_PHRASES, SWING_PHRASES } from './phrases'
 import { longGroups } from '../engine/meter'
 import type { Chart } from '../music/chart'
 
@@ -33,6 +34,9 @@ const balladBass: BassPart = {
   },
 }
 
+// The styles that comp in phrases, by id
+const PHRASES: Record<string, CompPhrase[]> = { swing: SWING_PHRASES, ballad: BALLAD_PHRASES, 'bossa-nova': BOSSA_PHRASES }
+
 // Build a style definition from its parts
 function makeStyle(
   id: string, name: string, family: StyleDefinition['family'], swing: number,
@@ -42,6 +46,8 @@ function makeStyle(
   return {
     id, name, family, swing, tempo: { default: tempo, min: 40, max: 300 }, bass,
     comp: { program: 0, voicing: 'rootless', velocity: [56, 75], pedal: id === 'ballad',
+      // Comping in phrases over several bars (engine/phrases.ts), from OpenStand
+      ...(PHRASES[id] ? { phrases: { '4': PHRASES[id] } } : {}),
       // A chord of 3 beats (3/4) plays beats 1, 2 and 4 of these 4-beat rhythms (meter.ts), so no hit
       // falls on the next bar's downbeat
       rhythms: { '4': chords, '2': [[[0, 0.8]]], '1': [[[0, 0.7]]] } },

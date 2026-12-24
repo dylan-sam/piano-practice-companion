@@ -30,8 +30,9 @@ function render(hits: DrumHit[], start: number, swing: number, from = 0, to = In
 }
 
 // Plays each bar by its position in the form: first bar, middle bars (two-bar grooves), last bar.
-// Bars in a compound meter (6/8) play `compound`, the style's 6/8 grooves, with straight eighths.
-export function generateDrums(bars: Bar[], part: DrumPart, swing: number, clicks: Click[], compound: DrumPart = part): NoteEvent[] {
+// Bars in a compound meter (6/8) play `compound`, the style's 6/8 grooves, with straight eighths;
+// the first chorus plays `head` when there is one (a swing drummer's hi-hat, styles/headDrums.ts).
+export function generateDrums(bars: Bar[], part: DrumPart, swing: number, clicks: Click[], compound: DrumPart = part, head?: DrumPart): NoteEvent[] {
   const startsCompound = bars[0]?.compound ?? false
   // The count-in is played on the cross-stick in every style (a closed hi-hat is too quiet to count by)
   const velocity = { bar: 112, beat: 94, sub: 64 }
@@ -45,7 +46,7 @@ export function generateDrums(bars: Bar[], part: DrumPart, swing: number, clicks
   let wasCompound = startsCompound
 
   for (const bar of bars) {
-    const drums = bar.compound ? compound : part
+    const drums = bar.compound ? compound : head && bar.chorus === 0 ? head : part
     const feel = bar.compound ? 0.5 : swing
     if (bar.measure === -1) {
       events.push(...render(drums.ending, bar.start, feel))

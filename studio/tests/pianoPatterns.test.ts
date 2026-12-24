@@ -85,7 +85,10 @@ describe('project piano patterns in Studio', () => {
     const swing = getStyle('swing')
     const walking = PIANO_PATTERNS.find((pattern) => pattern.id === 'walking_bass')!
     const expected = generatePianoPattern(timeline, walking, swing.swing).filter((event) => event.channel === 0)
-    expect(bassEventsForStyle(timeline, swing, swing, undefined, null)).toEqual(expected)
+    // The band's line breathes (touch, lengths, a kick into the next chord), its notes as written
+    const played = bassEventsForStyle(timeline, swing, swing, undefined, null)
+    for (const event of expected) expect(played.some((e) => e.tick === event.tick && e.note === event.note)).toBe(true)
+    expect(played.length - expected.length).toBeLessThanOrEqual(1)
     for (const [styleId, patternId] of [['blues', 'boogie_simple'], ['straight pop/rock', 'pop_rock']]) {
       const style = getStyle(styleId)
       const pattern = PIANO_PATTERNS.find((item) => item.id === patternId)!

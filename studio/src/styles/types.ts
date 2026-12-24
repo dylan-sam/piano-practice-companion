@@ -33,6 +33,9 @@ export type BassPart =
 // [position, duration] or [position, duration, velocity]
 export type CompHit = [at: Position, dur: number, vel?: number]
 
+// A comping phrase: the hits of each of its bars, one list per bar ([] lets a bar breathe)
+export type CompPhrase = CompHit[][]
+
 export interface CompPart {
   program: number
   voicing: 'rootless' | 'close'
@@ -40,6 +43,9 @@ export interface CompPart {
   rhythms: ByChordLength<CompHit[]>
   anticipation?: number // probability of hitting the chord an eighth early
   pedal?: boolean // sustain pedal held through each chord (legato piano)
+  // Ideas over several bars, by bar length (engine/phrases.ts); `rhythms` fill in where they don't fit
+  phrases?: { '3'?: CompPhrase[]; '4'?: CompPhrase[] }
+  lined?: boolean // rootless piano voiced as one line over the form (pianist.ts), as with phrases
 }
 
 // [position, drum, velocity, probability?, duration?]

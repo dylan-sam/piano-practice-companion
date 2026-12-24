@@ -1,6 +1,6 @@
 import { chordTones, type Chord } from '../music/chords'
 import type { BassNote, BassPart } from '../styles/types'
-import { chance, humanize, rand, swingPlacer, toTicks, type NoteEvent } from './events'
+import { chance, clampVelocity, humanize, PPQ, rand, swingPlacer, toTicks, type NoteEvent } from './events'
 import { patternFor } from './meter'
 import type { Slot } from './timeline'
 
@@ -178,18 +178,56 @@ function patternBass(slots: Slot[], reg: Register, patterns: Partial<Record<stri
   })
 }
 
-// Render a bass part over the slots
-const play = (slots: Slot[], part: BassPart, swing: number, reg: Register) =>
-  part.mode === 'walking' ? walkingBass(slots, reg) : patternBass(slots, reg, part.patterns, swing)
+// Render a bass part over the slots: a walking line breathes (breathe), a jazz bass pattern varies its touch
+function play(slots: Slot[], part: BassPart, swing: number, reg: Register, jazz: boolean): NoteEvent[] {
+  if (part.mode === 'walking') return breathe(walkingBass(slots, reg), slots, swing)
+  const events = patternBass(slots, reg, part.patterns, swing)
+  return jazz ? events.map((event) => ({ ...event, velocity: clampVelocity(event.velocity + rand(-9, 9)) })) : events
+}
 
-// Chords in a compound meter (6/8) are played from `compound`, the style's 6/8 patterns
-export function generateBass(slots: Slot[], part: BassPart, swing: number, compound: BassPart = part): NoteEvent[] {
+// Chords in a compound meter (6/8) are played from `compound`, the style's 6/8 patterns; `jazz`
+// lets a pattern bass vary its touch as a jazz player would
+export function generateBass(slots: Slot[], part: BassPart, swing: number, compound: BassPart = part, jazz = false): NoteEvent[] {
   const reg = new Register(part.range ?? DEFAULT_RANGE)
-  if (!slots.some((s) => s.compound)) return play(slots, part, swing, reg)
+  if (!slots.some((s) => s.compound)) return play(slots, part, swing, reg, jazz)
   return [
-    ...play(slots.filter((s) => !s.compound), part, swing, reg),
-    ...play(slots.filter((s) => s.compound), compound, swing, reg),
-  ]
+    ...play(slots.filter((s) => !s.compound), part, swing, reg, jazz),
+    ...play(slots.filter((s) => s.compound), compound, swing, reg, jazz),
+  ].sort((a, b) => a.tick - b.tick)
+}
+
+/**
+ * A walking line that breathes (from OpenStand #239): a slow swell over a few bars and no two notes
+ * alike, an off-beat quarter now and then half swallowed, notes of slightly different lengths, and
+ * sometimes the last beat of a chord kicks into the next one with a quiet repeat on its "and". The
+ * notes themselves are left as written (a scored line stays the one the lessons teach). Only the
+ * line's quarter notes are touched; the ending note and the other figures stay as they are.
+ */
+export function breathe(events: NoteEvent[], slots: Slot[], swing: number): NoteEvent[] {
+  const changes = new Set(slots.map((slot) => Math.round(slot.start)))
+  const ending = slots.find((slot) => slot.measure === -1)?.start ?? Infinity
+  let swell = 0
+  const out: NoteEvent[] = []
+  for (const event of [...events].sort((a, b) => a.tick - b.tick)) {
+    const beat = event.tick / PPQ
+    const on = Math.round(beat)
+    const quarter = Math.abs(beat - on) < 0.1 && event.duration >= 0.6 * PPQ && event.duration <= 1.05 * PPQ
+    if (!quarter || on >= ending) {
+      out.push(event)
+      continue
+    }
+    swell = swell * 0.93 + rand(-3, 3)
+    const ghost = on % 2 === 1 && chance(0.05)
+    const velocity = ghost ? rand(60, 68) : event.velocity + swell + rand(-6, 6)
+    // The beat before a chord change may kick into it
+    const skip = changes.has(on + 1) && on + 1 < ending && !ghost && chance(0.09)
+    const duration = toTicks(skip ? 0.5 : rand(0.86, 0.96))
+    out.push({ ...event, velocity: clampVelocity(velocity), duration })
+    if (skip) {
+      out.push(humanize({ ...event, tick: event.tick + toTicks(swing), velocity: clampVelocity(velocity * 0.72), duration: toTicks(0.28) }, 4, 3))
+    }
+  }
+  return out
 }
 
 export const BASS_CHANNEL = CHANNEL

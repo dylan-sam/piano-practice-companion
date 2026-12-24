@@ -67,7 +67,8 @@ function qualityOf(suffix: string): Quality {
   if (/^(\^|maj|M7)/.test(s)) return /sus/.test(s) ? 'sus7' : 'maj7' // C^7sus: a sus chord with a major 7th
   if (/^(\+|aug)/.test(s)) return seventh ? 'dom7' : 'aug'
   if (/^6/.test(s)) return 'maj6'
-  if (/^(7|9|11|13)/.test(s)) return /sus/.test(s) ? 'sus7' : 'dom7'
+  // C11 is a ninth chord with the fourth in place of the third (C7#11 and C13 stay dominants)
+  if (/^(7|9|11|13)/.test(s)) return /sus/.test(s) || /^11/.test(s) ? 'sus7' : 'dom7'
   if (/^(sus2|2(?!\d))/.test(s)) return 'sus2'
   if (/^sus/.test(s)) return seventh ? 'sus7' : 'sus'
   if (/^5/.test(s)) return 'power'
@@ -78,6 +79,12 @@ function qualityOf(suffix: string): Quality {
 
 /** Whether a 7sus chord has a natural (major) seventh: C^7sus, Csusadd7. */
 const majorSeventhSus = (chord: Chord): boolean => chord.quality === 'sus7' && /add7|\^7|maj7/.test(chord.suffix)
+
+/** Whether a minor chord has a flat sixth written (C-b6, Cmb6): C Eb G Ab, with no seventh. */
+const isMinorFlatSix = (chord: Chord): boolean => chord.quality === 'min' && /b6/.test(chord.suffix)
+
+/** Whether a minor seventh chord is an eleventh chord (C-11): its voicings carry the 11th. */
+const isMinorEleventh = (chord: Chord): boolean => chord.quality === 'min7' && /^(-|m|min)11/.test(chord.suffix)
 
 // Read a chord symbol, or null when it is not one
 export function parseChord(symbol: string): Chord | null {
@@ -141,6 +148,7 @@ export function chordTones(chord: Chord): number[] {
   const free = ['sus', 'power'].includes(chord.quality) && added !== null
   return familyTones(chord).map((interval, index) => {
     if (free && index === 3) return added
+    if (index === 3 && isMinorFlatSix(chord)) return 8 // C-b6: the flat sixth, not a seventh
     if (interval === 5 && chord.quality === 'sus7' && /sus2/.test(chord.suffix)) return 2 // C7sus2
     if (interval === 10 && majorSeventhSus(chord)) return 11 // C^7sus, Csusadd7: natural seventh
     if (interval === 7 && alteredFifth) return t.includes('#5') ? 8 : 6
@@ -209,11 +217,15 @@ export function rootlessVoicings(chord: Chord): [number[], number[]] {
 function familyVoicings(chord: Chord): [number[], number[]] {
   const t = chord.tensions
   switch (chord.quality) {
-    case 'maj7':
+    case 'maj7': {
+      // One colour note next to the third, seventh and ninth: the fifth, or the #11 or 13 written
+      // instead (a b5 or #5 replaces the fifth in rootlessVoicings)
+      const colour = t.includes('#11') ? 6 : chord.suffix.includes('13') ? 9 : 7
       return [
-        [4, 7, 11, 14],
-        [11, 14, 16, 19],
+        [4, colour, 11, 14],
+        [11, 14, 16, colour + 12],
       ]
+    }
     case 'maj':
     case 'maj6':
       return [
@@ -227,19 +239,42 @@ function familyVoicings(chord: Chord): [number[], number[]] {
           [10, 13, 16, 20],
         ]
       const ninth = t.includes('b9') ? 13 : t.includes('#9') ? 15 : 14
-      const top = t.includes('b13') || t.includes('#5') ? 8 : t.includes('#11') ? 6 : 9
+      // The top colour: a written b13/#5 or #11/b5; else the 13, but the fifth when the ninth is
+      // altered and no 13 is written (a natural 13 rubs against a b9 or #9)
+      const top =
+        t.includes('b13') || t.includes('#5')
+          ? 8
+          : t.includes('#11') || t.includes('b5')
+            ? 6
+            : ninth !== 14 && !chord.suffix.includes('13')
+              ? 7
+              : 9
       return [
         [4, top, 10, ninth],
         [10, ninth, 16, top + 12],
       ]
     }
-    case 'sus7':
+    case 'sus7': {
+      // C7susb9 keeps its flat ninth, and a written 13 or b13 takes the place of the fifth
+      const ninth = t.includes('b9') ? 13 : 14
+      const colour = t.includes('b13') ? 8 : chord.suffix.includes('13') ? 9 : 7
       return [
-        [5, 7, 10, 14],
-        [10, 14, 17, 19],
+        [5, colour, 10, ninth],
+        [10, ninth, 17, colour + 12],
       ]
+    }
     case 'min':
     case 'min7':
+      if (isMinorFlatSix(chord))
+        return [
+          [3, 7, 8, 12],
+          [7, 8, 12, 15],
+        ]
+      if (isMinorEleventh(chord))
+        return [
+          [3, 5, 10, 14],
+          [10, 14, 15, 17],
+        ]
       return [
         [3, 7, 10, 14],
         [10, 14, 15, 19],
@@ -305,6 +340,7 @@ export function closeVoicingTones(chord: Chord): number[] {
   const tones = chordTones(chord)
   if (chord.quality === 'power') return tones[3] === 10 || tones[3] === 11 ? [tones[0], tones[1], tones[3]] : [tones[0], tones[1]]
   if (chord.quality === 'sus' && (tones[3] === 10 || tones[3] === 11)) return tones
+  if (isMinorFlatSix(chord)) return tones // C-b6: C Eb G Ab
   // Triads keep their three tones, with the written alterations (C-#5 is C Eb G#)
   if (['maj', 'min', 'dim', 'aug', 'sus', 'sus2'].includes(chord.quality)) return tones.slice(0, 3)
   return tones

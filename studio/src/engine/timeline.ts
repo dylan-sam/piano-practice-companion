@@ -68,6 +68,7 @@ export interface Slot {
   chorus: number
   written?: Chord // a substitute's chord written there (Substitutions menu), transposed as the slot
   compound?: boolean // in 6/8, 9/8 or 12/8
+  barStart?: number // where the bar it is played in starts (the comping phrases go bar by bar)
 }
 
 // One bar as played; drum grooves are chosen per bar
@@ -157,13 +158,13 @@ export function buildTimeline(chart: Chart, transpose: number, choruses: number,
       bars.push({ start: beat, beats, measure, chorus, isFirst: n === 0, isLast: n === order.length - 1, compound })
 
       if (bar.chords.length === 0) {
-        if (held) slots.push({ chord: held, start: beat, beats, measure, chordIndex: -1, chorus, compound })
+        if (held) slots.push({ chord: held, start: beat, beats, measure, chordIndex: -1, chorus, compound, barStart: beat })
       } else {
         let at = beat
         for (const [chordIndex, c] of bar.chords.entries()) {
           held = c.symbol ? toChord(c.symbol, chorus) : null // N.C. leaves a gap
           const written = c.written ? { written: toChord(c.written, chorus) } : {}
-          if (held) slots.push({ chord: held, start: at, beats: c.beats, measure, chordIndex, chorus, compound, ...written })
+          if (held) slots.push({ chord: held, start: at, beats: c.beats, measure, chordIndex, chorus, compound, barStart: beat, ...written })
           at += c.beats
         }
       }
