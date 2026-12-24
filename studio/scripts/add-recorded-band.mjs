@@ -8,7 +8,8 @@
 // (https://github.com/sfzinstruments/karoryfer.meatbass) and Virtuosity Drums by Versilian Studios
 // and Karoryfer Samples (https://github.com/sfzinstruments/virtuosity_drums). Their addresses are
 // in scripts/recorded-band.txt. The new sounds are matched in loudness to the old ones, so the
-// Mixer's balance does not move, and kept as Ogg Vorbis (as SF3 keeps its samples).
+// Mixer's balance does not move (the bass a little below, BASS_LEVEL), and kept as Ogg Vorbis (as
+// SF3 keeps its samples).
 // Run once, from studio/, with ffmpeg and curl on the path (missing files are downloaded):
 //
 //   node scripts/add-recorded-band.mjs public/soundfonts/openstand.sf3 /tmp/recband public/soundfonts/openstand.sf3
@@ -22,6 +23,9 @@ const MEASURE_RATE = 44100 // the rate the loudness is measured at
 const DRUM_RATE = 44100 // cymbals keep their top
 const BASS_RATE = 32000 // the bass needs less
 const QUALITY = '3' // Ogg Vorbis quality (0-10)
+// The recorded bass is kept this much below the old one's measured level (-3 dB): at the same
+// level its full body carries much more in the band, and it covered the piano
+const BASS_LEVEL = 0.7
 
 // SF2 generator numbers
 const PAN = 17
@@ -325,8 +329,8 @@ for (let pass = 0; pass < 3; pass++) {
   install(bank, gains, true)
   bytes = new Uint8Array(bank.writeSF2())
   check = await loudness(bytes)
-  gains = { bass: (gains.bass * before.bass) / check.bass, kit: Object.fromEntries(Object.keys(before.kit).map((key) => [key, (gains.kit[key] * before.kit[key]) / check.kit[key]])) }
+  gains = { bass: (gains.bass * before.bass * BASS_LEVEL) / check.bass, kit: Object.fromEntries(Object.keys(before.kit).map((key) => [key, (gains.kit[key] * before.kit[key]) / check.kit[key]])) }
 }
 writeFileSync(out, bytes)
 console.log(`${out}: ${(original.length / 1e6).toFixed(2)} MB -> ${(bytes.length / 1e6).toFixed(2)} MB`)
-console.log(`bass ${before.bass.toFixed(4)} -> ${check.bass.toFixed(4)}`, Object.keys(before.kit).map((k) => `${k}: ${before.kit[k].toFixed(3)} -> ${check.kit[k].toFixed(3)}`).join(', '))
+console.log(`bass ${before.bass.toFixed(4)} -> ${check.bass.toFixed(4)} (aimed at ${(before.bass * BASS_LEVEL).toFixed(4)})`, Object.keys(before.kit).map((k) => `${k}: ${before.kit[k].toFixed(3)} -> ${check.kit[k].toFixed(3)}`).join(', '))

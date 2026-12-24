@@ -287,9 +287,10 @@ Studios and Karoryfer Samples, both public domain (CC0), put in by
 #239; the addresses of the 366 files are in `scripts/recorded-band.txt`). The bass has
 every third semitone in three dynamics, the middle one in two takes; the drums mix
 their close, overhead and room microphones, in up to five dynamics with alternating
-takes; the other keys of the kits stay GeneralUser GS's. Each sound is brought to the
+takes; the other keys of the kits stay GeneralUser GS's. Each drum is brought to the
 loudness of the one it replaces (measured through the synthesizer, three passes), so
-the Mixer's balance does not move; the loudest strokes are rounded off just below full
+the Mixer's balance does not move; the bass is kept 3 dB below the old one's measured
+level (`BASS_LEVEL`), as its fuller sound covered the piano at the same level; the loudest strokes are rounded off just below full
 scale rather than cut. About 1.7 MB more (8.4 MB in all).
 Violin and flute were added to the sound bank from GeneralUser GS
 (`scripts/add-melody-instruments.mjs`, Ogg Vorbis samples, about 370 KB). The piano
@@ -298,7 +299,7 @@ Salamander Grand Piano, a Yamaha C5 recorded by Alexander Holm (CC BY 3.0), put 
 `scripts/add-salamander-piano.mjs` from the 30 notes of the Tone.js set (A0 to C8, every
 minor third; mono, 32 kHz, 9 seconds with a fade, Ogg Vorbis, about 1.7 MB), raised to the
 loudness of the old piano so the Mixer's balance does not move. The bank's address carries
-its version (`?v=4`) so a browser fetches the new one. Its parts:
+its version (`?v=5`) so a browser fetches the new one. Its parts:
 
 | Part | Channel | Notes |
 |---|---|---|
@@ -554,8 +555,13 @@ How the band plays, after OpenStand's later work (#201, #239), written again for
   (`CompPart.lined`, Kelly's figures kept), the rootless voicings of the whole form are
   chosen at once, as one line: the top note rises through one 16-beat phrase and comes
   down through the next, in small steps, between C4 and E5, the lowest note above E3
-  (the bass's room), with no minor ninth. A short stab rings on where nothing follows
-  it; the hands sit 6 to 16 ticks behind the beat, the top voice a little louder.
+  (the bass's room), with no minor ninth. Its chords ring a little longer than
+  OpenStand's but stay detached: a held chord for at least 60% of the time to the next
+  stroke, a stab up to 1.8 beats where nothing follows it (`ring`; 1.2 beats on average
+  in a swing blues, against 0.9 for the old comping); and it plays 10 velocity steps
+  above the style's range (`LIFT` in `comp.ts`), about 3 dB above the old comping, as
+  its phrases leave more room. The hands sit 6 to 16 ticks behind the beat, the top
+  voice a little louder.
 - **The drummer** (`src/styles/headDrums.ts`): with more than one chorus, a swing
   drummer (Swing, Jazz Waltz) plays the first chorus on the hi-hat (open on 1 and 3,
   closed on 2 and 4) and moves to the ride for the solos.

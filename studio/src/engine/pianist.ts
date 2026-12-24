@@ -130,10 +130,14 @@ export function voiceLine(strokes: Stroke[], from: number[] = []): number[][] {
   return out
 }
 
-/** How long a stroke sounds when there is `space` until the next one: a stab is let ring where nothing follows it. */
+/**
+ * How long a stroke sounds when there is `space` until the next one: a held chord rings for at
+ * least 60% of it, and a stab is let ring a little where nothing follows it (a bit longer than
+ * OpenStand's, so the harmony is heard under a solo, but still detached).
+ */
 export function ring(written: number, space: number): number {
-  if (written >= 0.6) return Math.min(written, space - 0.05)
-  const length = space > 1.2 ? Math.min(space * rand(0.55, 0.8), rand(0.8, 1.7)) : rand(0.5, 0.7)
+  if (written >= 0.6) return Math.max(0.15, Math.min(space - 0.05, Math.max(written, space * 0.6)))
+  const length = space > 1.2 ? Math.min(space * rand(0.55, 0.75), rand(1, 1.8)) : rand(0.55, 0.75)
   return Math.max(0.15, Math.min(space - 0.05, Math.max(written, length)))
 }
 

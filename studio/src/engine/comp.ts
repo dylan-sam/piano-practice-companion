@@ -7,6 +7,9 @@ import { patternFor } from './meter'
 import type { Slot } from './timeline'
 
 const CHANNEL = 1
+// Added to the lined piano's velocities: its phrases leave more room than the old rhythms, so it
+// plays out a little to be heard as well as before (about 3 dB above them)
+const LIFT = 10
 const LOWEST = 48 // lowest allowed bottom note of a voicing
 const HIGHEST_BOTTOM = 62 // highest allowed bottom note of a voicing
 
@@ -126,7 +129,7 @@ export function generateComp(slots: Slot[], part: CompPart, swing: number, count
     const next = played[i + 1]?.stroke.at ?? Infinity
     const length = ring(written, Math.min(next, slot.start + slot.beats) - stroke.at)
     const tick = toTicks(stroke.at) + touch.late(!Number.isInteger(at))
-    const lean = velocity + touch.lean(length, before?.slot === slot)
+    const lean = velocity + LIFT + touch.lean(length, before?.slot === slot)
     line[i].forEach((note, voice) => {
       const melody = voice === line[i].length - 1
       const roll = voice && Math.round(rand(0, 3)) // the fingers never land quite together
@@ -134,7 +137,7 @@ export function generateComp(slots: Slot[], part: CompPart, swing: number, count
         tick: tick + roll,
         channel: CHANNEL,
         note,
-        velocity: clampVelocity(lean + (melody ? 5 : voice ? -3 : 0)),
+        velocity: clampVelocity(lean + (melody ? 4 : 0)),
         duration: Math.max(1, toTicks(length) - roll),
       })
     })
