@@ -216,6 +216,28 @@ def _port_in_use(error):
     return error.errno == errno.EADDRINUSE or getattr(error, "winerror", None) == 10048
 
 
+def _port_refused(error):
+    """Tell whether Windows refused the port (WinError 10013).
+
+    That happens when another server holds the port for itself (as this one does with
+    SO_EXCLUSIVEADDRUSE), or when Windows reserved the port at startup for Hyper-V,
+    WSL or Docker.
+    """
+    return getattr(error, "winerror", None) == 10013 or error.errno == errno.EACCES
+
+
+def _reserved_port_message(port):
+    """Explain a port that Windows keeps for itself, and how to get it back."""
+    return (f"Windows has reserved port {port} for itself (Hyper-V, WSL or Docker reserve ports "
+            f"when the computer starts). Restarting the computer usually frees it.\n"
+            f"To keep it free for good, run these once in a terminal opened as administrator:\n"
+            f"  net stop winnat\n"
+            f"  netsh int ipv4 add excludedportrange protocol=tcp startport={port} numberofports=1\n"
+            f"  net start winnat\n"
+            f"Or start this one with --port {port + 1} (the songs, settings and progress saved "
+            f"at the other address do not show there).")
+
+
 def _console_encoding():
     """Name the encoding Windows console tools write in (the OEM code page), else UTF-8."""
     if os.name == "nt":
@@ -300,12 +322,15 @@ def _bind(port, database):
     try:
         return AppServer(("127.0.0.1", port), database)
     except OSError as error:
-        if not _port_in_use(error):
+        refused = _port_refused(error)
+        if not refused and not _port_in_use(error):
             raise
     url = f"http://127.0.0.1:{port}/"
     if _existing_app(url):
         return None
     owner = _listening_process(port)
+    if owner is None and refused:
+        raise SystemExit(_reserved_port_message(port))
     if owner is None or not _is_project_server(owner[1]):
         program = f" ({owner[1] or 'process ' + str(owner[0])})" if owner else ""
         raise SystemExit(f"Port {port} is used by another program{program}. "
@@ -317,7 +342,7 @@ def _bind(port, database):
         try:
             return AppServer(("127.0.0.1", port), database)
         except OSError as error:
-            if not _port_in_use(error) or time.monotonic() > deadline:
+            if not (_port_in_use(error) or _port_refused(error)) or time.monotonic() > deadline:
                 raise
             time.sleep(0.25)
 

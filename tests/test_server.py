@@ -93,6 +93,45 @@ class ServerTests(unittest.TestCase):
             running.serve_forever.assert_called_once()
             running.__exit__.assert_called_once()  # The socket was closed.
 
+    def _main_with_bind_error(self, error, owner):
+        """Run main() when binding fails with an error and a given program (or none) on the port."""
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "catalog.sqlite"
+            database.touch()
+            app_dir = Path(directory) / "dist"
+            app_dir.mkdir()
+            (app_dir / "index.html").touch()
+            running = MagicMock(server_port=8765)
+            running.__enter__.return_value = running
+            running.serve_forever.side_effect = KeyboardInterrupt
+            with (patch("server.APP_DIR", app_dir),
+                  patch("server.AppServer", side_effect=[error, running]),
+                  patch("server._existing_app", return_value=False),
+                  patch("server._listening_process", return_value=owner),
+                  patch("server._stop_process") as stop,
+                  patch("server.signal.signal"),
+                  patch("builtins.print")):
+                main(["--database", str(database), "--port", "8765", "--no-open"])
+            return stop, running
+
+    def test_port_reserved_by_windows_is_explained(self):
+        """WinError 10013 with nothing listening: say Windows reserved the port and how to free it."""
+        refused = OSError(errno.EACCES, "Forbidden")
+        refused.winerror = 10013
+        with self.assertRaises(SystemExit) as raised:
+            self._main_with_bind_error(refused, None)
+        self.assertIn("reserved port 8765", str(raised.exception))
+        self.assertIn("excludedportrange", str(raised.exception))
+        self.assertIn("--port 8766", str(raised.exception))
+
+    def test_old_server_holding_the_port_for_itself_is_stopped(self):
+        """WinError 10013 from an old server of this project: stop it and serve on the same port."""
+        refused = OSError(errno.EACCES, "Forbidden")
+        refused.winerror = 10013
+        stop, running = self._main_with_bind_error(refused, (42, "python.exe preview_gui.py"))
+        stop.assert_called_once_with(42)
+        running.serve_forever.assert_called_once()
+
     def test_project_servers_are_recognized_by_command_line(self):
         """Stop only this project's Python servers, never other programs."""
         here = PROJECT_ROOT.as_posix()
