@@ -152,7 +152,7 @@ export function PracticeStats() {
             {games.map((entry) => <li key={entry.name}>Missed most in {entry.name}: {entry.items.join(', ')}</li>)}
             {skills.strong.length > 0 && <li className="stat-note">Going well: {skills.strong.join(', ')}</li>}
             {restingCount > 0 && <li className="stat-note">{restingCount} {restingCount === 1 ? 'mistake rests' : 'mistakes rest'}: played right three times in a row, {restingCount === 1 ? 'it comes' : 'they come'} back to Focus on mistakes later</li>}
-          </ul> : <span className="stat-note">What makes chords and melody notes hard for you when you read, what you play instead and why (a key signature left out, a line read as a space, notes ahead of the band…), the chords and notes you miss, the progressions you confuse in Name the progression, and what you miss in Survival and Invaders.</span>}
+          </ul> : <span className="stat-note">Nothing yet. Play a little and your mistakes show up here.</span>}
           {/* Drills written for the player from the model (game/drills.ts) */}
           <AppLink to={ROUTES.weakSpots} className="chip stat-work-drill">
             <Icon name="target" />Practice weak spots

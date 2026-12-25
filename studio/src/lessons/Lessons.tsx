@@ -181,11 +181,9 @@ export function Lessons() {
         <section className="lessons-intro">
           <h1>Jazz piano in {WEEKS} weeks</h1>
           <p>
-            About 14 months at 20 to 30 minutes a day, 5 days a week, with a MIDI keyboard. Every session has four parts:
-            hands together, the song, improvising and ear training. Every song is learnt with a left hand that grows in
-            stages (bass, chords, then the song's pattern). Unit 10 reviews a song of every unit and ends with a standard you
-            learn on your own; Unit 11 then takes the ii-V-I back to J. S. Bach, to improvise
-            preludes in the Baroque style: in one key, through the neighbouring keys, then in two voices.
+            A step-by-step way to learn the most useful jazz piano skills, in about a year of 20 to 30 minutes a day,
+            5 days a week. You learn standards in stages (the bass, then the chords, then a left-hand pattern under the
+            melody), train your ear and improvise.
           </p>
           <details className="lessons-how">
             <summary>How the lessons work</summary>

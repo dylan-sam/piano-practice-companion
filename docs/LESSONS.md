@@ -1,9 +1,9 @@
 # Lessons
 
 The **Lessons** tab (main menu; the home screen also offers today's lesson) is a
-61-week jazz piano program. About 14 months
-at 20 to 30 minutes a day, 5 days a week, for a pianist who reads music and has
-a MIDI keyboard. The program is in `studio/src/lessons/program.ts`; this page
+61-week jazz piano program. It takes about a year at 20 to 30 minutes a day, 5
+days a week, and it's meant for a pianist who reads music and has a MIDI
+keyboard. The program is in `studio/src/lessons/program.ts`; this page
 says what it holds, how the screens are set up from it, and where it comes
 from.
 

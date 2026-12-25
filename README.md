@@ -9,7 +9,7 @@ runs in a desktop browser, and as an Android app.
 
 The charts come from [ChoCo](https://github.com/smashub/choco), a big open chord
 corpus that I checked and corrected (more in [the data](#the-data)). The player
-started as [OpenStand](https://github.com/canbmaj7/openstand).
+used [OpenStand](https://github.com/canbmaj7/openstand) as a basis.
 
 **[▶ Try it in your browser](https://dylan-sam.github.io/piano-practice-companion/)**
 (no install) · **[Download the Android app](https://github.com/dylan-sam/piano-practice-companion/releases/latest)**
@@ -30,17 +30,17 @@ started as [OpenStand](https://github.com/canbmaj7/openstand).
 
 ## What you can do
 
-The home screen shows today's lesson, the practice areas and your statistics. The
-part I use most is **To work on**. It learns from what you play and tells you what
-trips you up. That can be half-diminished chords, triplets, a major third played on
-minor chords, or the reason behind it, like forgetting the flats of the key
-signature or reading a line as the space above it. **Practice weak spots** then
-writes a short drill for exactly that.
+The home screen has the app's modes and your statistics. I split the modes into
+categories by what they train. You can play along with a band on your own
+instrument, train sightreading and improvisation, do ear training, or play games,
+which are a fun extra way to practise the same things. I also wrote a series of
+lessons on the most common jazz piano tools, like learning a standard, voicing
+chords and improvising.
 
-You can pick the look under **Appearance**. There are four themes, each with a
-light and a dark mode, and you can change their colours. Jazz (the default) looks
-like an old record sleeve, Watercolour like a sketchbook, Cartoon like stickers,
-and Sober is the plain look the app started with.
+What I find really nice is **To work on**. It records your most frequent mistakes,
+and **Practice weak spots** writes short drills so you can train exactly those.
+
+You can also change the look of the app under **Appearance**.
 
 ![The four themes, light mode above and dark mode below: Jazz, Watercolour, Cartoon and Sober](docs/images/themes.png)
 
@@ -115,8 +115,8 @@ can also make it a voicing drill (shells, two hands, rootless, quartal).
 
 ![Exercises Sightreading with the exercise builder](docs/images/exercise-builder.png)
 
-Read a melody and play it with the band. Each note turns green, orange or red, and
-you see your timing. With **Wait for me** the band stops until you play the right
+Read a melody and play it with the band. Each note turns green, orange or red
+depending on what you play. With **Wait for me** the band stops until you play the right
 note, which helps a lot at the start. **Read ahead** hides the music as it's played,
 so your eyes have to stay ahead of your hands.
 
@@ -183,8 +183,7 @@ every chord is a crate you break by playing it before the runner gets there.
 
 ![Falling notes in Lead Sheet Sightreading](docs/images/falling-notes.png)
 
-The melody falls onto a keyboard and you play each note as it lands. Good timing
-gets a Perfect.
+The melody falls onto a keyboard and you play each note as it lands.
 
 #### Interval & Chord Invaders
 
