@@ -56,6 +56,7 @@
 :root[data-style='jazz'] .file-button,
 :root[data-style='jazz'] .library-import,
 :root[data-style='jazz'] .answer,
+:root[data-style='jazz'] .form-part,
 :root[data-style='jazz'] select { border-radius: 0; font-family: var(--heading); letter-spacing: 0.04em; }
 :root[data-style='jazz'] .label, :root[data-style='jazz'] .wordmark, :root[data-style='jazz'] .home-tile-title, :root[data-style='jazz'] .home-item-title, :root[data-style='jazz'] .stat-label, :root[data-style='jazz'] .today-kicker { font-family: var(--heading); letter-spacing: 0.08em; text-transform: uppercase; }
 :root[data-style='jazz'] .wordmark { font-size: 17px; }
@@ -147,6 +148,7 @@
 :root[data-style='watercolour'] .file-button,
 :root[data-style='watercolour'] .library-import,
 :root[data-style='watercolour'] .answer,
+:root[data-style='watercolour'] .form-part,
 :root[data-style='watercolour'] select { border-radius: var(--sketch); border-color: var(--ink-2); }
 :root[data-style='watercolour'] .wordmark { font-family: var(--display); font-size: 24px; font-weight: 700; }
 :root[data-style='watercolour'] .home-hello h1 { font-family: var(--display); font-weight: 700; font-size: 56px; line-height: 1; }
@@ -247,6 +249,7 @@
 :root[data-style='cartoon'] .file-button,
 :root[data-style='cartoon'] .library-import,
 :root[data-style='cartoon'] .answer,
+:root[data-style='cartoon'] .form-part,
 :root[data-style='cartoon'] select { border: 2.5px solid var(--outline); border-radius: 14px; font-weight: 600; box-shadow: 2px 2px 0 var(--outline); }
 :root[data-style='cartoon'] .wordmark, :root[data-style='cartoon'] .home-tile-title, :root[data-style='cartoon'] .home-item-title { font-weight: 700; }
 :root[data-style='cartoon'] .home-hello h1 { font-family: var(--display); font-weight: 700; font-size: 44px; text-shadow: 3px 3px 0 var(--tile-2); }

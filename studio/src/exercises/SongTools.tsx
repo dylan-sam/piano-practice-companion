@@ -13,7 +13,7 @@ export function SongTools({ tune, lead }: { tune: Tune | null; lead: boolean }) 
   if (!tune) return null
   return (
     <TopbarMenu>
-      <button className="topbar-button" title="Make your own style in the player: edit the drums, bass and chords and hear them, then come back with it"
+      <button className="topbar-button" title="Make your own style in the player. Edit the drums, bass and chords and hear them, then come back with it"
         onClick={() => navigate(playerFor(lead, tune.id, 'lab', path))}>
         Pattern Creator
       </button>

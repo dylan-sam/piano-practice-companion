@@ -34,9 +34,9 @@ const PRELUDE_BARS: Record<Texture, number> = { block: 4, broken: 4, bach: 2, ne
 function preludePicture(step: LessonStep, spec: ExerciseSpec): StepPicture {
   const own = step.link?.route === ROUTES.freeImprovisation ? 'voices' : step.link?.check === 'chords' && step.link.leftHand === 'beats' ? 'figuration' : null
   const texture: Texture = own ? 'block' : spec.texture
-  const words = own === 'voices' ? 'The chords of the first bars, in block chords: build your two voices on their notes, over the bass of the bottom staff.'
-    : own === 'figuration' ? 'The chords of the first bars, in block chords: break them in a pattern of your own, over the bass of the bottom staff.'
-      : step.kind === 'listen' ? 'What you hear: the right hand on the top staff, the bass on the bottom staff.'
+  const words = own === 'voices' ? 'The chords of the first bars, in block chords. Build your two voices on their notes, over the bass of the bottom staff.'
+    : own === 'figuration' ? 'The chords of the first bars, in block chords. Break them in a pattern of your own, over the bass of the bottom staff.'
+      : step.kind === 'listen' ? 'What you hear. The right hand on the top staff, the bass on the bottom staff.'
         : 'Your right hand on the top staff, the bass of your left hand on the bottom staff.'
   return {
     id: 'prelude', title: own ? 'The chords to start from' : step.kind === 'listen' ? 'The first bars you hear' : 'The first bars, as you play them', text: [words],
@@ -54,10 +54,10 @@ function handsOf(step: LessonStep, spec: ExerciseSpec): ExerciseHands {
 
 // What an exercise's picture shows, by the hands
 const HANDS_WORDS: Record<ExerciseHands, string> = {
-  octave: 'Both hands play the same notes, an octave apart: the bottom staff is your left hand.',
+  octave: 'Both hands play the same notes, an octave apart. The bottom staff is your left hand.',
   right: 'Play the notes on the staff with your right hand; a rest is a beat you feel but do not play.',
-  roots: 'Top staff: your right hand. Bottom staff: your left hand, the root of each chord, struck when the chord starts.',
-  guide: 'Top staff: your right hand. Bottom staff: your left hand, the root of each chord with the guide tone your right hand is not playing.',
+  roots: 'Top staff. Your right hand. Bottom staff. Your left hand, the root of each chord, struck when the chord starts.',
+  guide: 'Top staff. Your right hand. Bottom staff. Your left hand, the root of each chord with the guide tone your right hand is not playing.',
 }
 
 /** The pictures of what to do for a step (none for a step with nothing to read, such as ear training). */

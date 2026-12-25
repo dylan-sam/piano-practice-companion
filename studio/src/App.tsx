@@ -703,7 +703,7 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
               className="topbar-button"
               aria-pressed={!!lab}
               onClick={() => { closeMenu(); if (lab) closeLab(); else openLab() }}
-              title="Make your own style: edit the drums, bass and chords and hear them as you go"
+              title="Make your own style. Edit the drums, bass and chords and hear them as you go"
             >
               Pattern Creator
             </button>
@@ -766,6 +766,7 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
               onBarClick={picking ? pickBar : chordHelper.open}
               autoScroll={playing}
               preview={nextChorusPreview(practice, choruses, playing, chorus, transpose)}
+              onSection={(loop) => changePractice({ ...practice, loop })}
             />
           ) : (
             <Chart
@@ -781,6 +782,7 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
               autoScroll={playing && !draft}
               preview={draft ? null : nextChorusPreview(practice, choruses, playing, chorus, transpose)}
               header={draft ? <EditorHeader chart={draft.chart} onChange={(c) => setDraft({ ...draft, chart: c })} /> : undefined}
+              onSection={draft ? undefined : (loop) => changePractice({ ...practice, loop })}
             />
           )}
         </main>

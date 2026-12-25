@@ -1,8 +1,8 @@
 // What makes chords and notes hard, the slips and the mix-ups (src/game/skills.ts)
 import { describe, expect, test } from 'vitest'
 import {
-  chance, chordKind, chordSlips, chordTraits, frequentSlips, mixUps, noteTraits, observeChord, observeNote, slipWords,
-  spotWords, strongSpots, weakSpots, type SkillModel,
+  chance, chordKind, chordSlips, chordTraits, frequentPatterns, frequentSlips, misreading, mixUps, noteTraits, observeChord, observeHold, observeNote,
+  observeTiming, patternWords, slipWords, spotWords, strongSpots, weakSpots, type SkillModel,
 } from '../src/game/skills'
 import { parseChord } from '../src/music/chords'
 
@@ -97,5 +97,56 @@ describe('what was played instead', () => {
     observeNote(62, false, 64, { at: 0, beats: 1, bpm: 120 }, m, false) // once only
     observeNote(65, false, 77, { at: 0, beats: 1, bpm: 120 }, m, false) // an octave off: the same note
     expect(mixUps(m).map(([written, played]) => [written, played])).toEqual([[10, 11]])
+  })
+})
+
+describe('why melody notes go wrong (after Reprise\'s mistake patterns)', () => {
+  const inKey = (majorPc: number) => ({ majorPc, minorPc: null })
+  test('a key played for a written note is explained by how the note was misread', () => {
+    // F major: B♭ played as B; G major: F♯ played as F
+    expect(misreading(70, 71, inKey(5))).toBe('key-flat')
+    expect(misreading(66, 65, inKey(7))).toBe('key-sharp')
+    // An accidental written before the note: B♭ played as B in C major; a natural sign in F major, B played as B♭
+    expect(misreading(70, 71, inKey(0))).toBe('accidental')
+    expect(misreading(71, 70, inKey(5))).toBe('accidental')
+    // E in C major read one step or a third too high or too low on the staff
+    expect(misreading(64, 65, inKey(0))).toBe('step-up')
+    expect(misreading(64, 62, inKey(0))).toBe('step-down')
+    expect(misreading(64, 67, inKey(0))).toBe('third-up')
+    expect(misreading(64, 60, inKey(0))).toBe('third-down')
+    // Any octave counts: F4 for E5 is still a step up; when the octave counts, C4 for C5 is an octave off
+    expect(misreading(76, 65, inKey(0))).toBe('step-up')
+    expect(misreading(72, 60, inKey(0), false)).toBe('octave')
+    // Nothing explains E♭ for E in C major
+    expect(misreading(64, 63, inKey(0))).toBeNull()
+  })
+
+  test('a key signature left out again and again is said in words, a slip now and then is not', () => {
+    const m = blank()
+    const context = { at: 0, beats: 1, bpm: 100, staff: inKey(5) }
+    for (let i = 0; i < 12; i++) observeNote(70, i % 2 === 0, i % 2 === 0 ? undefined : 71, context, m, false)
+    expect(frequentPatterns(m).map((one) => one.pattern)).toContain('key-flat')
+    expect(frequentPatterns(m)[0].words).toBe(patternWords('key-flat'))
+    const once = blank()
+    for (let i = 0; i < 12; i++) observeNote(70, i !== 3, i === 3 ? 71 : undefined, context, once, false)
+    expect(frequentPatterns(once)).toEqual([])
+  })
+
+  test('misreadings of the staff are counted against the notes played wrong', () => {
+    const m = blank()
+    const context = { at: 0, beats: 1, bpm: 100, staff: inKey(0) }
+    for (let i = 0; i < 30; i++) observeNote(64, i % 5 !== 0, i % 5 === 0 ? 65 : undefined, context, m, false)
+    expect(frequentPatterns(m).map((one) => one.pattern)).toEqual(['step-up'])
+  })
+
+  test('notes played ahead of the band, and long notes let go too early', () => {
+    const m = blank()
+    for (let i = 0; i < 40; i++) observeTiming(-60, m, false)
+    observeTiming(-900, m, false) // a slip far off does not count
+    expect(frequentPatterns(m).map((one) => one.words)).toEqual(['You play ahead of the band (60 ms early on average)'])
+    const held = blank()
+    for (let i = 0; i < 6; i++) observeHold(4, 1.2, held, false)
+    observeHold(1, 0.1, held, false) // a short note is not held
+    expect(frequentPatterns(held).map((one) => one.pattern)).toEqual(['short'])
   })
 })

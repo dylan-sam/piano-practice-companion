@@ -43,6 +43,8 @@ interface LeadSheetProps {
   fixedBars?: boolean // every bar of a line exactly the same width, however crowded (notes written as they are played)
   previewNotes?: boolean // the preview shows the bar's melody (false: its chords only, the notes being yours)
   readAhead?: ReadAhead // Practice > Read ahead: cover the music reached, up to a beat, two beats, the bar line or the next bar line
+  onSection?: (loop: [number, number] | null) => void // the form strip loops a section (Practice > Loop), or plays the whole song again
+  showForm?: boolean // false: no form strip (an endless line has no form)
 }
 
 
@@ -250,7 +252,7 @@ function paintNotes(notes: readonly DrawnNote[], feedback: Record<string, 'corre
 }
 
 export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, barBeats, bpm, range, onBarClick, autoScroll, noteFeedback, readAhead = 'off',
-  chordFeedback, writing, noteClasses, staffInput, zoom = 1, preview: previewAsked = null, fixedBars = false, previewNotes = true }: LeadSheetProps) {
+  chordFeedback, writing, noteClasses, staffInput, zoom = 1, preview: previewAsked = null, fixedBars = false, previewNotes = true, onSection, showForm = true }: LeadSheetProps) {
   const display = useDisplay()
   // Display > Next chorus preview turns the look ahead off
   const preview = display.nextChorus ? previewAsked : null
@@ -453,7 +455,7 @@ export function LeadSheet({ chart, style, transpose, activeMeasure, beatInBar, b
   const covers = coverEnd === null || activeMeasure === null ? [] : readAheadCovers(notes, boxes, activeMeasure, coverEnd, barBeats)
   return (
     <article className="sheet lead-sheet" ref={sheetRef} aria-label={`${chart.title} lead sheet`} style={sheetScaleStyle(display.sheetScale)}>
-      <SheetHead chart={chart} style={style} keyPc={keyPc} />
+      <SheetHead chart={chart} style={style} keyPc={keyPc} form={showForm ? { activeMeasure, loop: range, onSection } : undefined} />
       <div className={`lead-score${onBarClick ? ' lead-score-clickable' : ''}${staffInput ? ' lead-score-input' : ''}`}
         onClick={onClick} {...input.handlers}>
         {boxes.sections.map((mark, i) => (

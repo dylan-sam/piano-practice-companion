@@ -33,10 +33,10 @@ function GameParts() {
 }
 
 const THEMES: { id: ThemeStyle; label: string; hint: string }[] = [
-  { id: 'jazz', label: 'Jazz', hint: 'A 1950s-60s record sleeve: bold letters, blue, orange and mustard' },
-  { id: 'watercolour', label: 'Watercolour', hint: 'A sketchbook: paper, washes of colour, handwriting' },
-  { id: 'cartoon', label: 'Cartoon', hint: 'Stickers: thick outlines, bright colours, round shapes' },
-  { id: 'sober', label: 'Sober', hint: 'The first design: plain cards, night blue or cream' },
+  { id: 'jazz', label: 'Jazz', hint: 'A 1950s-60s record sleeve. Bold letters, blue, orange and mustard' },
+  { id: 'watercolour', label: 'Watercolour', hint: 'A sketchbook. Paper, washes of colour, handwriting' },
+  { id: 'cartoon', label: 'Cartoon', hint: 'Stickers. Thick outlines, bright colours, round shapes' },
+  { id: 'sober', label: 'Sober', hint: 'The first design. Plain cards, night blue or cream' },
 ]
 
 /** The Appearance button and its panel: the theme, its light or dark mode, its colours, and the game's parts. */

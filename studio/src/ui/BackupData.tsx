@@ -47,7 +47,7 @@ export function BackupData() {
       window.location.reload()
     } catch (cause) {
       reportError(cause, 'restore backup')
-      setMessage('The backup could not be restored: your data was not changed.')
+      setMessage('The backup could not be restored. Your data was not changed.')
       setBusy(false)
       setChosen(null)
     }

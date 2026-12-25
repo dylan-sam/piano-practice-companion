@@ -20,7 +20,7 @@ every correction made to the source data. The short version is in the
 ## Sources
 
 `data/progressions.sqlite` holds **38,307 songs**, **2,517,870 chords** and
-**43,126 key annotations**. Everything comes from
+**43,126 key annotations.** Everything comes from
 [ChoCo](https://github.com/smashub/choco) (Chord Corpus), which gathers 18
 chord collections in one format. `data/sources.json` lists the sources, read in
 this order:
@@ -92,7 +92,7 @@ More examples of positions:
 | second half of beat 2 in 4/4, bar 1 | 1 | 2.5 | 1.5 |
 | a pickup note on beat 4 before bar 1 | 0 | 4 | −1 |
 
-Special chord values: `N` is no chord (N.C.) and `X` an unknown or unreadable
+Special chord values. `N` is no chord (N.C.) and `X` an unknown or unreadable
 chord. They stay as they are when read as Roman numerals, and the exercises
 never ask about them.
 
@@ -110,11 +110,11 @@ rest of the project only ever sees bars and beats from 1:
 | Wikifonia, Nottingham, When in Rome, Schubert | beats as music21 counts them (dotted quarters in 6/8, 9/8, 12/8) | beats in the meter's unit |
 
 The ChoCo number cannot hold beats 10 to 12, so beats in 12/8 bars need a
-repair when they are read: see [Positions written as one number](#positions-written-as-one-number-781-chords-in-98-songs).
+repair when they are read see [Positions written as one number](#positions-written-as-one-number-781-chords-in-98-songs).
 
 ### Roman numerals
 
-Roman numerals are not stored: `chord_notation.roman_rows` computes them from
+Roman numerals are not stored. `chord_notation.roman_rows` computes them from
 a song's chords and the key in force at each chord. They are written as an
 uppercase degree, measured on the major scale of the key's tonic (even in
 minor), followed by the chord's quality:
@@ -169,7 +169,7 @@ The modules involved:
 | `chord_notation.py` | every chord, key and Roman numeral spelling |
 | `score_timing.py` | bars and beats in every meter |
 
-Each run writes logs to `logs/`: one per iReal Pro source (see
+Each run writes logs to `logs/`. One per iReal Pro source (see
 [the import log](#the-import-log)) and `similar-songs-<time>.log`, the list of
 removed near-identical versions.
 
@@ -190,13 +190,13 @@ When a song has several annotators, one primary annotation is kept.
 ### Duplicates
 
 A song with exactly the same bars and chords as one already read is not
-imported, whatever its collection or title: 515 ChoCo songs and 56,931 iReal Pro
+imported, whatever its collection or title. 515 ChoCo songs and 56,931 iReal Pro
 charts (the forum often holds the same chart many times).
 
 ### Near-identical versions
 
 Once every source is read, `song_dedupe.py` compares the versions of each song
-**by sound**: a chord counts as its root, its intervals without the seventh,
+**by sound.** A chord counts as its root, its intervals without the seventh,
 and its bass. So a change of key, or a seventh added or removed, does not make
 two versions different.
 
@@ -220,7 +220,7 @@ Two versions of the same song are then merged when their chords are:
 For example, two versions of *Misty*, one in E♭ and one in C, that differ only
 by a Cm7 where the other has Cm, would be kept once. The version with
 the shortest title stays, then the preferred source. The title condition keeps
-apart different songs on the same chords: blues heads, rhythm-changes tunes and
+apart different songs on the same chords. Blues heads, rhythm-changes tunes and
 four-chord pop songs would otherwise collapse into one. Versions that differ
 more stay, and the app groups them under one title.
 
@@ -238,8 +238,8 @@ when:
 | Its title marks an exercise or a placeholder | "New Song", "untitled", "Blues in F", "II - V - I" | 107 |
 | It has a single chord | a drone | 33 |
 
-Threads are counted, not copies: half of the copies are repeats inside one
-thread (quotes, re-posts). Popular forum versions stay: *Fly Me To The Moon*
+Threads are counted, not copies. Half of the copies are repeats inside one
+thread (quotes, re-posts). Popular forum versions stay. *Fly Me To The Moon*
 was posted in 16 threads, *Misty* in 12. Titles listed under `keep` in
 `data/sources.json` are never left out.
 
@@ -261,7 +261,7 @@ makes it, and the result.
 - **Problem:** ChoCo's parser (`choco/parsers/harm_parser.py`,
   `process_multiline_annotation`) places each chord at the running sum of the
   lengths *including its own*, counted from bar 0. So each chord is written
-  where it ends, minus one bar: right only for chords of exactly one bar.
+  where it ends, minus one bar. Right only for chords of exactly one bar.
 - **Example:** `| Dm7 G7 | Cmaj7 | Cmaj7 |` came out with Dm7 half a bar before
   the song, G7 on bar 1, beat 1, and Cmaj7 on bar 3.
 - **Fix:** the lengths are right, so the chords are laid end to end again from
@@ -285,21 +285,21 @@ makes it, and the result.
   overflow into the next bar's number.
 - **Example:** bar 8, beat 11 is written `8 + 11/10 = 9.1`, which looks exactly
   like bar 9, beat 1.
-- **Fix** (`import_choco.choco_positions`): the number alone cannot tell the two
+- **Fix** (`import_choco.choco_positions`). The number alone cannot tell the two
   apart, so the import uses the chord before. If chord A starts on bar 8,
   beat 1 and lasts 10 beats, it ends on bar 8, beat 11, which ChoCo writes
-  `9.1`. A next chord written `9.1` therefore starts where A ends: bar 8,
+  `9.1`. A next chord written `9.1` therefore starts where A ends. Bar 8,
   beat 11. When the numbers point to bar 9 (A lasted the whole bar), the chord
   stays on bar 9.
 - **Result:** `measure` 8, `beat` 11.
 
-The same reading handles **beat 0** (2,295 BiaB songs): some BiaB chords on the last beat of a bar
+The same reading handles **beat 0** (2,295 BiaB songs). Some BiaB chords on the last beat of a bar
 are written as beat 0 of the next bar (`3.0` for bar 2, beat 4 in 4/4). Beats
 start at 1, so beat 0 is read as the last beat of the bar before.
 
 ### Beats and lengths counted by music21 (Wikifonia, Nottingham, When in Rome, Schubert: 752 songs)
 
-- **Problem:** these collections count beats as music21 does: in 6/8, 9/8 and
+- **Problem:** these collections count beats as music21 does. In 6/8, 9/8 and
   12/8 a beat is a dotted quarter, so a 6/8 bar has 2 beats and a 12/8 bar 4.
   When in Rome also gives its lengths in quarter notes, even in 2/2. The other
   collections count in the meter's unit (6 beats in 6/8).
@@ -326,7 +326,7 @@ start at 1, so beat 0 is read as the last beat of the bar before.
   in 3/4.
 - **Fix:** every Real Book song is read in 4/4, except the twelve waltzes of
   ChoCo's own table (`import_choco.REAL_BOOK_WALTZES`), whose chords are
-  rescaled to bars of 3 beats (`import_choco.in_three`): a chord of 4 beats
+  rescaled to bars of 3 beats (`import_choco.in_three`). A chord of 4 beats
   becomes 3, two chords of 2 beats become 1 1/2 each.
 - **Result:** *Belle of the Ball* is in 3/4, the 4/4 songs in 4/4.
 
@@ -372,12 +372,12 @@ start at 1, so beat 0 is read as the last beat of the bar before.
 - **Titles in other alphabets:** search used to drop every letter outside a to
   z, so Greek, Cyrillic or Japanese titles became empty texts, equal to each
   other. Letters of every script are now kept (`score_search._fold`,
-  `foldText` in `studio/src/library/catalog.ts`): "Катюша" is searched as
+  `foldText` in `studio/src/library/catalog.ts`). "Катюша" is searched as
   "катюша", "Café" as "cafe".
 
 ## Reading iReal Pro charts
 
-ChoCo's own conversion of the iReal Pro charts is not used: the charts are read
+ChoCo's own conversion of the iReal Pro charts is not used. The charts are read
 again from their original `irealb://` links by `ireal_playlist.py`.
 
 ### Why not ChoCo's conversion
@@ -449,7 +449,7 @@ The log ends with a summary, such as `23224 imported, 56890 duplicates merged,
 8090 left out by curation, 2096 failed`.
 
 About 800 forum charts are in the default key C although no tonic chord of C
-appears: their contributors did not set the key. No key estimate was reliable
+appears. Their contributors did not set the key. No key estimate was reliable
 enough to replace it (74 % agreement on charts whose key is known), so they keep
 C.
 
@@ -486,10 +486,10 @@ Some collections do not say whether a key is major or minor:
 `settle_modes` (`track_store.py`, rule in `key_modes.py`) decides the mode:
 
 1. From **another version of the same song** with the same tonic and a trusted
-   mode (iReal Pro marks it reliably): if the iReal Pro *Autumn Leaves* is in
+   mode (iReal Pro marks it reliably). If the iReal Pro *Autumn Leaves* is in
    G minor, the BiaB "G" becomes G minor.
-2. Otherwise from **the chords**: the time spent on the major and minor tonic
-   chords (C against Cm). For Wikifonia the relative minor counts too: an
+2. Otherwise from **the chords.** The time spent on the major and minor tonic
+   chords (C against Cm). For Wikifonia the relative minor counts too. An
    "E♭ major" song that spends more time on Cm than on E♭ becomes C minor.
    The thresholds were measured on songs whose mode is known (94 to 96 %
    agreement, 99 % on iReal Pro).
@@ -534,7 +534,7 @@ defined in `common_progressions.py`, with every song where each one occurs.
 | I V IV IV I V I V | `I:maj V:maj IV:maj IV:maj I:maj V:maj I:maj V:maj` | 26 |
 | I V vi iii IV I IV V | `I:maj V:maj VI:min III:min IV:maj I:maj IV:maj V:maj` | 8 |
 
-"Songs" counts distinct songs: versions of one song in several collections
+"Songs" counts distinct songs. Versions of one song in several collections
 count once (`unique_song_count`). The list is ordered by it.
 
 ### How a progression is found in a song
@@ -582,19 +582,19 @@ catalog holds 143,324 passages. The exercises are built from them
 
 `data/left_hand_patterns.json` holds the 31 piano patterns offered in the app
 (the Lessons tab's song patterns among them, most after Siskind, Levine and
-Winn: [LESSONS.md](LESSONS.md)),
+Winn. [LESSONS.md](LESSONS.md)),
 with their styles and notes. Rebuild it with `python left_hand_patterns.py`;
 the [pattern audit](../PATTERN_AUDIT.md) gives their sources and menus.
 
 ## Lead sheets shipped with the app
 
 A few OpenEWLD sheets carry the wrong key (their key signature, not the song's
-key): `KEY_FIXES` in `studio/scripts/leadSheetCatalog.ts` corrects them when the
+key). `KEY_FIXES` in `studio/scripts/leadSheetCatalog.ts` corrects them when the
 catalog is built, logged as `KEY FIXED` (Avalon and Tea for Two, both in F).
 
 Wikifonia sheets often attach a chord symbol to the wrong note of a beat (after
 a short pickup or a tied note, or one note early), so a chord seems to change
-half a beat late or early: C7 for half a beat and then G-7 in Honeysuckle Rose.
+half a beat late or early. C7 for half a beat and then G-7 in Honeysuckle Rose.
 `chordsOnBeats` moves every change that falls between two beats to the nearest
 strong beat (beat 1 or 3 in a bar of 4, any beat in other bars, the earlier one
 on a tie); a change on the last "and" of a bar is a push and moves to the next
@@ -644,17 +644,17 @@ not with music21, whose conversions caused several of the
 | a duplicate: the same opening melody (24 notes, in any key) as a tune already kept | 0 | 24 |
 
 Two different tunes with one title are both kept, numbered (Cuckoo's Nest 2).
-Kept: 498 OpenEWLD and 981 Nottingham lead sheets.
+Kept. 498 OpenEWLD and 981 Nottingham lead sheets.
 
 **Checks.** Besides the rules above, the build was compared with other
 readings of the same files:
 
 - every bar's notes fill its meter exactly (or it is a partial bar);
-- chords against ChoCo's music21 conversion of the same songs: on average
+- chords against ChoCo's music21 conversion of the same songs. On average
   99.4 % of the OpenEWLD chord sequence and 98 % of the Nottingham one is found
-  in ChoCo's, in order. The differences are ChoCo's: it drops sevenths and
+  in ChoCo's, in order. The differences are ChoCo's. It drops sevenths and
   slash-bass accidentals, and writes out the repeats;
-- pitches against abcjs's own playback: the same notes, except where abcjs
+- pitches against abcjs's own playback. The same notes, except where abcjs
   plays both notes of a two-note chord (the lead sheet keeps the top one);
 - under 0.1 % of the notes fall outside the sixteenth and triplet grid the
   sheet is drawn on (a few rubato bars in OpenEWLD).
@@ -664,9 +664,9 @@ readings of the same files:
 The catalog has chords only. To test the app's lead sheets (a melody over the
 chords) on real music, `weimar_playlist.py` turns the solos of the
 [Weimar Jazz Database](https://jazzomat.hfm-weimar.de/) into a PPC .json export
-that the app imports with **Import > PPC .json export**. The database, the solo
+that the app imports with **Import > PPC .json export.** The database, the solo
 files made from it and the licks mined from them are **not shipped** with the
-project and the app does not load them: they live in the `weimar/` folder of
+project and the app does not load them. They live in the `weimar/` folder of
 your copy, which git ignores. It is a test tool.
 
 ```sh
@@ -701,7 +701,7 @@ app writes each beat in sixteenths or triplet eighths
 ([lead sheets](../studio/README.md#lead-sheets)), so a played rubato or a
 laid-back phrase appears on the nearest of those positions.
 
-Citation: M. Pfleiderer, K. Frieler, J. Abeßer, W.-G. Zaddach and B. Burkhart
+Citation. M. Pfleiderer, K. Frieler, J. Abeßer, W.-G. Zaddach and B. Burkhart
 (eds.), *Inside the Jazzomat: New Perspectives for Jazz Research*, Schott
 Campus, Mainz (2017).
 
@@ -709,7 +709,7 @@ Campus, Mainz (2017).
 
 `studio/public/leadsheets/lessons.json` holds the Lessons tab's tunes that are
 not in the catalog, built by `pnpm run lesson-songs`
-(`studio/scripts/build-lesson-songs.mjs`): the study tunes written for the
+(`studio/scripts/build-lesson-songs.mjs`). The study tunes written for the
 Lessons tab (CC BY 4.0), What Is This Thing Called Love?, and a **Bach pieces**
 playlist for Unit 11. The parts its steps learn one at a time are in
 `studio/public/leadsheets/bach-parts.json` ("Bach pieces in parts"), read only
@@ -723,7 +723,7 @@ by Exercises Sightreading, so the song catalogue lists each piece once:
 | Little Prelude in C major, BWV 939 | 16 | typeset by Hajo Dezelski | CC BY-SA 3.0: the lead sheet adapted from it is shared under the same licence |
 
 The pieces were taken from the LilyPond scores of the Mutopia Project
-(github.com/MutopiaProject/MutopiaProject, `ftp/BachJS`): LilyPond played each
+(github.com/MutopiaProject/MutopiaProject, `ftp/BachJS`). LilyPond played each
 score to MIDI, the notes were read from it, and the right hand's line (BWV 999:
 its upper voice, the sixteenths) became the melody. The chords were named from
 all the notes of each bar (the lowest note after the slash) and checked by hand
@@ -741,18 +741,18 @@ are CC BY-NC-SA 4.0 ([ChoCo's license](../data/CHOCO_LICENSE.md)). Those three
 are not imported, so the whole catalog is CC BY 4.0
 ([data license](../data/LICENSE.md)). ChoCo labels its iReal Pro data CC BY 4.0;
 the forum charts were contributed by iReal Pro forum users. The catalog holds
-chord symbols, titles, composers, keys and meters only: no melodies, lyrics,
+chord symbols, titles, composers, keys and meters only. No melodies, lyrics,
 audio or sheet music.
 
-Credit: J. de Berardinis, A. Meroño-Peñuela, A. Poltronieri and V. Presutti,
+Credit. J. de Berardinis, A. Meroño-Peñuela, A. Poltronieri and V. Presutti,
 "ChoCo: a Chord Corpus and a Data Transformation Workflow for Musical Harmony
 Knowledge Graphs", *Scientific Data* 10, 641 (2023).
 [Dataset](https://github.com/smashub/choco).
 
-The Lessons tunes are separate from the catalog ([above](#lessons-tunes)): the
+The Lessons tunes are separate from the catalog ([above](#lessons-tunes)). The
 Bach pieces are public domain, except the Little Prelude BWV 939, adapted from
 a CC BY-SA 3.0 score and shared under that licence with its credit.
 
 Before publishing anything built on this catalog, check the rights for the
-songs, charts and titles you show: ChoCo's license covers its annotations, not
+songs, charts and titles you show ChoCo's license covers its annotations, not
 the songs themselves.

@@ -55,3 +55,38 @@ test('the three drills are written for the player, twelve bars played three time
   await expect(page.locator('.lead-score, .sheet').first()).toBeVisible({ timeout: 30_000 })
   expect(errors).toEqual([])
 })
+
+// Why notes go wrong (game/skills.ts frequentPatterns): the key signature's flats left out
+test('a key signature left out is said in To work on, and its drill stays in a key with flats', async ({ page }) => {
+  const errors = collectErrors(page)
+  await page.addInitScript(() => {
+    localStorage.setItem('eartraining:skill-model', JSON.stringify({
+      weights: { 'n:always': [0.6, 90] }, slips: {}, mixed: {}, patterns: { 'key-flat': [6, 12], short: [1, 10] }, timing: [0, 0], seen: 90, weak: [],
+    }))
+  })
+  await page.goto('/')
+  await expect(page.locator('.stat-work')).toContainText('You leave out the flats of the key signature (B for B♭ in F major)')
+  await page.goto('/weak-spots')
+  const mistake = page.getByRole('navigation', { name: 'Practice weak spots menu' }).getByRole('link', { name: /Your most common mistake/ })
+  await expect(mistake).toContainText('You leave out the flats of the key signature')
+  await mistake.click()
+  await expect(page).toHaveURL(/\/sightreading\/licks\?drill=mistake/)
+  await expect(page.locator('.drill-note')).toContainText('Say the key signature', { timeout: 30_000 })
+  await expect(page.locator('.lead-score').first()).toBeVisible({ timeout: 30_000 })
+  expect(errors).toEqual([])
+})
+
+test('long notes let go too early are drilled with a guide-tone line, a held note per chord', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('eartraining:skill-model', JSON.stringify({
+      weights: {}, slips: {}, mixed: {}, patterns: { short: [5, 10] }, timing: [0, 0], seen: 50, weak: [],
+    }))
+  })
+  await page.goto('/weak-spots')
+  const mistake = page.getByRole('navigation', { name: 'Practice weak spots menu' }).getByRole('link', { name: /Your most common mistake/ })
+  await expect(mistake).toContainText('You let long notes go too early')
+  await mistake.click()
+  await expect(page).toHaveURL(/\/sightreading\/exercises\?exercise=/)
+  await expect(page.locator('.lead-score').first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.sheet-title')).toHaveText('Drill: hold the long notes')
+})

@@ -93,7 +93,7 @@ export function PlaylistPanel({ tunes, shownId, onShow, onTunesDeleted, onClose 
           <span />
           <span />
           <button className="tune-remove" aria-label={`Delete ${DEFAULT_PLAYLIST_NAME}`} title={`Delete ${DEFAULT_PLAYLIST_NAME} (it is only hidden)`}
-            onClick={() => { if (window.confirm(`Delete the ${DEFAULT_PLAYLIST_NAME}? Its songs are only hidden: the lessons and exercises still use them, and Restore all default songs (main menu) brings it back.`)) hideDefaultPlaylist() }}>
+            onClick={() => { if (window.confirm(`Delete the ${DEFAULT_PLAYLIST_NAME}? Its songs are only hidden. The lessons and exercises still use them, and Restore all default songs (main menu) brings it back.`)) hideDefaultPlaylist() }}>
             <Icon name="trash" />
           </button>
         </li>}

@@ -163,7 +163,7 @@ export function ChordSightreading() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bank, lesson?.drill])
   /** Set the Practice loop to some bars: picked on the chart, or the hardest ones of the mistake strip. */
-  const setLoop = (loop: [number, number]) => changeArrangement(styleId, patternId, transpose, choruses, { ...practice, loop })
+  const setLoop = (loop: [number, number] | null) => changeArrangement(styleId, patternId, transpose, choruses, { ...practice, loop })
   // A Practice loop picked on the chart: tap its first bar, then its last
   const loopPicking = useLoopPicking(setLoop)
   // The chords missed per bar this play-through (the mistake strip)
@@ -529,7 +529,7 @@ export function ChordSightreading() {
           <ExerciseStatus error={error} readiness={readiness} keyboard={keyboard} />
           <DrillNote drill={drill} />
           <div className="sight-picker">
-            <label className="control" title="How each chord must be voiced: the voicing drills of jazz piano, from shells to rootless and quartal voicings">
+            <label className="control" title="How each chord must be voiced. The voicing drills of jazz piano, from shells to rootless and quartal voicings">
               <span className="label">Voicing</span>
               <select className="select" value={voicing} aria-label="Voicing" onChange={(event) => changeVoicing(event.target.value as Voicing)}>
                 {VOICINGS.map((option) => <option key={option.id} value={option.id}>{option.text}</option>)}
@@ -550,7 +550,7 @@ export function ChordSightreading() {
                 onChange={(event) => changeSevenths(Number(event.target.value))} />
               <output>{sevenths} %</output>
             </label>
-            <span className="sight-hint">{mistakeCounts.toWork} chords to work on{mistakeCounts.resting ? `, ${mistakeCounts.resting} resting (played right three times in a row: they come back later)` : ''}</span>
+            <span className="sight-hint">{mistakeCounts.toWork} chords to work on{mistakeCounts.resting ? `, ${mistakeCounts.resting} resting (played right three times in a row, they come back later)` : ''}</span>
           </div>}
           {runner && <RunnerView slots={runnerSlots} label={runnerLabel} beat={runnerBeat} playing={playing} eventsRef={runnerRef} />}
           {runner && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} playClicks={mixerProps.playClicks} />}
@@ -575,7 +575,8 @@ export function ChordSightreading() {
             beatInBar={position ? beat - position.start : 0} barBeats={position?.beats ?? 4}
             chordFeedback={feedback} selectedBar={loopPicking.firstBar}
             onBarClick={loopPicking.picking ? loopPicking.chooseBar : undefined} autoScroll={playing}
-            preview={nextChorusPreview(practice, choruses, playing, currentChorus, transpose)} readAhead={readAhead} />}
+            preview={nextChorusPreview(practice, choruses, playing, currentChorus, transpose)} readAhead={readAhead}
+            range={practice.loop} onSection={setLoop} />}
           {reachedGoal && <LessonDone />}
           {waiting && <p className="melody-score" role="status"><span className="score-waiting">Waiting for you: play the chord due</span></p>}
           {chart && <p className="sight-hint">Play each chord on your keyboard before the next chord begins{voicing === 'any' ? '' : `, voiced as asked: ${VOICINGS.find((option) => option.id === voicing)?.text}`}. Green means correct; red means its time expired.</p>}

@@ -73,11 +73,11 @@ export function DelayCheck({ playClicks, onSync }: {
     <div className="delay-check" aria-live="polite">
       <button className="mute delay-start" onClick={() => void start()}>Delay check</button>
       <span className="mixer-sync-help">
-        {stage.kind === 'idle' && `${CHECK_CLICKS} clicks: play a key on each.`}
+        {stage.kind === 'idle' && `${CHECK_CLICKS} clicks. Play a key on each.`}
         {stage.kind === 'done' && (stage.sync === 0
           ? 'Your sound is on time: Sync 0 ms.'
           : `Your sound arrives ${Math.abs(stage.sync)} ms ${stage.sync > 0 ? 'late' : 'early'}: Sync set to ${stage.sync > 0 ? '+' : ''}${stage.sync} ms${Math.abs(stage.sync) === SYNC_RANGE ? ', as far as it goes' : ''}.`)}
-        {stage.kind === 'failed' && 'Too few keys came with the clicks: try again, a key on every click.'}
+        {stage.kind === 'failed' && 'Too few keys came with the clicks. Try again, a key on every click.'}
       </span>
     </div>
   )

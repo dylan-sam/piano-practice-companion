@@ -12,7 +12,7 @@ import { DeleteAllData } from './ui/DeleteAllData'
 import { RecoverAppSongs } from './ui/RecoverAppSongs'
 import { Icon, type IconName } from './ui/Icon'
 import { PracticeStats } from './PracticeStats'
-import { DRILL_BARS, DRILL_CHORUSES, knowsEnough, topMistake, weakWords } from './game/drills'
+import { DRILL_BARS, DRILL_CHORUSES, knowsEnough, PATTERN_EXERCISE, topMistake, weakWords, type TopMistake } from './game/drills'
 import { skillModel } from './game/skills'
 
 // Today's lesson needs the whole program: loaded after the home screen is drawn
@@ -43,7 +43,7 @@ const MENUS: Record<string, MenuPage> = {
     description: 'Play along with a band, train your ear, sightread and improvise on a MIDI keyboard, and follow a 61-week jazz piano program.',
     items: [
       {
-        title: 'Play along', icon: 'play', short: 'A band plays your charts',
+        title: 'Play along', icon: 'play', short: 'Play with a band',
         description: 'Choose a ChoCo chord chart or a lead sheet, pick a style, key and tempo, and play along with the band on your instrument! You can import your own charts! The key and tempo can be changed automatically at each repetition to practice in every key!',
         path: ROUTES.playAlong,
       },
@@ -58,18 +58,18 @@ const MENUS: Record<string, MenuPage> = {
         path: ROUTES.sightreading,
       },
       {
-        title: 'Improvisation', icon: 'improvise', short: 'Every note coloured live',
+        title: 'Improvisation', icon: 'improvise', short: 'See how your notes fit',
         description: 'Plug in a MIDI keyboard and improvise with the band over a song or an endless line of progressions. Every note you play is written out and coloured by how it sounds on the chord.',
         path: ROUTES.improvisation,
       },
       {
         title: 'Games', icon: 'gamepad', short: 'Survival, Runner, Invaders',
-        description: 'Practise as a game: Survival, the Runner, falling notes and Interval & Chord Invaders, with a MIDI keyboard.',
+        description: 'Survival, the Runner, falling notes and Interval & Chord Invaders, played on a MIDI keyboard.',
         path: ROUTES.games,
       },
       {
         title: 'Lessons', icon: 'lessons', short: '61 weeks of jazz piano and Bach',
-        description: 'A 61-week jazz piano program, 20 to 30 minutes a day: both hands and improvising from the first week, one song and one left-hand pattern at a time, then preludes improvised in the style of Bach. Each step opens the exercise it needs, already set up. Nothing is locked.',
+        description: 'A 61-week jazz piano program, 20 to 30 minutes a day. You play with both hands and improvise from the first week, learn one song at a time, and end with preludes in the style of Bach. Each step opens its exercise already set up, and nothing is locked.',
         path: ROUTES.lessons,
       },
     ],
@@ -101,56 +101,56 @@ const MENUS: Record<string, MenuPage> = {
       },
       {
         title: 'Melodic Dictation',
-        description: 'Hear a few bars of a song or a lick and write the hidden notes on the staff. The rhythm is written for you; you can hear the tonic or a cadence first.',
+        description: 'Hear a few bars of a song or a lick and write the hidden notes on the staff. The rhythm is already there, so you only look for the pitches.',
         path: ROUTES.melodicDictation,
       },
       {
         title: 'Interval & Chord Invaders',
-        description: 'A game: note-shaped invaders march down, each playing an interval or a chord of the key. Name it, or play it on your MIDI keyboard, to shoot it down. Choose the intervals or the Roman numerals to practise and the key; its tonic or cadence plays first.',
+        description: 'Space Invaders for your ear. Each invader plays an interval or a chord, and you name it (or play it on your MIDI keyboard) to shoot it down.',
         path: ROUTES.invaders,
       },
     ],
   },
   [ROUTES.improvisation]: {
     title: 'Improvisation',
-    description: 'Improvise with the band and see how your notes sit on the chords.',
+    description: 'Improvise with the band and see how your notes fit the chords.',
     items: [
       {
         title: 'Free Improvisation',
-        description: 'Pick a ChoCo chord chart, a random song or an endless line of progressions and improvise freely! Each key you play is written out on the chart and coloured: chord tones, colour tones, approach tones and outside notes. The page starts again at each chorus.',
+        description: 'Pick a ChoCo chord chart, a random song or an endless line of progressions and improvise freely! Each key you play is written out on the chart, coloured as a chord tone, a colour tone, an approach tone or an outside note. The page starts again at each chorus.',
         path: ROUTES.freeImprovisation,
       },
     ],
   },
   [ROUTES.games]: {
     title: 'Games',
-    description: 'Practise as a game, with a MIDI keyboard. The Runner and the falling notes can also be turned on in the Display menu of the sightreading screens.',
+    description: 'The same practice, as games, on a MIDI keyboard. You can also turn the Runner and the falling notes on from the Display menu of the sightreading screens.',
     items: [
       {
         title: 'Survival',
-        description: 'Enemies come from every side, each carrying what destroys it: a chord, a scale run or an interval. Play fast to survive ten minutes. Chord families are weapons, and progressions round the cycle of fifths set off combos.',
+        description: 'Enemies come from every side, and each one needs a chord, a scale or an interval to fall. Play fast and last ten minutes.',
         path: ROUTES.survival,
       },
       {
         title: 'Runner',
-        description: 'Chord Sightreading as a game: run through a song and play each chord to break its crate before you reach it.',
+        description: 'Chord Sightreading as a game. Run through a song and play each chord to break its crate before you get there.',
         path: `${ROUTES.chordSightreading}?${READER_QUERY}=runner`,
       },
       {
         title: 'Falling notes',
-        description: 'Lead Sheet Sightreading as a game: the melody falls onto a keyboard; play each note as it lands.',
+        description: 'Lead Sheet Sightreading as a game. The melody falls onto a keyboard and you play each note as it lands.',
         path: `${ROUTES.leadSheetSightreading}?${READER_QUERY}=falling`,
       },
       {
         title: 'Interval & Chord Invaders',
-        description: 'Note-shaped invaders march down, each playing an interval or a chord of the key: name it, or play it, to shoot it down.',
+        description: 'Each invader plays an interval or a chord. Name it, or play it, to shoot it down.',
         path: `${ROUTES.invaders}?from=${FROM_GAMES}`,
       },
     ],
   },
   [ROUTES.sightreading]: {
     title: 'Sightreading',
-    description: 'Plug in a MIDI keyboard and read with the band. Every chord or note is checked.',
+    description: 'Plug in a MIDI keyboard and read with the band. It checks every chord or note you play.',
     items: [
       {
         title: 'Chord Sightreading',
@@ -179,6 +179,18 @@ const MENUS: Record<string, MenuPage> = {
 /** How a drill is played, for the descriptions. */
 const DRILL_LENGTH = `${DRILL_BARS} bars, played ${DRILL_CHORUSES} times so the same changes come back.`
 
+/**
+ * Where the drill of a mistake is played: a slip on chords in Chord Sightreading; long notes let go
+ * too early in Exercises Sightreading (a guide-tone line, a held note per chord); the rest in Lick Sightreading.
+ */
+function mistakeDrillPath(mistake: TopMistake): string {
+  if (mistake.kind === 'slip') return `${ROUTES.chordSightreading}?drill=mistake`
+  if (mistake.kind === 'pattern' && mistake.pattern === 'short') {
+    return `${ROUTES.exerciseSightreading}?${new URLSearchParams({ exercise: PATTERN_EXERCISE, song: 'Drill: hold the long notes', bpm: '80', drill: 'mistake' })}`
+  }
+  return `${ROUTES.lickSightreading}?drill=mistake`
+}
+
 /** The menu of Practice weak spots, written from what the model knows (game/skills.ts, game/drills.ts). */
 function weakSpotsPage(): MenuPage {
   const model = skillModel()
@@ -194,13 +206,15 @@ function weakSpotsPage(): MenuPage {
   }
   return {
     title: 'Practice weak spots',
-    description: 'Short drills written for you from what you play: what goes wrong most, and what is hardest for you.',
+    description: 'Short drills written for you, from what you play. They go after what goes wrong most often.',
     items: [
       mistake
-        ? { title: 'Your most common mistake', description: `${mistake.words}. ${DRILL_LENGTH}`,
-          path: `${mistake.kind === 'slip' ? ROUTES.chordSightreading : ROUTES.lickSightreading}?drill=mistake` }
+        ? { title: 'Your most common mistake', path: mistakeDrillPath(mistake),
+          description: mistake.kind === 'pattern' && mistake.pattern === 'short'
+            ? `${mistake.words}. A guide-tone line around the cycle of fourths, one note held for each chord.`
+            : `${mistake.words}. ${DRILL_LENGTH}` }
         : { title: 'Your most common mistake', path: ROUTES.chordSightreading, disabled: true,
-          description: 'Nothing stands out yet. When the same slip comes back (a major third on minor chords, the seventh left out, B for B♭...), it is drilled here.' },
+          description: 'Nothing stands out yet. When the same slip comes back (a major third on minor chords, the seventh left out, B for B♭, a key signature left out, long notes let go too early...), it is drilled here.' },
       area('c:', ROUTES.chordSightreading, "Chord Sightreading's weak spots", 'chords (Chord, Lead Sheet or Exercises Sightreading)'),
       area('n:', ROUTES.lickSightreading, "Melody lines' weak spots", 'melody notes (Lead Sheet, Exercises or Lick Sightreading)'),
     ],

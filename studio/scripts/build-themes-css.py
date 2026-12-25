@@ -71,7 +71,7 @@ MASCOT = svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 140'><pat
 CARDS = ('.home-tile, .home-item, .stat, .today, .lesson-panel, .sight-picker, .unit-card, .theory-card, .lesson-step, .results, '
          '.playlist-panel, .scale-panel, .popover-panel, .lesson-unit-recap, .dialog, .game-home, .drill-note, .appearance-theme')
 CONTROLS = ('.chip, .button, .topbar-button, .icon-button, .select, .stepper, .text-input, .library-search, .tunes-toggle, '
-            '.band-toggle, .file-button, .library-import, .answer, select')
+            '.band-toggle, .file-button, .library-import, .answer, .form-part, select')
 
 def each(scope: str, selectors: str) -> str:
     """Selectors under a theme's root."""

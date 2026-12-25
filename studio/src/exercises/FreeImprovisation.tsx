@@ -68,7 +68,7 @@ const CHECK_KEY = 'eartraining:impro-check' // Lesson scales only, kept on this 
 const SOURCES: { id: SourceMode; text: string }[] = [
   { id: 'pick', text: 'Pick a song' }, { id: 'random', text: 'Random song' }, { id: 'infinite', text: 'Infinite progressions' },
 ]
-const HINT = 'Improvise over the chords as the band plays: nothing is right or wrong. Each melody note is written out and ' +
+const HINT = 'Improvise over the chords as the band plays. Nothing is right or wrong. Each melody note is written out and ' +
   'coloured by how it sits on the chord, as described in the colour scheme below. The keys of your left hand (the bass ' +
   'and the chords, told apart by where your hands are, starting from middle C) are not written; of the keys your right ' +
   'hand plays together, the highest is the melody. The page starts again at each chorus.'
@@ -422,7 +422,8 @@ export function FreeImprovisation() {
             beatInBar={position ? beat - position.start : 0} barBeats={position?.beats ?? 4} autoScroll={playing}
             range={loopPicking.firstBar !== null ? [loopPicking.firstBar, loopPicking.firstBar] : mode === 'infinite' ? null : practice.loop}
             noteClasses={noteClasses} onBarClick={loopPicking.picking ? loopPicking.chooseBar : chordHelper.open} fixedBars previewNotes={false}
-            preview={mode === 'infinite' ? null : nextChorusPreview(practice, choruses, playing, chorus, transpose)} />
+            preview={mode === 'infinite' ? null : nextChorusPreview(practice, choruses, playing, chorus, transpose)}
+            showForm={mode !== 'infinite'} onSection={(loop) => changePractice({ ...practice, loop })} />
           <ToneColorsLine tones={written?.counts ?? { chord: 0, color: 0, approach: 0, outside: 0 }} />
           {suggestable && <label className="check impro-check">
             <input type="checkbox" checked={check.suggestedOnly} onChange={(event) => setCheck({ suggestedOnly: event.target.checked })} />

@@ -6,8 +6,13 @@
 //
 //   mistake   the most frequent mistake: a slip on a kind of chord (a 12-bar line around the cycle
 //             of fourths, each bar that chord and the one that differs only where the slip is, or
-//             with shell voicings when the third or seventh is left out), or a melody note played
-//             for another (a lick over a line, chosen for how often it writes that note)
+//             with shell voicings when the third or seventh is left out), a melody note played
+//             for another (a lick over a line, chosen for how often it writes that note), or a way
+//             of misreading notes (skills.ts frequentPatterns): a lick over a line in a key with
+//             many flats or sharps for a key signature left out, chosen for its accidentals, its
+//             leaps or its notes off the staff, or on the beat for ahead of the band or behind it;
+//             long notes let go too early go to Exercises Sightreading, a guide-tone line of one
+//             held note per chord (PATTERN_EXERCISE)
 //   chords    a line of progressions from the catalog (as the endless lines join them), the one
 //             whose chords the model finds hardest without going under TARGET
 //   melody    a lick over such a line, chosen the same way from its notes
@@ -20,9 +25,10 @@ import { chartFromMeasures, type Chart } from '../music/chart'
 import { parseChord, type Chord } from '../music/chords'
 import type { Tune } from '../music/songs'
 import {
-  chance, chordTraits, frequentSlips, mixUps, noteTraits, pitchName, skillModel, slipWords, spotWords, weakSpots,
+  chance, chordTraits, frequentPatterns, frequentSlips, mixUps, noteTraits, pitchName, skillModel, slipWords, spotWords, weakSpots,
   type SkillModel, type Trait,
 } from './skills'
+import { signature, spellPitch } from '../music/abc'
 
 export type DrillKind = 'mistake' | 'chords' | 'melody'
 export const DRILL_KINDS: DrillKind[] = ['mistake', 'chords', 'melody']
@@ -43,18 +49,29 @@ export interface Drill {
   about: string // one line, shown over the drill
 }
 
-/** The most frequent mistake now, if the model has one: a slip on chords or a note played for another. */
+/** The most frequent mistake now, if the model has one: a slip on chords, a note played for another, or a way of misreading notes. */
 export type TopMistake =
   | { kind: 'slip'; slip: string; chord: string; words: string }
   | { kind: 'mixup'; written: number; played: number; words: string }
+  | { kind: 'pattern'; pattern: string; words: string }
 
-/** The mistake made most lately: the slip or the mix-up seen more often. */
+/** What a melody drill aims at: a note played for another, or a way of misreading notes. */
+export type MelodyAim = { written: number; played: number } | { pattern: string }
+
+// The exercise for long notes let go too early: a guide-tone line around the cycle of fourths,
+// one note held for each chord (Exercises Sightreading, exerciseBuilder.ts specs)
+export const PATTERN_EXERCISE = 'line;move=fourthUp;keys=12;line=guide3'
+
+/** The mistake made most lately: the slip, the mix-up or the misreading seen more often (a misreading explains many notes: it goes first on a tie). */
 export function topMistake(m: SkillModel = skillModel()): TopMistake | null {
   const slip = frequentSlips(m)[0]
   const mix = mixUps(m)[0]
-  if (slip && (!mix || slip.count >= mix[2])) return { kind: 'slip', slip: slip.slip, chord: slip.kind, words: slipWords(slip.slip, slip.kind) }
-  if (mix) return { kind: 'mixup', written: mix[0], played: mix[1], words: `You play ${pitchName(mix[1])} for ${pitchName(mix[0])}` }
-  return null
+  const pattern = frequentPatterns(m)[0]
+  const found: [number, TopMistake][] = []
+  if (pattern) found.push([pattern.count + 0.01, { kind: 'pattern', pattern: pattern.pattern, words: pattern.words }])
+  if (slip) found.push([slip.count, { kind: 'slip', slip: slip.slip, chord: slip.kind, words: slipWords(slip.slip, slip.kind) }])
+  if (mix) found.push([mix[2], { kind: 'mixup', written: mix[0], played: mix[1], words: `You play ${pitchName(mix[1])} for ${pitchName(mix[0])}` }])
+  return found.sort((a, b) => b[0] - a[0])[0]?.[1] ?? null
 }
 
 /** Whether the model knows enough of chords ('c:') or melody notes ('n:') to write a drill. */
@@ -81,9 +98,9 @@ const OTHER_FIFTH: Record<string, string> = { half: '-7', alt: '7', aug: '', dim
 /** The twelve roots around the cycle of fourths from one, as written (flats). */
 const cycle = (from: number) => Array.from({ length: 12 }, (_, i) => pitchName((from + i * 5) % 12).replace('♭', 'b'))
 
-/** A chart of written bars, in C, at a tempo. */
-const drillChart = (title: string, bars: string[][], bpm: number, style = 'swing'): Chart =>
-  chartFromMeasures({ title, style, key: 0, bpm }, bars)
+/** A chart of written bars, in a key (C unless said), at a tempo. */
+const drillChart = (title: string, bars: string[][], bpm: number, key = 0): Chart =>
+  chartFromMeasures({ title, style: 'swing', key, bpm }, bars)
 
 /** The 12-bar line for a slip on a kind of chord, and the voicing it is played in. */
 export function slipDrill(slip: string, kind: string, random: () => number = Math.random): Drill {
@@ -98,7 +115,7 @@ export function slipDrill(slip: string, kind: string, random: () => number = Mat
   const about = other !== undefined
     ? `${words}: each bar has that chord, then the one that differs only there. Listen for the difference.`
     : voicing ? `${words}: play shell voicings, the root, third and seventh of each chord.` : `${words}: one around the cycle of fourths.`
-  return { chart: drillChart('Drill: your most common mistake', bars, DEFAULT_BPM), bpm: DEFAULT_BPM, voicing, about }
+  return { chart: drillChart('Drill. Your most common mistake', bars, DEFAULT_BPM), bpm: DEFAULT_BPM, voicing, about }
 }
 
 // ---- Choosing among candidates ----
@@ -156,17 +173,61 @@ const CELLS: [number, string][][] = [
   [[0, '^7'], [0, '+'], [9, '-7'], [2, '7']], // the raised fifth passing
 ]
 
-/** A line of DRILL_BARS bars of jazz cells, each in a key of its own. */
-export function jazzLine(random: () => number): Chart {
+// The cells that stay in a major key, for a line in one key (its key signature to read)
+const KEY_CELLS = [0, 3, 4, 6, 7].map((i) => CELLS[i])
+// Keys with many flats or sharps written in the key signature: F, B♭, E♭, A♭, D♭ and G, D, A, E, B
+const FLAT_KEYS = [5, 10, 3, 8, 1]
+const SHARP_KEYS = [7, 2, 9, 4, 11]
+
+/**
+ * A line of DRILL_BARS bars of jazz cells, each in a key of its own; with `key`, all in that key,
+ * which the chart is written in (its key signature).
+ */
+export function jazzLine(random: () => number, key?: number): Chart {
   const bars: string[][] = []
+  const cells = key === undefined ? CELLS : KEY_CELLS
   while (bars.length < DRILL_BARS) {
-    const cell = CELLS[Math.floor(random() * CELLS.length)]
-    const key = Math.floor(random() * 12)
-    const chords = cell.map(([up, suffix]) => pitchName((key + up) % 12).replace('♭', 'b') + suffix)
+    const cell = cells[Math.floor(random() * cells.length)]
+    const root = key ?? Math.floor(random() * 12)
+    const chords = cell.map(([up, suffix]) => pitchName((root + up) % 12).replace('♭', 'b') + suffix)
     for (let i = 0; i < chords.length; i += 2) bars.push(chords.slice(i, i + 2))
   }
-  return drillChart('Drill', bars.slice(0, DRILL_BARS), DEFAULT_BPM)
+  return drillChart('Drill', bars.slice(0, DRILL_BARS), DEFAULT_BPM, key ?? 0)
 }
+
+/**
+ * How well a line's melody fits a misreading's drill, from 0 to 1: the share of its notes that can
+ * show the mistake (written with the key signature's sharp or flat, with an accidental of their
+ * own, after a leap, off the staff, on the beat).
+ */
+export function patternFit(chart: Chart, pattern: string): number {
+  const notes = chart.melody?.notes ?? []
+  if (!notes.length) return 0
+  const majorPc = chart.key
+  const fits = notes.filter((note, i) => {
+    const spelled = spellPitch(note.pitch, majorPc)
+    const fromKey = signature(majorPc)[spelled.letter]
+    switch (pattern) {
+      case 'key-flat': case 'key-sharp': return spelled.accidental !== 0 && spelled.accidental === fromKey
+      case 'accidental': return spelled.accidental !== fromKey
+      case 'octave': return note.pitch < 60 || note.pitch > 81
+      case 'rush': case 'drag': return Math.abs(note.at - Math.round(note.at)) < 0.01
+      default: return i > 0 && Math.abs(note.pitch - notes[i - 1].pitch) >= 3 // a misread line or space: after a leap
+    }
+  })
+  return fits.length / notes.length
+}
+
+/** What a misreading's drill says over it. */
+const PATTERN_ADVICE: Record<string, string> = {
+  'key-flat': 'This line stays in a key with many flats. Say the key signature before you start, and play its flats.',
+  'key-sharp': 'This line stays in a key with many sharps. Say the key signature before you start, and play its sharps.',
+  accidental: 'This line has many sharps, flats and naturals written before notes. They last to the end of the bar.',
+  octave: 'This line goes above and below the staff. Count the ledger lines before you play.',
+  rush: 'Many notes fall on the beat. Play them with the drums, not before them.',
+  drag: 'Many notes fall on the beat. Play them with the drums, not after them.',
+}
+const READING_ADVICE = 'This line has many leaps. Name each note before you play it, counting lines and spaces from one you know.'
 
 /** A line of DRILL_BARS bars joined from progressions of the catalog, as the endless lines are. */
 function progressionLine(progressions: Progression[], random: () => number): Chart {
@@ -190,7 +251,7 @@ export function chordDrill(progressions: Progression[], m: SkillModel = skillMod
   const bpm = tempoFor(m, 'c:', (at) => chordsAt(chosen, at, voicing))
   const words = weakWords('c:', m)
   return {
-    chart: { ...chosen, title: 'Drill: your chord weak spots', bpm }, bpm, voicing,
+    chart: { ...chosen, title: 'Drill. Your chord weak spots', bpm }, bpm, voicing,
     about: words.length ? `Written for: ${words.join(', ')}.` : 'Written for what the model finds hardest for you.',
   }
 }
@@ -200,29 +261,37 @@ export function chordDrill(progressions: Progression[], m: SkillModel = skillMod
  * a mix-up, the pair that writes the note played wrong most often.
  */
 export function melodyDrill(progressions: Progression[], licks: Tune[], m: SkillModel = skillModel(),
-  random: () => number = Math.random, mixup?: { written: number; played: number }): Drill | null {
+  random: () => number = Math.random, aim?: MelodyAim): Drill | null {
   const weak = new Set(weakSpots(m).filter((spot) => spot.startsWith('n:')))
+  const pattern = aim && 'pattern' in aim ? aim.pattern : null
+  const mixup = aim && 'written' in aim ? aim : null
+  // A key signature left out: every line in a key with many flats (or sharps), the lick in that key
+  const keys = pattern === 'key-flat' ? FLAT_KEYS : pattern === 'key-sharp' ? SHARP_KEYS : null
   const candidates = Array.from({ length: CANDIDATES }, () => {
     const lick = licks[Math.floor(random() * licks.length)]
     const shape = lick && lickShape(lick.chart)
-    const line = random() < 0.5 ? jazzLine(random) : progressionLine(progressions, random)
+    const line = keys ? jazzLine(random, keys[Math.floor(random() * keys.length)])
+      : random() < 0.5 ? jazzLine(random) : progressionLine(progressions, random)
     return shape ? { lick, chart: withLick(line, shape, { rest: false }) } : null
   }).filter((one) => !!one)
   if (!candidates.length) return null
   const score = ({ chart }: { chart: Chart }) => {
     const notes = chart.melody?.notes ?? []
     if (mixup) return notes.filter((note) => note.pitch % 12 === mixup.written).length / Math.max(1, notes.length)
+    if (pattern) return patternFit(chart, pattern)
     return worth(m, notesAt(chart, DEFAULT_BPM), weak)
   }
   const chosen = candidates.map((one) => ({ ...one, worth: score(one) + random() * 0.02 })).sort((a, b) => b.worth - a.worth)[0]
-  const bpm = tempoFor(m, 'n:', (at) => notesAt(chosen.chart, at))
+  // A misreading is read slower, with time to look
+  const bpm = Math.max(TEMPOS[0], tempoFor(m, 'n:', (at) => notesAt(chosen.chart, at)) - (pattern ? 20 : 0))
   const words = weakWords('n:', m)
   const about = mixup
     ? `You play ${pitchName(mixup.played)} for ${pitchName(mixup.written)}: this line writes ${pitchName(mixup.written)} often. Look before you play it.`
-    : words.length ? `Written for: ${words.join(', ')}.` : 'Written for what the model finds hardest for you.'
+    : pattern ? `${frequentPatterns(m).find((one) => one.pattern === pattern)?.words ?? 'Your most common mistake'}. ${PATTERN_ADVICE[pattern] ?? READING_ADVICE}`
+      : words.length ? `Written for: ${words.join(', ')}.` : 'Written for what the model finds hardest for you.'
   // The chords only: Lick Sightreading writes the lick over them again
   const { melody: _melody, ...chords } = chosen.chart
-  return { chart: { ...chords, title: mixup ? 'Drill: your most common mistake' : 'Drill: your melody weak spots', bpm }, bpm, lickId: chosen.lick.id, about }
+  return { chart: { ...chords, title: aim ? 'Drill. Your most common mistake' : 'Drill. Your melody weak spots', bpm }, bpm, lickId: chosen.lick.id, about }
 }
 
 /** A drill's chart as a song of the list (kept for this visit only). */

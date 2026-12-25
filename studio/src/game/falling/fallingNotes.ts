@@ -32,7 +32,7 @@ const MIN_KEYS = 25 // the keyboard shows two octaves at least (C to C)
 export function fallingUnavailable(check: CheckMode, stage: LeftHandStage): string | null {
   if (check === 'melody' || check === 'together') return null
   if (STAGE_OF[stage]) return null
-  return 'Falling notes need every note to be known: choose Melody only, or a left hand other than the whole chord in any rhythm (Reading).'
+  return 'Falling notes need every note to be known. Choose Melody only, or a left hand other than the whole chord in any rhythm (Reading).'
 }
 
 /**

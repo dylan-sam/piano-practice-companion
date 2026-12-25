@@ -24,7 +24,7 @@ function GameOptions({ falling, runner }: { falling?: FallingChoice; runner?: bo
         onClick={() => setDisplay({ fallingNotes: !display.fallingNotes })}>
         <span className="share-name">Falling notes {on ? 'On' : 'Off'}</span>
         <span className="share-desc">{falling.unavailable ??
-          'Notes fall onto a keyboard instead of the sheet: play each one as it lands. On a phone, hold it sideways.'}</span>
+          'Notes fall onto a keyboard instead of the sheet. Play each one as it lands. On a phone, hold it sideways.'}</span>
       </button>}
       {runner && <button className="share-option" aria-pressed={display.runner} onClick={() => setDisplay({ runner: !display.runner })}>
         <span className="share-name">Runner {display.runner ? 'On' : 'Off'}</span>

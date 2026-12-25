@@ -2,7 +2,7 @@
 
 ![The Games menu](images/games.png)
 
-The game makes daily practice a habit. It is meant to be kind: practice counts
+The game makes daily practice a habit. It is meant to be kind. Practice counts
 however it is done, nothing is lost loudly, and nothing costs real money. All of
 it is kept on the device (browser storage, key `eartraining:game`) and is
 removed by *Delete all my data*. The code is in `studio/src/game/`.
@@ -20,13 +20,13 @@ Every part can be hidden in **Appearance → Game** on the home screen:
 The **Games** menu of the home screen gathers Survival, the Runner, the falling
 notes and Interval & Chord Invaders. Its Runner and falling notes open Chord and
 Lead Sheet Sightreading with that reader turned on (`?reader=runner`,
-`?reader=falling`) for that visit only: turned off or on during the game, it changes nothing kept,
+`?reader=falling`) for that visit only. Turned off or on during the game, it changes nothing kept,
 and the sightreader opened from its own menu shows the sheet. Turned on in a sightreader's Display
 menu, a reader stays on there, the Runner and the falling notes each on its own
 (`src/ui/display.ts`, key `eartraining:sightreading-readers`).
 
 A MIDI keyboard connected on one screen stays connected on the others, games included
-(`src/audio/midiConnection.ts`: the app's one connection, shared by every screen), and one
+(`src/audio/midiConnection.ts`, the app's one connection, shared by every screen), and one
 plugged in while a game plays is found. With none there, Connect looks for one for 10 seconds,
 says "Keyboard not found" for a moment, then offers Connect again; one plugged in later is still
 found.
@@ -48,7 +48,7 @@ taken from *coins earned*, which an achievement counts.
 
 ![Coins, the daily gift and the missions on the home screen](images/game-home.png)
 
-Three a day: one about **time** (practise 10 or 20 minutes, 10 minutes of
+Three a day. One about **time** (practise 10 or 20 minutes, 10 minutes of
 lesson steps), one about **right answers** (30 or 60 right, 25 chords or notes
 right while sightreading, 10 right in ear training, 20 Perfect hits, 15
 invaders shot down, 30 enemies or 3 combos in Survival) and one
@@ -64,19 +64,19 @@ home screen is opened counts too. A mission is rewarded as soon as it is done
 
 A day counts with **one minute** of practice (`PRACTISED_SECONDS` in
 `library/practiceStats.ts`, the same rule as the *Days in a row* statistic).
-A **streak freeze** keeps a missed day: there is one to start with, one more
+A **streak freeze** keeps a missed day. There is one to start with, one more
 for every 7 days in a row, at most three held, and more can be bought in the
 studio (40 coins). When the days missed since the last day kept are no more
 than the freezes held, they are kept at once, the day after; today is never
 frozen, since there is still time to practise. A streak that ends is not
-announced: the home screen just offers to start a new one.
+announced. The home screen just offers to start a new one.
 
 ## Achievements (`achievements.ts`, `badgeArt.ts`)
 
 ![The achievements page](images/achievements.png)
 
 Thirty-five milestones of real practice, each a medal (bronze, silver or gold)
-with a picture: first practice, 1, 10 and 50 hours, 3, 7 and 30 days in a row,
+with a picture. First practice, 1, 10 and 50 hours, 3, 7 and 30 days in a row,
 1, 25 and 100 lesson steps, 100, 1,000 and 10,000 chords or notes right while
 sightreading, 50 and 500 right in ear training, 30 minutes of improvising, 2
 hours of playing along, 1 and 50 missions, 1,000 coins earned, 5 things bought
@@ -94,18 +94,18 @@ after each game event (`gameCheck.ts`).
 ![A studio room with a grand piano and a band](images/studio-room.png)
 
 Setting `FREE_FOR_TESTING` in `shop.ts` to true makes everything free, to try
-the cosmetics out (it is false: things cost their price).
+the cosmetics out (it is false, things cost their price).
 
 A pixel-art room, seen from the front. It starts small with cream walls, a
-light wood floor, a keyboard on a stand and you. Coins buy: two bigger rooms
+light wood floor, a keyboard on a stand and you. Coins buy two bigger rooms
 (more places for things), wallpapers, floors, keyboards (upright, electric and
 grand pianos), instruments (guitar and amp, saxophone, double bass,
 vibraphone, drum kit), band members (bassist, drummer, sax player, producer),
 windows, wall art, shelves, seats, rugs, lamps, plants and pets. Buying places
 a thing at once in the first free place of its kind (or in place of the first
 one); things owned can be put away and placed again for free. Band members can
-be dressed: hair, skin, top and trousers, each with its own shade. Each holds
-their instrument: the bassist a double bass, the sax player a saxophone, the
+be dressed. Hair, skin, top and trousers, each with its own shade. Each holds
+their instrument. The bassist a double bass, the sax player a saxophone, the
 drummer their sticks, the producer a laptop (and headphones). You (also the
 runner and the hero of Survival) wear the look chosen for "You".
 
@@ -115,7 +115,7 @@ runner and the hero of Survival) wear the look chosen for "You".
 
 An alternative to the sheet in Lead Sheet, Exercises and Lick Sightreading
 (**Display → Falling notes**), and so in the lessons that open them. Notes fall
-onto a keyboard in time with the band: the right hand in blue, the left in
+onto a keyboard in time with the band. The right hand in blue, the left in
 orange; a note hit turns green, a note passed without a hit grey, a wrong key
 flashes red. The keyboard spans the notes from C to C (two octaves at least); on a phone it
 holds only the song's notes, from the white key below the lowest to the one above the highest
@@ -135,9 +135,9 @@ the upper of two voices) falls in blue over the bass of each chord in orange; th
 rhythm have nothing to drop, and those of your own figuration drop the chord's
 notes on every beat, as a guide.
 
-The judging is the screen's own (`exercises/useMelodyJudging.ts`): the
+The judging is the screen's own (`exercises/useMelodyJudging.ts`). The
 falling notes are told of each key judged and grade each right one by how
-close it lands to its note: **Perfect** within a tenth of a beat, **Good**
+close it lands to its note. **Perfect** within a tenth of a beat, **Good**
 otherwise. With hit effects on, each grade shows with a burst of pixels, and a
 combo counts the hits in a row. Perfect and Good hits count for the missions
 and achievements, and a piece played to its end too. On a phone held upright
@@ -151,20 +151,20 @@ An ear-training game (**Ear Training → Interval & Chord Invaders**). A wave of
 eighteen note-shaped invaders marches across and comes down. One at a time an
 invader of the lowest row glows and sounds its question:
 
-- **Intervals**: any of the twelve, from the minor 2nd to the octave, played
+- **Intervals.** Any of the twelve, from the minor 2nd to the octave, played
   up, down, together or mixed, starting from any note.
-- **Chords**: Roman numerals of a major key, in four-note voicings over their
-  bass: the triads (I to vii°), the 7th chords (IΔ7 to viiø7), and borrowed
+- **Chords.** Roman numerals of a major key, in four-note voicings over their
+  bass. The triads (I to vii°), the 7th chords (IΔ7 to viiø7), and borrowed
   and secondary chords (iv, ♭III, ♭VI, ♭VII, II7, VI7).
 
 The key is chosen (or random); its tonic (intervals) or its cadence I–IV–V–I
 (chords) plays first. Answer with the buttons, the number keys (Space hears it
-again), or on a MIDI keyboard: an interval's second note in any octave, a chord
+again), or on a MIDI keyboard. An interval's second note in any octave, a chord
 in any voicing (`matchesPlayedChord`, as in Chord Sightreading), judged once as
 many different notes are held as the chord has (a doubled root counts once). A right answer
-shoots the invader down: 100 points, 50 more when answered within 2.5 seconds
+shoots the invader down. 100 points, 50 more when answered within 2.5 seconds
 (Perfect), times the combo (up to 4). A wrong one costs a shield; the right
-answer is shown and heard again. Each wave comes faster (the speed can be set: slow, normal or fast); the game ends when the
+answer is shown and heard again. Each wave comes faster (the speed can be set, slow, normal or fast); the game ends when the
 three shields are gone or the invaders reach them. Answers count in the
 practice log's ear training; waves cleared and the best wave count for the
 missions and achievements. A wrong answer is remembered as a mistake to work on,
@@ -179,7 +179,7 @@ songs and infinite lines. You (dressed as in your studio) run through the song
 in time with the band; each chord is a crate on the track with its name above,
 reached when the chord begins, its length marked on the ground. Play it while
 it lasts, judged as on the chart (the voicing asked included), and the crate
-breaks open: **Perfect** within about a third of a beat of the change, **Good**
+breaks open. **Perfect** within about a third of a beat of the change, **Good**
 later. A chord missed turns its crate red and trips the runner. A crate reaches
 the runner's front as its chord begins and waits there while the chord is due,
 so the chord to play is always in front of the runner. A run finished counts
@@ -189,11 +189,11 @@ achievement.
 ### Sync
 
 The falling notes and the Runner draw what is heard, the band's position less
-the output's delay: the delay the device reports, plus the Mixer's **Sync**
+the output's delay. The delay the device reports, plus the Mixer's **Sync**
 (−300 to +300 ms) for speakers and headphones that do not report theirs
 (Bluetooth). The judging of the keys waits for the same delay, so what is drawn,
 what is heard and what is judged stay together. The Sync is shown under both
-readers (`GameSync.tsx`), the same setting as the Mixer's: if notes reach the
+readers (`GameSync.tsx`), the same setting as the Mixer's. If notes reach the
 keyboard before they are heard, raise it; if after, lower it. The **Delay check** beside it
 measures it, as under the Mixer's Sync.
 
@@ -213,17 +213,17 @@ look of its own:
 | Slime (green) | an interval, its two notes: E↑M3 is an E, then the G♯ a major 3rd above (↓ goes down; m minor, M major, P perfect, and the tritone written out) |
 | Boss (orange bat) | its chord, three times |
 
-Settings: which enemies come, triads only or 7th chords too, natural roots only
-or all twelve, the enemies' speed (slow, normal, fast: they also come less or
+Settings. Which enemies come, triads only or 7th chords too, natural roots only
+or all twelve, the enemies' speed (slow, normal, fast, they also come less or
 more often), a practice mode where enemies do no harm, and **Focus on my
 mistakes** ([below](#mistakes-to-work-on-mistakests-focusoptiontsx)). A long label (F
 Mixolydian) is written on two lines. What enemies carry is written in the app's
 own font, which has the chord signs; the Runner's crates too.
 
-**Weapons.** Four circles at the bottom, *Maj*, *min*, *Dom* and *Dim*: bright
+**Weapons.** Four circles at the bottom, *Maj*, *min*, *Dom* and *Dim*. Bright
 when ready; after firing a circle turns grey and its colour comes back
 clockwise as the cooldown runs out. Every chord played (read from the keys held, `heldChord`) fires its
-family's circle when it is ready: **Maj**, major chords (C, C△), heals you and
+family's circle when it is ready. **Maj**, major chords (C, C△), heals you and
 pushes the near enemies back; **min**, minor chords (C−, C−7), slows every enemy
 for 4 seconds; **Dom**, dominant 7th chords (C7), strikes the four nearest
 enemies; **Dim**, diminished and half-diminished chords (C°, Cø7), a shield for
@@ -233,7 +233,7 @@ off every cooldown, so moving between families pays.
 
 **Combos.** Chords moving round the cycle of fifths, each root a 4th above the
 one before and a dominant among them, each within 4 seconds of the last, set
-off a combo that grows with the progression: 2 chords (V–I, ii–V) **Spark**,
+off a combo that grows with the progression. 2 chords (V–I, ii–V) **Spark**,
 the three nearest enemies; 3 (ii–V–I) **Shockwave**, every enemy near you and
 some health back; 4 (vi–ii–V–I) **Fermata**, time stops for 4 seconds and a
 wide shockwave; 5 or more (iii–vi–ii–V–I) **Encore**, the screen cleared and
@@ -256,10 +256,10 @@ open-source clones; you stand still, since both hands are on the keyboard.
 Survival and Invaders remember what was missed and what was right, item by item,
 with the other exercises' items (`game/recall.ts`, browser storage, key
 `eartraining:recall`; the counts kept before under `eartraining:game:mistakes`
-are brought in once): in Survival an enemy that reaches you (in practice mode
+are brought in once). In Survival an enemy that reaches you (in practice mode
 too) is a miss and one destroyed in time a right answer, in Invaders an answer.
-Each item has a weight: a miss adds 1, a right answer takes a quarter off. A
-missed item played right **three times in a row rests**: it leaves the focus for
+Each item has a weight. A miss adds 1, a right answer takes a quarter off. A
+missed item played right **three times in a row rests.** It leaves the focus for
 a day the first time, then 2 days, 3 days, and a week every time after (a
 Leitner box), and comes back after; a miss puts it back in the first box.
 
@@ -280,7 +280,7 @@ every time:
 - **Selection.** 60% of the enemies or questions (`FOCUS_SHARE`) are drawn from
   the mistakes the settings allow (a chord type turned off or a root outside the
   naturals stays out), each with the chance (1 + 1.5 × weight)^(1/1.5)
-  (`TEMPERATURE` 1.5: the higher, the more evenly the mistakes are drawn). The
+  (`TEMPERATURE` 1.5, the higher, the more evenly the mistakes are drawn). The
   other 40% come as usual, from everything the settings allow, items never missed
   included.
 - **Acceptance.** An item drawn from the mistakes is accepted one time in ten
@@ -289,7 +289,7 @@ every time:
   game picks as usual.
 
 A real spaced-repetition scheduler (FSRS, as Pianor's problem-notes drill uses)
-is not used: these games ask many items a minute, where rests counted in days
+is not used. These games ask many items a minute, where rests counted in days
 and a weight that wears off with right answers do the same work.
 
 ## The look
@@ -300,7 +300,7 @@ Sweetie 16 by GrafxKid (free to use), with browns and skin tones added
 as an SVG of crisp squares (`PixelArt.tsx`), the games on a canvas
 (`drawSprite`). The invaders are shaped like notes (whole, quarter and eighth),
 and the runner is the studio's person. The falling notes and the Runner were
-written for this project: Orfeo's piano roll (GPL-3.0, usable in this AGPL
+written for this project. Orfeo's piano roll (GPL-3.0, usable in this AGPL
 project) draws with PixiJS and GSAP glow effects that do not fit the pixel look,
 and pianalyze's waterfall scrolls sideways across a staff. Titles,
 counters and buttons use Press Start 2P (SIL OFL), panels and buttons have

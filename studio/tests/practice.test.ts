@@ -6,7 +6,7 @@ import { chartToMusic, irealLink } from '../src/formats/irealWrite'
 import { chartFromMeasures, playbackOrder } from '../src/music/chart'
 import { deleteBar, emptyChart, insertBar, setTime, updateBar } from '../src/music/edit'
 import { barToInput, parseBarInput, toChartSymbol } from '../src/music/notation'
-import { applyPracticeChange, chorusesForKeys, NO_PRACTICE, practiceChange, rampedBpm, sections, type PracticeSettings } from '../src/music/practice'
+import { applyPracticeChange, chorusesForKeys, NO_PRACTICE, practiceChange, rampedBpm, type PracticeSettings } from '../src/music/practice'
 import { getStyle } from '../src/styles'
 
 const tune = chartFromMeasures({ title: 'Practice Tune', composer: 'Some Writer', style: 'swing', key: 0, bpm: 132 }, [
@@ -135,17 +135,6 @@ describe('practice', () => {
       const { midi } = arrange(tune, getStyle(id), 0, 4, { loop: [0, 3], keyStep: 1 })
       expect(midi.length).toBeGreaterThan(100)
     }
-  })
-})
-
-describe('sections', () => {
-  test('each rehearsal mark runs to the bar before the next', () => {
-    let c = updateBar(tune, 0, { section: 'A' })
-    c = updateBar(c, 4, { section: 'B' })
-    expect(sections(c)).toEqual([
-      { name: 'A', from: 0, to: 3 },
-      { name: 'B', from: 4, to: 7 },
-    ])
   })
 })
 

@@ -1,6 +1,7 @@
 import type { Chart } from '../music/chart'
 import { newRandomKeySeed } from '../engine/keyOrder'
-import { changesKeys, KEY_STEPS, RANDOM_KEYS, sections, type PracticeSettings } from '../music/practice'
+import { changesKeys, KEY_STEPS, RANDOM_KEYS, type PracticeSettings } from '../music/practice'
+import { practiceSections } from '../music/form'
 import { Popover } from './Popover'
 import { useWaitMode } from '../exercises/waitMode'
 import { READ_AHEAD, useReadAhead, type ReadAhead } from '../exercises/readAhead'
@@ -26,7 +27,8 @@ export function Practice({ chart, settings, onChange, onPickLoop, waits, endless
   const reads = waits === 'with' // the screens that draw the music (not the endless line of chord cards)
   const active = endless ? settings.ramp !== 0 : (waits !== 'only' && (settings.loop !== null || changesKeys(settings) || settings.ramp !== 0 || (!!waits && !!settings.adaptive))) ||
     offersWait || (reads && ahead !== 'off')
-  const marks = sections(chart)
+  const marks = practiceSections(chart) // the song's sections, each once (music/form.ts)
+  const looped = marks.find((s) => settings.loop?.[0] === s.from && settings.loop?.[1] === s.to)
 
   return (
     <Popover
@@ -82,26 +84,17 @@ export function Practice({ chart, settings, onChange, onPickLoop, waits, endless
               >
                 Choose bars
               </button>
+              {marks.length > 1 && (
+                <select className="select practice-section" aria-label="Section" value={looped ? String(looped.from) : ''}
+                  onChange={(e) => {
+                    const section = marks.find((s) => String(s.from) === e.target.value)
+                    onChange({ ...settings, loop: section ? [section.from, section.to] : null })
+                  }}>
+                  <option value="">{looped ? 'Whole tune' : 'Choose a section'}</option>
+                  {marks.map((s) => <option key={s.from} value={String(s.from)}>{`${s.name}: ${barRange([s.from, s.to]).toLowerCase()}`}</option>)}
+                </select>
+              )}
             </div>
-            {marks.length > 1 && (
-              <div className="practice-sections">
-                {marks.map((s) => {
-                  const on = settings.loop?.[0] === s.from && settings.loop?.[1] === s.to
-                  return (
-                    <button
-                      key={s.from}
-                      className="chip"
-                      aria-pressed={on}
-                      title={barRange([s.from, s.to])}
-                      onClick={() => onChange({ ...settings, loop: on ? null : [s.from, s.to] })}
-                    >
-                      {s.name}
-                      <span className="chip-meta">{s.from + 1}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            )}
           </div>}
 
           {!endless && <label className="practice-row">

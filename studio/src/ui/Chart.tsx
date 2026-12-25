@@ -11,6 +11,7 @@ import { useFitChords } from './fitChords'
 import { useAutoScroll } from './useAutoScroll'
 import { useTwoBarRows } from './useNarrowScreen'
 import { readAheadEnd, type ReadAhead } from '../exercises/readAhead'
+import { FormStrip } from './FormStrip'
 
 // SMuFL glyphs from Petaluma Text
 const GLYPH = { repeatLeft: '', repeatRight: '', segno: '', coda: '', fermata: '', repeatBar: '\uE500' }
@@ -35,6 +36,8 @@ interface ChartProps {
   autoScroll?: boolean // keep the playing bar near the middle of the screen (player and sightreader)
   preview?: number | null // the next chorus's first bar, in this transposition, drawn faded after the last bar
   readAhead?: ReadAhead // Practice > Read ahead: hide the chords reached on the row, up to a beat, two beats, the bar line or the next bar line
+  onSection?: (loop: [number, number] | null) => void // the form strip loops a section (Practice > Loop), or plays the whole song again
+  showForm?: boolean // false: no form strip (an endless line has no form)
 }
 
 interface PlacedBar {
@@ -277,10 +280,18 @@ function Bar({ rowCells, conceal, concealOtherChords, placed, prev, keyPc, activ
   )
 }
 
-/** The title block of a sheet: the style, the title, and the composer or the key. */
-export function SheetHead({ chart, style, keyPc }: { chart: ChartData; style: StyleDefinition; keyPc: number }) {
+/** What the form strip under a sheet's title needs: the bar playing, the Practice loop, and a way to loop a section. */
+export interface SheetForm {
+  activeMeasure: number | null
+  loop?: [number, number] | null
+  onSection?: (loop: [number, number] | null) => void
+}
+
+/** The title block of a sheet: the style, the title, the composer or the key, and the song's form (FormStrip.tsx). */
+export function SheetHead({ chart, style, keyPc, form }: { chart: ChartData; style: StyleDefinition; keyPc: number; form?: SheetForm }) {
   const keyName = prettyNoteName(keyPc) + (chart.minor ? '\u2212' : '')
   return (
+    <>
     <header className="sheet-head">
       <span className="sheet-meta">
         {`(${chart.sourceStyle || style.name})`}
@@ -290,6 +301,8 @@ export function SheetHead({ chart, style, keyPc }: { chart: ChartData; style: St
       <h1 className="sheet-title">{chart.title}</h1>
       <span className="sheet-meta sheet-meta-right">{chart.composer ?? `Key of ${keyName}`}</span>
     </header>
+    {form && <FormStrip chart={chart} activeMeasure={form.activeMeasure} loop={form.loop} onLoop={form.onSection} />}
+    </>
   )
 }
 
@@ -374,7 +387,7 @@ export function Chart(props: ChartProps) {
 
   return (
     <article className="sheet" ref={sheetRef} aria-label={`${chart.title} chord chart`} style={sheetScaleStyle(display.sheetScale)}>
-      {header ?? <SheetHead chart={chart} style={style} keyPc={keyPc} />}
+      {header ?? <SheetHead chart={written} style={style} keyPc={keyPc} form={props.showForm === false ? undefined : { activeMeasure, loop: range, onSection: props.onSection }} />}
 
       <div className="rows">
         {layout.map((row, r) => (

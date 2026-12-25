@@ -39,7 +39,7 @@ import { useLessonSong } from '../lessons/useLessonSong'
 import { useLessonOverride } from '../lessons/useLessonOverride'
 import { useLessonGoal } from '../lessons/useLessonGoal'
 import { LessonDone } from '../lessons/LessonDone'
-import { checkMode, DEFAULT_READING, isReadingSettings, leftHandStage, useMelodyJudging, type ReadingSettings } from './useMelodyJudging'
+import { checkMode, DEFAULT_READING, isReadingSettings, leftHandStage, staffAt, useMelodyJudging, type ReadingSettings } from './useMelodyJudging'
 import { useSongSource } from './useSongSource'
 import { useBand } from './useBand'
 import { SongsToggle, SongWorkspace } from './SongWorkspace'
@@ -63,7 +63,7 @@ export type ReadingKind = 'lead-sheets' | 'exercises'
 const KINDS: Record<ReadingKind, { title: string; item: string; items: string; empty: string; choose: string }> = {
   'lead-sheets': {
     title: 'Lead Sheet Sightreading', item: 'song', items: 'Songs', empty: 'No lead sheets found.',
-    choose: 'Choose a lead sheet: the shipped OpenEWLD and Nottingham songs, or your own imported ones (Import: MuseScore MusicXML files).',
+    choose: 'Choose a lead sheet. The shipped OpenEWLD and Nottingham songs, or your own imported ones (Import, MuseScore MusicXML files).',
   },
   exercises: {
     title: 'Exercises Sightreading', item: 'exercise', items: 'Exercises', empty: 'No exercises found.',
@@ -104,7 +104,8 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
   const band = useBand<string | null>(defaultPatternForStyle, BPM_RANGE)
   const { styleId, patternId, keyChoice, setKeyChoice, transpose, bpm, setBpm, choruses, setChoruses, practice, setPractice } = band
 
-  const { keyboard, feedback, chordFeedback, barMistakes, settleThrough, begin, go, resume, clear, keyListenerRef, ...reading } = useMelodyJudging(playerRef)
+  const { keyboard, feedback, chordFeedback, barMistakes, settleThrough, begin, go, resume, clear, keyListenerRef, ...reading } = useMelodyJudging(playerRef,
+    (note) => staffAt(chart, practice, transpose, note)) // the chart, defined below, is read when a note is judged
   // The notes of the arrangement playing, for the falling notes
   const [melodyNotes, setMelodyNotes] = useState<MelodyOccurrence[]>([])
   const source = useSongSource({
@@ -123,7 +124,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
   const [editedPreset, setEditedPreset] = useState<string | null>(null) // the preset the builder's draft comes from
   // A Practice loop picked on the sheet: tap its first bar, then its last
   /** Set the Practice loop to some bars: picked on the sheet, or the hardest ones of the mistake strip. */
-  const setLoop = (loop: [number, number]) => changeArrangement(styleId, patternId, transpose, choruses, { ...practice, loop })
+  const setLoop = (loop: [number, number] | null) => changeArrangement(styleId, patternId, transpose, choruses, { ...practice, loop })
   const loopPicking = useLoopPicking(setLoop)
 
   // Exercises: the examples and one's own presets, and the exercise a lesson step builds (locked)
@@ -352,7 +353,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
           {tune && !falling.on && <ReadingSheet chart={shownChart!} style={style} transpose={shownTranspose} position={position} beat={beat}
             playing={playing} loopPicking={loopPicking} loop={practice.loop} feedback={feedback} chordFeedback={chordFeedback} reading={reading}
             bpm={liveBpm} hint={readingHint(reading.checking, 'the melody', leftHandStage(settings))}
-            mistakes={{ bars: barMistakes, onLoop: setLoop }}
+            mistakes={{ bars: barMistakes, onLoop: setLoop }} onSection={setLoop}
             preview={nextChorusPreview(practice, choruses, playing, currentChorus, transpose)} />}
           {reachedGoal && <LessonDone />}
           {lessonSong.missing && <p className="sight-hint">The lesson's {words.item}, {lessonSong.missing}, is not in the app yet: choose another one, or import it.</p>}

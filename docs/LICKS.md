@@ -1,11 +1,11 @@
 # Licks and exercises
 
 A database of licks for Exercises Sightreading and Lick Sightreading (424 made,
-**175 shipped**, see [What ships](#what-ships)): phrases to play over one chord
+**175 shipped**, see [What ships](#what-ships)). Phrases to play over one chord
 or a chord progression, to build the vocabulary used when improvising.
 
 The drills (arpeggios, guide tones, scales, enclosures, intervals, rhythm) are
-not in the database: Exercises Sightreading **builds** them from their settings,
+not in the database. Exercises Sightreading **builds** them from their settings,
 in any key ([Exercises](#exercises)).
 
 - [What is in it](#what-is-in-it)
@@ -36,7 +36,7 @@ listed in its own playlist:
 ### What ships
 
 The app ships a curated choice (`studio/scripts/lickCuration.ts`), so a list can
-be worked through rather than scrolled: at most 15 licks per list, taken in turn
+be worked through rather than scrolled. At most 15 licks per list, taken in turn
 from each level (easy, intermediate, harder) and kept in the list's order. The
 licks mined from folk tunes are not shipped. Everything left out stays in the
 miner; `data/licks.log` says how many were kept.
@@ -86,7 +86,7 @@ the tests check both shipped files against it.
 ## Exercises
 
 The exercises are built in the app by the **exercise builder**
-(`studio/src/exercises/builder/exerciseBuilder.ts`) from a few settings: the
+(`studio/src/exercises/builder/exerciseBuilder.ts`) from a few settings. The
 kind of exercise, its own settings, the key it starts in and how it moves
 through the keys. Exercises Sightreading lists six examples (one per category)
 and the person's own presets; its **Build exercise** button opens the builder
@@ -107,18 +107,18 @@ exercise that goes through the keys (half steps, whole steps, minor 3rds,
 fourths, fifths; 2, 3, 4, 6 or all 12 keys) ends on its first chord again. The
 title is made from the settings ("Major triads in fourths: 1-3-5-8 up"), and a
 preset keeps the name the person gives it. A test plays every combination of
-settings: the chart is valid, on the rhythm grid and within G3 to A5.
+settings. The chart is valid, on the rhythm grid and within G3 to A5.
 
 How the lines are made:
 
-- **Guide tones**: each chord's 3rd and 7th (`chordTones` of the app). The line
+- **Guide tones.** Each chord's 3rd and 7th (`chordTones` of the app). The line
   takes the guide tone closest to the note before (a common tone or a step),
   between G3 and G5; a line through all the keys jumps an octave when it would
   leave that range.
-- **Eighth-note lines**: the line runs on through the chord's tones (or its
+- **Eighth-note lines.** The line runs on through the chord's tones (or its
   scale) in one direction, turns at the edges of G3 to A5, and moves to the
   nearest tone of the next chord when the chord changes.
-- **Chord scales** (`chordScale`): major 7th Ionian (Lydian with a #11), minor
+- **Chord scales** (`chordScale`). Major 7th Ionian (Lydian with a #11), minor
   7th Dorian, minor 6th and minor-major Melodic minor, half-diminished
   Locrian, diminished whole-half, dominant Mixolydian, with a b9 Phrygian
   dominant, with #11 Lydian dominant, altered (alt, #5, #9) the altered scale.
@@ -126,7 +126,7 @@ How the lines are made:
 ## Vocabulary licks
 
 24 short licks written for this project (`VOCABULARY` in
-`studio/scripts/lickExercises.ts`), each showing one device: "The Lick" (a traditional figure),
+`studio/scripts/lickExercises.ts`), each showing one device. "The Lick" (a traditional figure),
 3-to-9 arpeggios, 1-2-3-5 cells, bebop scale lines, enclosures, triplet
 arpeggios, b9 diminished arpeggios, the altered scale, the blue third, the blues
 scale, Lydian and Dorian colours, minor 9th arpeggios, and turnaround arpeggios.
@@ -154,7 +154,7 @@ For each song:
 3. The notes of a window are a lick when:
    - no note is held into the window from before;
    - the first note comes in the first beat;
-   - there are enough notes: one a beat for solos, 0.75 for standards, 1.5 for
+   - there are enough notes. One a beat for solos, 0.75 for standards, 1.5 for
      folk tunes;
    - at least 4 different notes, and at most a quarter of the moves repeat a
      note;
@@ -167,7 +167,7 @@ For each song:
      Played lengths are rounded to the grid; a staccato note becomes a
      sixteenth (a triplet eighth in a triplet beat).
 4. The lick is moved to C (by at most a tritone) and to the octave around G4.
-5. Licks are ranked by how clearly they spell the harmony: notes on the beat
+5. Licks are ranked by how clearly they spell the harmony. Notes on the beat
    that are chord tones (counted twice) or in the chord's scale, stepwise
    motion, starting a phrase, between 1.5 and 3.5 notes a beat, and varied note
    lengths. Duplicates (the same notes at the same times) are left out.
@@ -184,7 +184,7 @@ down and why, and how many licks each context kept.
 Runs of **7 notes**, played without a break (no gap longer than a beat), that
 start on the same degree of the same chord family and move by the same
 intervals, played by **at least 3 different players** of the Weimar Jazz
-Database: 307 such runs. Plain scale runs are left out (a pattern needs two
+Database. 307 such runs. Plain scale runs are left out (a pattern needs two
 changes of direction or two leaps of a third or more), and so is a run that is
 one already kept, shifted by a note. The 120 most widely played are kept, each
 in the first place where it is played on the rhythm grid, with the chords
@@ -256,7 +256,7 @@ sheets (`studio/public/leadsheets/catalog.json`), so rebuild those first
 
 ## Rights and credits
 
-- **Exercises and vocabulary**: written for this project, shared under
+- **Exercises and vocabulary.** Written for this project, shared under
   CC BY 4.0 like the project's data. The triad, interval and rhythm drills
   follow the exercise families of K. B. Kelly and E. Rasmussen,
   [*A Guide to Exploring Jazz Improvisation - Book 1*](https://open.maricopa.edu/exploringjazzimprovisationbook1/)
@@ -264,15 +264,15 @@ sheets (`studio/public/leadsheets/catalog.json`), so rebuild those first
   the builder, not copied. The other devices (guide tones, enclosures,
   bebop scales, digital patterns) are common teaching material and are
   generated by rule, not copied from any book.
-- **Licks from standards**: from the OpenEWLD lead sheets (F. Simonetta),
+- **Licks from standards.** From the OpenEWLD lead sheets (F. Simonetta),
   public domain scores.
-- **Licks from folk tunes**: from the Nottingham Music Database (E. Foxley,
+- **Licks from folk tunes.** From the Nottingham Music Database (E. Foxley,
   revised by J. Allwright), as kept by ChoCo under CC BY 4.0.
 - **Weimar licks and common patterns** (`weimar/licks_weimar.json`, not
-  shipped and not in git): derived from the
+  shipped and not in git). Derived from the
   [Weimar Jazz Database](https://jazzomat.hfm-weimar.de/), released under the
   [Open Database License (ODbL 1.0)](https://opendatacommons.org/licenses/odbl/1-0/),
-  so the file is under the ODbL 1.0 too. Credit: M. Pfleiderer,
+  so the file is under the ODbL 1.0 too. Credit. M. Pfleiderer,
   K. Frieler, J. Abesser, W.-G. Zaddach and B. Burkhart (eds.), *Inside the
   Jazzomat: New Perspectives for Jazz Research*, Schott Campus, Mainz (2017).
   The ODbL covers the database; each lick is a short excerpt (one to three

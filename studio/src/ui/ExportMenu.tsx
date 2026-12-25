@@ -17,10 +17,10 @@ interface FormatOption { format: SongFormat; name: string; desc: string }
 
 // The formats of one song, in the menu's order
 const SONG_FORMATS: FormatOption[] = [
-  { format: 'link', name: 'Piano Practice Companion link', desc: 'Copied, to paste in a message: opens this song in the app (Import > PPC link export). Nothing is uploaded.' },
+  { format: 'link', name: 'Piano Practice Companion link', desc: 'Copied, to paste in a message. Opens this song in the app (Import > PPC link export). Nothing is uploaded.' },
   { format: 'json', name: 'Piano Practice Companion .json file', desc: 'A file with the whole song, melody included (Import > PPC .json export).' },
-  { format: 'ireal', name: 'iReal Pro link', desc: 'Copied: an irealb:// link that opens the chords in iReal Pro.' },
-  { format: 'musicxml', name: 'MusicXML', desc: 'A score file for MuseScore, Finale, Sibelius or Dorico: the melody and the chord symbols.' },
+  { format: 'ireal', name: 'iReal Pro link', desc: 'Copied. An irealb:// link that opens the chords in iReal Pro.' },
+  { format: 'musicxml', name: 'MusicXML', desc: 'A score file for MuseScore, Finale, Sibelius or Dorico. The melody and the chord symbols.' },
 ]
 
 // The formats of a playlist, in the menu's order

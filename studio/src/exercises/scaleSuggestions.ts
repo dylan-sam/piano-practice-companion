@@ -41,20 +41,20 @@ function chordScaleWhy(chord: Chord, next: Chord | null): string {
   const step = stepDominant(chord, next)
   if (step === 'tritone') return 'A dominant going down a half step (bII7, the tritone substitution): the #11 is the root of the V it stands for.'
   if (step === 'backdoor') return 'The backdoor dominant (bVII7, up a step to I): Mixolydian with a #11, nothing to avoid.'
-  if (asV === 'minor') return 'The V of a minor chord: its b9 and b13 lead to the next chord.'
-  if (asV === 'major') return 'The V of the next chord: every note but the 4th sounds well.'
+  if (asV === 'minor') return 'The V of a minor chord. Its b9 and b13 lead to the next chord.'
+  if (asV === 'major') return 'The V of the next chord. Every note but the 4th sounds well.'
   if (isAltered(chord)) return 'Every altered tension (b9, #9, #11, b13) over the 3rd and 7th.'
   switch (chord.quality) {
     case 'min7': case 'min': return 'The minor scale with a natural 6th: the jazz sound of a minor 7th chord.'
     case 'half': return 'A half-diminished chord with a natural 9th, softer than Locrian.'
-    case 'dim7': case 'dim': return 'Whole step, half step: the notes of two diminished chords.'
+    case 'dim7': case 'dim': return 'Whole step, half step. The notes of two diminished chords.'
     case 'min6': case 'minMaj7': return 'Minor with a natural 6th and a major 7th, like the chord.'
     case 'sus7': case 'sus': case 'sus2': return 'Mixolydian without the 3rd, so nothing rubs against the 4th.'
     case 'aug': return 'Major with a #4 and a #5, which the chord holds.'
     case 'dom7': return chord.tensions.includes('b9') || chord.tensions.includes('b13')
       ? 'The b9 (and b13) written: Mixolydian with the b9 and b13, the V of the harmonic minor scale.'
-      : 'The scale of a dominant chord: major with a b7.'
-    default: return 'The scale of the chord: go easy on the 4th, which rubs against the 3rd.'
+      : 'The scale of a dominant chord. Major with a b7.'
+    default: return 'The scale of the chord. Go easy on the 4th, which rubs against the 3rd.'
   }
 }
 
@@ -65,11 +65,11 @@ function chordPentatonic(chord: Chord): ScaleSuggestion | null {
   if (!plain) return null
   if (third === 4 && ['maj', 'maj7', 'maj6', 'dom7'].includes(chord.quality)) {
     return { root: chord.root, steps: MAJOR_PENTATONIC, name: 'major pentatonic', kind: 'chord',
-      why: 'Five notes, no note to avoid: root, 9th, 3rd, 5th and 13th.' }
+      why: 'Five notes, no note to avoid. Root, 9th, 3rd, 5th and 13th.' }
   }
   if (chord.quality === 'min7' || chord.quality === 'min') {
     return { root: chord.root, steps: MINOR_PENTATONIC, name: 'minor pentatonic', kind: 'chord',
-      why: 'Five notes, no note to avoid: root, b3, 4th, 5th and b7.' }
+      why: 'Five notes, no note to avoid. Root, b3, 4th, 5th and b7.' }
   }
   return null
 }
@@ -79,13 +79,13 @@ function keyScales(key: KeyCentre): ScaleSuggestion[] {
   const scales: ScaleSuggestion[] = []
   if (!key.minor) {
     scales.push({ root: key.tonic, steps: MAJOR_PENTATONIC, name: 'major pentatonic', kind: 'key',
-      why: 'The key\'s major pentatonic: it sounds over most chords of the song.' })
+      why: 'The key\'s major pentatonic. It sounds over most chords of the song.' })
   }
   scales.push(
     { root: key.tonic, steps: MINOR_PENTATONIC, name: 'minor pentatonic', kind: 'key',
-      why: key.minor ? 'The key\'s minor pentatonic: it sounds over most chords of the song.' : 'The key\'s minor pentatonic: a bluesy sound over the whole song.' },
+      why: key.minor ? 'The key\'s minor pentatonic. It sounds over most chords of the song.' : 'The key\'s minor pentatonic. A bluesy sound over the whole song.' },
     { root: key.tonic, steps: BLUES, name: 'blues scale', kind: 'key',
-      why: 'The minor pentatonic with the b5, the blue note: over a blues, over the whole song.' },
+      why: 'The minor pentatonic with the b5, the blue note. Over a blues, over the whole song.' },
   )
   return scales
 }
@@ -103,36 +103,36 @@ function otherScales(chord: Chord, next: Chord | null, key: KeyCentre | null): S
     case 'dom7': {
       if (isAltered(chord)) {
         return [
-          ...(t.includes('#5') && !t.includes('b9') && !t.includes('#9') ? [more(root, [0, 2, 4, 6, 8, 10], 'Six whole steps: the #5 and the #11, no b9.')] : []),
-          more(root, [0, 1, 3, 4, 6, 7, 9, 10], 'Half step, whole step: b9 and #9 with the natural 5th and 13th.'),
+          ...(t.includes('#5') && !t.includes('b9') && !t.includes('#9') ? [more(root, [0, 2, 4, 6, 8, 10], 'Six whole steps. The #5 and the #11, no b9.')] : []),
+          more(root, [0, 1, 3, 4, 6, 7, 9, 10], 'Half step, whole step. B9 and #9 with the natural 5th and 13th.'),
         ]
       }
       // A b9 or b13 written (the Substitutions menu's altered dominant): the half-whole and altered scales
       if (t.includes('b9') || t.includes('b13')) {
         return [
-          more(root, [0, 1, 3, 4, 6, 7, 9, 10], 'Half step, whole step: the b9 with the #9 and the natural 13th, bright before a major chord.'),
-          more(root, [0, 1, 3, 4, 6, 8, 10], 'Every altered note: the b9, #9, #11 and b13.'),
+          more(root, [0, 1, 3, 4, 6, 7, 9, 10], 'Half step, whole step. The b9 with the #9 and the natural 13th, bright before a major chord.'),
+          more(root, [0, 1, 3, 4, 6, 8, 10], 'Every altered note. The b9, #9, #11 and b13.'),
         ]
       }
       const scales = [more(root, [0, 2, 4, 5, 7, 9, 10, 11], 'Mixolydian with a passing major 7th: eighth notes land on the chord tones on the beat.')]
       if (asV) {
-        scales.push(more(root, [0, 1, 3, 4, 6, 8, 10], 'More tension before the resolution: every altered note.'),
+        scales.push(more(root, [0, 1, 3, 4, 6, 8, 10], 'More tension before the resolution. Every altered note.'),
           more(root, [0, 1, 3, 4, 6, 7, 9, 10], 'b9 and #9 with the natural 5th and 13th.'))
       } else {
         scales.push(more(root, [0, 2, 4, 6, 7, 9, 10], 'A dominant that does not go down a 5th (bII7, IV7, II7): Mixolydian with a #11.'))
-        if (stepDominant(chord, next)) scales.push(more(root, [0, 2, 4, 5, 7, 9, 10], 'Plain Mixolydian: go easy on the 4th.'))
+        if (stepDominant(chord, next)) scales.push(more(root, [0, 2, 4, 5, 7, 9, 10], 'Plain Mixolydian. Go easy on the 4th.'))
       }
       return scales
     }
     case 'min7': case 'min': {
       const scales = [more(root, [0, 2, 3, 5, 7, 8, 10], 'Darker, with a b6: over a vi, or a i in a minor key.')]
-      if (key && !key.minor && (root - key.tonic + 12) % 12 === 4) scales.push(more(root, [0, 1, 3, 5, 7, 8, 10], 'The iii of the key: its notes are the key\'s major scale.'))
+      if (key && !key.minor && (root - key.tonic + 12) % 12 === 4) scales.push(more(root, [0, 1, 3, 5, 7, 8, 10], 'The iii of the key. Its notes are the key\'s major scale.'))
       return scales
     }
     case 'min6': return [more(root, [0, 2, 3, 5, 7, 9, 10], 'Dorian has the 6th too, with a b7.')]
     case 'minMaj7': return [more(root, [0, 2, 3, 5, 7, 8, 11], 'Minor with a b6 and a major 7th: the minor key\'s i.')]
     case 'half': return [more(root, [0, 1, 3, 5, 6, 8, 10], 'With the b9: the ii of a minor key.')]
-    case 'aug': return [more(root, [0, 2, 4, 6, 8, 10], 'Six whole steps: the #5 and the #11.')]
+    case 'aug': return [more(root, [0, 2, 4, 6, 8, 10], 'Six whole steps. The #5 and the #11.')]
     default: return []
   }
 }

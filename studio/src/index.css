@@ -1269,13 +1269,40 @@ input[type='range']::-moz-range-thumb {
   gap: 8px;
 }
 
-.practice-loop,
-.practice-sections {
+.practice-loop {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
+
+.practice-section { max-width: 100%; }
+
+/* The form of the song under a sheet's title (FormStrip.tsx): a box per section, in playing order */
+.form-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: -2px 0 14px;
+}
+.form-part {
+  min-width: 34px;
+  height: 28px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 700 14px/1 var(--sans);
+}
+button.form-part { cursor: pointer; }
+button.form-part:hover { border-color: var(--ink-2); color: var(--ink); }
+.form-part-now { border-color: var(--ink); color: var(--ink); background: color-mix(in srgb, var(--highlighter) 45%, transparent); }
+.form-part[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 
 .practice-value {
   margin-right: auto;

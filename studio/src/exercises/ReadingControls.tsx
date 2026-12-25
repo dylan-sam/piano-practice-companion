@@ -191,7 +191,7 @@ function MidiMenu({ delayCheck, close }: { delayCheck: boolean; close: () => voi
  * The sheet being read: the lead sheet with the bar being played and the judged notes and chords, a loop
  * being picked on it, then the score line and how to play (`hint`).
  */
-export function ReadingSheet({ chart, style, transpose, position, beat, playing, loopPicking, loop, feedback, chordFeedback, reading, bpm, hint, mistakes, preview = null }: {
+export function ReadingSheet({ chart, style, transpose, position, beat, playing, loopPicking, loop, feedback, chordFeedback, reading, bpm, hint, mistakes, preview = null, onSection }: {
   chart: Chart
   style: StyleDefinition
   transpose: number
@@ -208,6 +208,7 @@ export function ReadingSheet({ chart, style, transpose, position, beat, playing,
   // The mistakes per bar and how to loop the hardest ones: the strip over the sheet (Display > Mistakes per bar)
   mistakes?: { bars: BarMistakes; onLoop: (loop: [number, number]) => void }
   preview?: number | null // the next chorus's first bar, in its transposition, shown faded after the last bar
+  onSection?: (loop: [number, number] | null) => void // the form strip loops a section (none: an endless line, no strip)
 }) {
   const first = loopPicking.firstBar
   const [readAhead] = useReadAhead()
@@ -220,7 +221,8 @@ export function ReadingSheet({ chart, style, transpose, position, beat, playing,
         beatInBar={position ? beat - position.start : 0} barBeats={position?.beats ?? 4}
         range={first !== null ? [first, first] : loop}
         onBarClick={loopPicking.picking ? loopPicking.chooseBar : undefined} autoScroll={playing}
-        noteFeedback={feedback} chordFeedback={chordFeedback} preview={preview} readAhead={readAhead} />
+        noteFeedback={feedback} chordFeedback={chordFeedback} preview={preview} readAhead={readAhead}
+        onSection={onSection} showForm={!!onSection} />
       <MelodyScoreLine reading={reading} bpm={bpm} />
       <p className="sight-hint">{hint}</p>
     </>

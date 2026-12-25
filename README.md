@@ -1,13 +1,15 @@
 # Piano Practice Companion
 
-An app for practising harmony at the piano with real songs: play along with a band on
-**38,307 chord charts**, train your ear to name chord progressions, sight-read
-chords and melodies and improvise on a MIDI keyboard, play retro arcade games
-that train the same skills, and follow a 61-week jazz piano program that ends with preludes improvised in the style of Bach. It runs in a desktop browser and as an Android or iOS app.
+I wanted one place to practise jazz harmony at the piano with real songs, so I built
+this. You can play along with a band on **38,307 chord charts**, train your ear on
+chord progressions, sight-read chords and melodies on a MIDI keyboard, improvise,
+and play a few retro games that train the same things. There's also a 61-week
+jazz piano program that ends with improvising preludes in the style of Bach. It
+runs in a desktop browser, and as an Android app.
 
-The charts come from [ChoCo](https://github.com/smashub/choco), a large open
-chord corpus, checked and corrected for this project (see [the data](#the-data)).
-The player is a modified version of [OpenStand](https://github.com/canbmaj7/openstand).
+The charts come from [ChoCo](https://github.com/smashub/choco), a big open chord
+corpus that I checked and corrected (more in [the data](#the-data)). The player
+started as [OpenStand](https://github.com/canbmaj7/openstand).
 
 **[▶ Try it in your browser](https://dylan-sam.github.io/piano-practice-companion/)**
 (no install) · **[Download the Android app](https://github.com/dylan-sam/piano-practice-companion/releases/latest)**
@@ -28,25 +30,17 @@ The player is a modified version of [OpenStand](https://github.com/canbmaj7/open
 
 ## What you can do
 
-The home screen offers **today's lesson**, the practice areas and **your
-statistics** (days in a row, time by area, accuracy, a **skill chart** of six skills
-that never shrink, and what to work on: what makes chords and melody notes hard for
-you (half-diminished chords, chords of two beats, leaps, triplets...), what you play
-instead (a major third on minor chords, the seventh left out, B for B♭), with a
-**Practice weak spots** button for 12-bar drills written for you (your most common
-mistake, your chord weak spots, your melody weak spots), the chords
-and melody notes you miss when you read, the progressions confused, what you miss in the games, and the mistakes resting
-after three right answers in a row until they come back). Everything
-is kept on the device; **Back up my data** saves all of it to one file (to keep a
-copy or move to another device) and **Restore a backup** puts it back, **Delete all
-my data** erases it, and **Restore all default songs** brings back the app's songs
-and example exercises you deleted. While you practise, the screen stays on.
-**Appearance** chooses the look: four themes, each in a light and a dark mode, and each
-with colours you can change. **Jazz** (the default) looks like a 1950s record sleeve, with
-bold blocks of orange, blue and mustard and tall poster titles. **Watercolour** looks like a
-sketchbook: handwritten titles, cards drawn by hand and pale stains of paint (bright gouache in dark mode). **Cartoon**
-looks like stickers, with thick outlines, bright tiles and a little note mascot. **Sober** is
-the app's first, plain look. The colours you change are kept for each theme and mode.
+The home screen shows today's lesson, the practice areas and your statistics. The
+part I use most is **To work on**. It learns from what you play and tells you what
+trips you up. That can be half-diminished chords, triplets, a major third played on
+minor chords, or the reason behind it, like forgetting the flats of the key
+signature or reading a line as the space above it. **Practice weak spots** then
+writes a short drill for exactly that.
+
+You can pick the look under **Appearance**. There are four themes, each with a
+light and a dark mode, and you can change their colours. Jazz (the default) looks
+like an old record sleeve, Watercolour like a sketchbook, Cartoon like stickers,
+and Sober is the plain look the app started with.
 
 ![The four themes, light mode above and dark mode below: Jazz, Watercolour, Cartoon and Sober](docs/images/themes.png)
 
@@ -61,65 +55,26 @@ the app's first, plain look. The colours you change are kept for each theme and 
 
 <img src="docs/images/home.png" alt="The home screen" width="640">
 
-Every screen and option in detail: [docs/EXERCISES.md](docs/EXERCISES.md) and
-[studio/README.md](studio/README.md#screens).
+Every screen and setting is described in [docs/EXERCISES.md](docs/EXERCISES.md),
+and the code side in [studio/README.md](studio/README.md#screens).
 
 ### Chord Player
 
-A band (bass, piano, drums) plays any of the 38,307 charts, or one of your own,
-so you can play along.
+A band (bass, piano and drums) plays any of the 38,307 charts, or one of your own,
+and you play along.
 
-- **Find a song** by title, or by the progressions it contains (a ii-V-I, a
-  I-V-vi-IV...).
-- **Arrange it**: eight styles (Swing, Jazz Waltz, Bossa Nova, Latin, Baroque, Ballad,
-  Blues, Pop/Rock), 31 piano patterns, any key, tempo and number of choruses,
-  or your own groove made in the **Pattern Creator**. A new style, pattern or
-  number of choruses goes on from where the band is; a new key starts the
-  song again. A style chosen before the song starts brings its own tempo;
-  once the song plays or is paused, the tempo stays as you set it.
-- **The melody's instrument**: the Mixer's **Melody** button opens a menu where
-  the instrument is ticked: saxophone (the default), piano, violin, guitar or
-  flute, kept from one screen to the next. With a MIDI keyboard connected, the
-  sight-readers mute what you play (your keyboard sounds it): the melody when
-  Scoring checks the melody, the piano when it checks the chords; changing
-  Scoring changes the Mixer, and you can turn any part back on. The app does
-  not sound your keyboard's keys either (the keyboard makes its own sound).
-  Once connected, the keyboard's button is a menu: **Delay check** (opens the
-  Mixer), **Play MIDI keys sound through the app** (off by default, for a
-  keyboard with no speaker) and **Disconnect**.
-- **Readable sheets**: the bars of each staff line are drawn the same width,
-  whatever their number of notes, and in every player and sight-reader, while
-  another chorus follows, the first bar of the next one is shown faded after
-  the last bar, in its key (Display > Next chorus preview, on by default).
-- **Any meter**: the band divides 5/4, 6/4 and 7/4 bars into groups of beats
-  (3 + 2, 3 + 3, 4 + 3), the drums accenting each group and the bass and piano
-  starting their figure again on it; 6/8, 9/8 and 12/8 bars have their own
-  grooves, with straight eighths even in a swing style.
-- **Sort by difficulty**: every song shows its difficulty (1 to 100), worked out from
-  its chords (how many, how fast they change, how far from plain triads), its melody
-  and rhythm, its tempo and its style; sort a list easiest or hardest first.
-- **Recordings**: record yourself over the band (the MIDI keys you play and the band as it
-  played), listen back, rename, delete, and download each take as MIDI, MP3 or WAV.
-- **Practice**: loop bars, go round the keys, speed up each chorus; a mixer,
-  whose **Delay check** sets the Sync for Bluetooth speakers or headphones (the
-  band's patterns give the time: there is no metronome track); pause and go on
-  from the same place. The Mixer and the Display are kept for each mode, so
-  going back to a screen finds them as you left them.
-- **Baroque band**: a style of every menu, with three piano patterns: held
-  chords, basso continuo (a chord on each beat, as the thoroughbass treatises
-  teach) and Bach's figure (the chord broken in sixteenths, as in the Prelude in
-  C major), each written for the bar's meter (3/4, 6/8...).
-- **Substitutions**: the band plays chord substitutions (the ii added, the
-  tritone substitution, a passing diminished chord...), drawn in blue on the
-  sheet with their Roman numerals.
-- **Chord helper**: tap a chord to see it on a keyboard with the scales to
-  improvise with, and hear them (on a phone, the note names without the keyboard
-  picture, to leave room for the music).
-- **Your songs and playlists**: write or edit charts, import iReal Pro
-  playlists and MusicXML lead sheets, make, rename and delete playlists, open a
-  song someone shared as a link (it asks which playlist it goes into), export a song or a
-  playlist as links, a .json file, iReal Pro links or MusicXML, and download
-  the band as MIDI, WAV or MP3.
+- Find a song by its title, or by a progression it uses (a ii-V-I, a I-V-vi-IV...).
+- Pick one of eight styles (swing, jazz waltz, bossa nova, latin, baroque, ballad,
+  blues, pop/rock) and one of 31 piano patterns, or make your own groove in the
+  **Pattern Creator**. Change the key, the tempo and the number of choruses.
+- Loop a few bars or a section of the song, go round all the keys, or speed up a
+  little each chorus. The boxes over the sheet (A A B A) show the song's form, and
+  a click on one loops that section.
+- Tap a chord to see it on a keyboard, with the scales that go with it.
+- The band can play chord substitutions (tritone subs, passing diminished
+  chords...), drawn in blue on the sheet.
+- Record yourself over the band and keep the takes as MIDI, MP3 or WAV.
+- Write your own charts, or import iReal Pro playlists and MusicXML lead sheets.
 
 <img src="docs/images/playlists.png" alt="The song list and its playlists" width="640">
 
@@ -127,90 +82,75 @@ so you can play along.
 
 ![The Lead Sheet Player](docs/images/lead-sheet.png)
 
-The same band with a **lead sheet**: the melody on a staff, played by the band.
-It comes with **1,479 lead sheets** that may be shared (498 public domain songs
-of OpenEWLD and 981 Nottingham folk tunes, see
-[docs/DATA.md](docs/DATA.md#lead-sheets-shipped-with-the-app)); more can be
-imported from **MusicXML** (MuseScore, or a scanned sheet read by Audiveris).
+Same band, but with the melody written on a staff and played by a saxophone (or
+piano, violin, guitar, flute). It comes with **1,479 lead sheets** that are free to
+share. That's 498 public domain songs from OpenEWLD and 981 Nottingham folk tunes
+(see [docs/DATA.md](docs/DATA.md#lead-sheets-shipped-with-the-app)). You can add
+more from MusicXML, from MuseScore for example.
 
 ### Name the progression
 
 ![Name the progression](docs/images/name-progression.png)
 
-Hear a line of a real song with a gap in its chart, and choose the progression
-that fills it. Each level adds the next most common progression of the
-catalog; 8 right answers in a round of 10 pass the level.
+You hear a few bars of a real song with a gap in the chart, and you pick the
+progression that fills it. Each level adds the next most common progression in the
+catalog. Get 8 out of 10 right and you move up.
 
 ### Melodic Dictation
 
 ![Melodic Dictation](docs/images/melodic-dictation.png)
 
-Hear a few bars of a lead sheet or a lick and write the hidden notes, on the
-staff or on a MIDI keyboard. The rhythm is written for you; choose how many
-notes to find, with or without notes outside the key.
+You hear a few bars and write the hidden notes, on the staff or with a MIDI
+keyboard. The rhythm is already written, so you only look for the pitches.
 
 ### Chord Sightreading
 
 ![Chord Sightreading](docs/images/sightreading.png)
 
 Play the chords of a chart on a MIDI keyboard (USB or Bluetooth) while the band
-plays: a song, a random song or an endless line of progressions. **Voicing**
-turns it into a drill of shells, two-hand, rootless or quartal voicings.
+plays. It works on a song, a random song or an endless line of progressions. You
+can also make it a voicing drill (shells, two hands, rootless, quartal).
 
 ### Lead Sheet and Exercises Sightreading
 
 ![Exercises Sightreading with the exercise builder](docs/images/exercise-builder.png)
 
-Read a melody and play it with the band: every note turns green, orange or red,
-with your timing. In **wait mode** (Practice menu, on every sightreading screen)
-the band stops at each note or chord until you play it; **Read ahead** covers the
-music as it is played, so your eyes stay a beat, two beats, a bar or two bars ahead. **Scoring** checks the melody, the chords or both hands, the
-left hand going from the bass alone to the song's piano pattern.
+Read a melody and play it with the band. Each note turns green, orange or red, and
+you see your timing. With **Wait for me** the band stops until you play the right
+note, which helps a lot at the start. **Read ahead** hides the music as it's played,
+so your eyes have to stay ahead of your hands.
 
-Exercises Sightreading plays exercises and licks of a few bars. **Build
-exercise** makes your own (arpeggios, scales, guide-tone lines through a
-progression, approach notes, intervals, rhythm, Baroque preludes, and **technique**:
-five-finger patterns, scales, arpeggios, broken chords, the chromatic scale, Hanon
-and trills, for either hand) in any key, saved as presets;
-it also lists **175 licks**, mined from the shipped standards or written for
-the project ([docs/LICKS.md](docs/LICKS.md)).
+Exercises Sightreading has short exercises and licks. You can build your own
+(arpeggios, scales, guide-tone lines, approach notes, intervals, Baroque preludes,
+technique like Hanon or five-finger patterns) in any key, and save them. It also
+has **175 licks**, some taken from the standards and some written for the app
+([docs/LICKS.md](docs/LICKS.md)).
 
 ### Lick Sightreading
 
 ![Lick Sightreading](docs/images/lick-sightreading.png)
 
-Choose a one-chord lick and a source of chords (a song, a random song or an
-endless line): the lick is written and moved over every chord, and you play it
-with the band.
+Pick a lick and some chords (a song, a random song or an endless line). The lick
+is moved onto every chord, and you play it with the band.
 
 ### Free Improvisation
 
 ![Free Improvisation](docs/images/free-improvisation.png)
 
-Improvise with the band over a song or endless progressions. Every key you play
-is written on the sheet and coloured: chord tone, colour tone, approach tone or
-outside. Over a lesson song, **Lesson scales only** turns a note green only
-when it is in the scales the lesson suggests for that chord.
+Improvise with the band over a song or an endless line. Every note you play is
+written on the sheet in a colour that says whether it's a chord tone, a colour
+tone, an approach note or outside the harmony.
 
 ### Lessons
 
 ![The Lessons tab](docs/images/lessons.png)
 
-A 61-week jazz piano program of 20 to 30 minutes a day, in eleven units (the first
-song, the blues, the ii-V-I, the minor ii-V-i, song form, altered dominants, the
-minor blues, ballad and bossa, modal playing, a review that ends with a standard
-you learn on your own, and Baroque improvisation: preludes
-in the style of Bach built on the ii-V-I, journeys through the neighbouring keys
-and two voices in 3rds and 6ths, with Bach's own pieces as its songs: the
-Prelude in C major BWV 846, the Prelude in C minor BWV 999, the Little Prelude
-BWV 939 and the Minuet in G). Each week has hands
-together, a song learnt in stages, improvising and ear training. Each step has a
-page with the theory behind it first, in the key you play in (staves,
-progressions and explanations follow the key you choose), then what to do as a
-short list of actions with the first bars to play drawn right under it and where
-the drill comes in the week's song; earlier songs come back to be played from
-memory or in a new key, and the recordings you keep are compared over the year; it opens
-its screen already set up and ticks itself when the target is reached. Nothing is locked
+A jazz piano program of 61 weeks, 20 to 30 minutes a day. It goes from a first song
+through the blues, the ii-V-I, minor keys, song form, altered dominants, ballads,
+bossa and modal playing, and ends with improvised preludes in the style of Bach,
+with his own pieces as the songs. Each day mixes hands together, a song learnt in
+stages, improvising and ear training. Each step explains the idea first, then
+opens the right screen already set up. Nothing is locked, so you can skip around
 ([docs/LESSONS.md](docs/LESSONS.md)).
 
 <img src="docs/images/lesson-step.png" alt="A lesson step's page" width="640">
@@ -219,79 +159,58 @@ its screen already set up and ticks itself when the target is reached. Nothing i
 
 ![The Games menu](docs/images/games.png)
 
-The **Games** menu on the home screen turns practice into retro arcade games,
-played on a MIDI keyboard (Invaders also with buttons on screen). Each game can
-be slower or faster (enemy speed), its hit effects and sounds turned off, and the
-Runner and the falling notes stay a click away in the Display menu of the
-sightreading screens ([docs/GAME.md](docs/GAME.md)): opened from the Games menu they
-are on for the game only, and chosen in a sightreader they stay on there. A MIDI
-keyboard connected once stays connected from game to game.
+The **Games** menu turns the same practice into retro arcade games, played on a
+MIDI keyboard ([docs/GAME.md](docs/GAME.md)).
 
 #### Survival
 
 ![Survival](docs/images/survival.png)
 
-Enemies come from every side, each carrying what destroys it: a **bat** a chord
-(written as on the sheets, C−7 or Cm7, F△), a **ghost** a scale (five notes of it
-in a row) and a **slime** an interval (E↓P5: E, then the A a fifth below). Play it
-and it falls. The four circles are weapons that fire when you play a chord of
-their family: **Maj** heals you and pushes enemies back, **min** slows them,
-**Dom** strikes the nearest ones, **Dim** gives a shield. Each circle greys and
-fills again clockwise while it cools down, and playing another family speeds it
-up. Chords round the cycle of fifths (ii–V, ii–V–I...) set off combos, stronger
-the longer they are. Survive ten minutes, picking an upgrade at each level;
-**Practice** makes the enemies harmless, and **Focus on my mistakes** brings back
-what reached you before: the most missed more often, never every time, and a
-mistake played right three times in a row rests for a while before it comes back.
+Enemies come at you from every side, and each one carries what kills it. A bat
+needs a chord, a ghost a scale and a slime an interval. Play it and it falls. The
+four circles are weapons that fire when you play a chord of their kind (major,
+minor, dominant, diminished). Chords that move round the cycle of fifths make
+combos. Last ten minutes to win.
 
 #### Runner
 
 ![The Runner in Chord Sightreading](docs/images/runner.png)
 
-Chord Sightreading as a game: the runner goes through the song with the band, and
-each chord is a crate to break by playing the chord before the runner reaches it.
-The crate arrives just as the chord is due, with the **Sync** setting (for
-Bluetooth or a slow keyboard) and its **Delay check** right under the game.
+Chord Sightreading as a game. The runner goes through the song with the band, and
+every chord is a crate you break by playing it before the runner gets there.
 
 #### Falling notes
 
 ![Falling notes in Lead Sheet Sightreading](docs/images/falling-notes.png)
 
-Lead Sheet Sightreading as a game: the melody falls onto a keyboard, each note's
-length shown by its bar, and you play it as it lands, graded **Perfect** or
-**Good** with a burst of light. On a phone it plays held sideways.
+The melody falls onto a keyboard and you play each note as it lands. Good timing
+gets a Perfect.
 
 #### Interval & Chord Invaders
 
 ![Interval & Chord Invaders](docs/images/invaders.png)
 
-Ear training in Space Invaders style: the formation marches down and one invader
-at a time sounds its question, an interval or a chord as a Roman numeral (the
-key's tonic or cadence plays first). Name it with the buttons or play it on the
-keyboard to shoot it down; quick answers are Perfect and build a combo. A wrong
-answer costs a shield and shows the right one, and each wave comes faster.
-Wrong answers are remembered: **Focus on my mistakes** asks them again more often.
+Ear training as Space Invaders. One invader at a time plays an interval or a chord,
+and you name it (with the buttons or the keyboard) to shoot it down. A wrong
+answer costs a shield and shows you the right one.
 
 #### Coins, missions and your studio
 
 <img src="docs/images/game-home.png" alt="Coins, the daily gift and the three daily missions on the home screen" width="640">
 
-Practice earns coins: a daily gift, three daily missions (one about time, one
-about right answers, one that sends you elsewhere in the app, games included) and
-bonuses for days in a row. The **streak** is forgiving: a minute of practice
-counts, and streak freezes keep it over a missed day.
+Practising earns coins. There's a daily gift, three daily missions and a bonus for
+days in a row. The streak is forgiving, since one minute counts and a streak freeze
+covers a missed day.
 
 <img src="docs/images/studio-room.png" alt="A pixel-art studio room with a grand piano and a band" width="640">
 
-Coins buy things for your own **pixel-art studio room**: a bigger room,
-wallpaper, floors, pianos, instruments, band members holding their instruments
-(you can change their clothes), furniture and pets.
+The coins buy things for your own pixel-art studio, like a bigger room, a grand
+piano, band members, furniture and pets.
 
 <img src="docs/images/achievements.png" alt="The achievements page" width="640">
 
-**Thirty-five achievements** mark real milestones (hours practised, days in a
-row, lesson steps, chords read, games' records), each with a pixel-art medal.
-Nothing costs real money, and each part can be hidden (Appearance, Game).
+There are 35 achievements for real milestones, each with a pixel-art medal. Nothing
+costs real money, and you can hide any of this under Appearance.
 
 ## The data
 
@@ -306,29 +225,28 @@ its bar and beat with its length. It is built from:
 | iReal Pro forum charts collected by ChoCo, curated | 23,223 |
 | Duplicate and near-identical versions removed | −2,121 |
 
-**How it was curated.** Only chord charts with a key are kept: ChoCo's
-audio-based annotations, the collections it licenses for non-commercial use
-only and songs without a key are left out. Exact duplicates and versions at
-most two chord edits apart are kept once. A forum chart is kept only when it
-brings a new song (or is a popular version posted in several threads);
-practice exercises, placeholders and charts of fewer than four bars are left
-out.
+**How I curated it.** I only kept chord charts that have a key. That leaves out
+ChoCo's audio-based annotations, the collections it licenses for non-commercial
+use only, and songs with no key. Exact duplicates, and versions that differ by
+two chords or fewer, are kept once. A forum chart stays only if it brings a new
+song (or it's a popular version posted in several threads). Practice exercises,
+placeholders and charts shorter than four bars are gone.
 
 ### How the database stores a song
 
 Every song is one row of the `tracks` table and a list of **events** (chords,
 keys, time signatures), each stored at its bar and beat with its length, in one
 chord notation for every source ([docs/CHORD_NOTATION.md](docs/CHORD_NOTATION.md)).
-Roman numerals are computed from the chords and the key, not stored. The layout
-in full: [docs/DATA.md](docs/DATA.md#database-layout).
+Roman numerals aren't stored, they're worked out from the chords and the key. The
+full layout is in [docs/DATA.md](docs/DATA.md#database-layout).
 
 ### What was fixed
 
-ChoCo converts each collection from its original format, and some of these
-conversions contain errors. Each collection was checked against its source, and
-every fix is made **when ChoCo's files are read** (`import_choco.py`,
-`ireal_playlist.py`): nothing is edited by hand, so a rebuild always gives the
-same result. The main fixes:
+ChoCo converts each collection from its original format, and some of those
+conversions have errors. I checked each collection against its source. The fixes
+happen **while ChoCo's files are read** (`import_choco.py`, `ireal_playlist.py`).
+Nothing is edited by hand, so a rebuild always gives the same result. Here are
+the main ones.
 
 | Problem in ChoCo | Songs | Fix |
 |---|---|---|
@@ -339,7 +257,7 @@ same result. The main fixes:
 | Major or minor missing or wrong (Band-in-a-Box, Rock Corpus, Real Book, Wikifonia) | many | taken from another version of the song, or decided by the chords |
 | Grace chords of zero length, broken repeat signs | 474 + 273 | dropped, or the chart left out |
 
-Every fix, with its examples and numbers: [docs/DATA.md](docs/DATA.md#corrections-to-choco).
+Every fix, with examples and numbers, is in [docs/DATA.md](docs/DATA.md#corrections-to-choco).
 
 ## Getting started
 
@@ -351,7 +269,7 @@ Every fix, with its examples and numbers: [docs/DATA.md](docs/DATA.md#correction
   Chrome, Edge or Opera (Firefox asks for a permission; Safari has none).
 - About 1 GB of disk space for the ChoCo download and the database.
 
-How to install Node.js and pnpm: see [Android: build it yourself](#android-build-it-yourself).
+How to install Node.js and pnpm is explained in [Android: build it yourself](#android-build-it-yourself).
 
 On Windows, if PowerShell refuses to run `pnpm` ("running scripts is
 disabled"), run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or
@@ -440,14 +358,14 @@ with nothing to build:
    [`releases/piano-practice-companion-debug.apk`](releases/piano-practice-companion-debug.apk)
    (open the link, then **Download raw file**).
 2. Open the downloaded file. Android asks to allow installing apps from your
-   browser or file manager: allow it for that app, then tap **Install**.
+   browser or file manager. Allow it for that app, then tap **Install**.
 3. The app appears as **Piano Practice Companion** among your apps.
 
 This APK is a test build of the latest version, signed with a development key
 rather than a Play Store key, so Android may warn that the app is from an
 unknown developer. To update it, install the newer APK over the old one; if
 Android refuses because the signature differs, uninstall the old app first
-(your saved tunes and settings are then lost: export your playlists before).
+(you lose your saved tunes and settings then, so export your playlists first).
 
 ### Android: build it yourself
 
@@ -487,18 +405,18 @@ pnpm run android    # opens the project in Android Studio
 ```
 
 Without the database (step 2 skipped), run `pnpm run sync` instead of
-`pnpm run native`: it uses the catalog already in `studio/public/catalog/`.
+`pnpm run native`. It uses the catalog already in `studio/public/catalog/`.
 
 In Android Studio, wait for the Gradle sync to finish, then choose
 **Build → Build Bundle(s) / APK(s) → Build APK(s)**. The APK is written to
-`studio/android/app/build/outputs/apk/debug/app-debug.apk`: copy it to your
+`studio/android/app/build/outputs/apk/debug/app-debug.apk`. Copy it to your
 phone and open it (allow installing apps from that source), or connect the
 phone with USB debugging on and press **Run**. A Play Store release needs a
 signed bundle (**Build → Generate Signed Bundle / APK**).
 
 Run `pnpm run native` (or `pnpm run sync`) again after every change to the app
 or the data, before building. Command-line builds and common errors (Java
-version, `JAVA_HOME`, PowerShell): [docs/MOBILE.md](docs/MOBILE.md#building).
+version, `JAVA_HOME`, PowerShell) are covered in [docs/MOBILE.md](docs/MOBILE.md#building).
 
 ### iOS (not tested yet)
 
@@ -517,9 +435,9 @@ pnpm run ios        # opens the project in Xcode
 In Xcode, choose your team under **Signing & Capabilities**, pick a device or a
 simulator, and press **Run**. The first build is also the first compile of the
 MIDI plugin (`ios/App/App/MidiPlugin.swift`), so expect to fix small errors.
-Publishing on the App Store raises a license question: see [License](#license).
+Publishing on the App Store raises a license question (see [License](#license)).
 
-How the bundled catalog, native MIDI and phone layouts work:
+How the bundled catalog, native MIDI and phone layouts work is in
 [docs/MOBILE.md](docs/MOBILE.md).
 
 ## Publishing the web demo and releases
@@ -542,7 +460,7 @@ git tag v1.1.0
 git push origin master v1.1.0
 ```
 
-The app can be served from any folder: `BASE_PATH=/my-folder/ pnpm run build`
+The app can be served from any folder. `BASE_PATH=/my-folder/ pnpm run build`
 builds it for `https://example.org/my-folder/` (add `VITE_BUNDLED_CATALOG=1`
 when there is no `server.py` behind it).
 
@@ -585,16 +503,16 @@ studio/                  the app (React, TypeScript, Vite) and its Android and i
 
 ## Documentation
 
-- [docs/DATA.md](docs/DATA.md): sources, database layout, curation, every correction, rebuilding.
-- [docs/CHORD_NOTATION.md](docs/CHORD_NOTATION.md): how chords are written, read from iReal Pro cells and played.
-- [docs/EXERCISES.md](docs/EXERCISES.md): Name the progression, Melodic Dictation, the four sightreading screens and Free Improvisation in detail.
-- [docs/LESSONS.md](docs/LESSONS.md): the Lessons tab, its program, links and sources.
-- [docs/GAME.md](docs/GAME.md): the games (Survival, the Runner, the falling notes, Interval & Chord Invaders), coins, missions, the streak, achievements and the studio room.
-- [docs/LICKS.md](docs/LICKS.md): the licks and exercises, how they are made and mined, and their rights.
-- [docs/MOBILE.md](docs/MOBILE.md): the Android and iOS apps, building and troubleshooting.
-- [studio/README.md](studio/README.md): the app, its styles and piano patterns.
-- [PATTERN_AUDIT.md](PATTERN_AUDIT.md): the piano patterns and their sources.
-- [AGENTS.md](AGENTS.md): coding conventions for contributors.
+- [docs/DATA.md](docs/DATA.md) has the sources, the database layout and every correction.
+- [docs/CHORD_NOTATION.md](docs/CHORD_NOTATION.md) explains how chords are written and read.
+- [docs/EXERCISES.md](docs/EXERCISES.md) describes every practice screen in detail.
+- [docs/LESSONS.md](docs/LESSONS.md) is about the Lessons tab and its program.
+- [docs/GAME.md](docs/GAME.md) is about the games, coins, missions and the studio room.
+- [docs/LICKS.md](docs/LICKS.md) explains where the licks come from.
+- [docs/MOBILE.md](docs/MOBILE.md) covers the Android and iOS apps.
+- [studio/README.md](studio/README.md) is the app's code, its styles and piano patterns.
+- [PATTERN_AUDIT.md](PATTERN_AUDIT.md) lists the piano patterns and their sources.
+- [AGENTS.md](AGENTS.md) has the coding conventions.
 
 ## License
 
@@ -602,45 +520,44 @@ studio/                  the app (React, TypeScript, Vite) and its Android and i
 OpenStand, which is under the AGPL, so the app and the rest of this project's
 code are too. You may use, change and share it, also commercially, as long as
 everyone who uses your version, including over a network, can get its source
-code under the same license. The app links to its own source for that reason:
-the home page's footer links the GitHub repository
+code under the same license. That's why the home page's footer links the GitHub repository
 ([dylan-sam/piano-practice-companion](https://github.com/dylan-sam/piano-practice-companion)),
 which also holds the licences and the credits (ChoCo, OpenStand, the Salamander
 Grand Piano).
 
 **Data: [CC BY 4.0](data/LICENSE.md).** The database and the catalogs built
 from it (`data/`, `studio/public/catalog/`, `studio/public/exercises/`) are
-adapted from ChoCo, which is under CC BY 4.0: you may share and adapt them,
+adapted from ChoCo, which is under CC BY 4.0. You may share and adapt them,
 also commercially, if you credit ChoCo (see [Credits](#credits)). The ChoCo
 collections licensed for non-commercial use only (CASD, JAAH, Mozart Piano
 Sonatas) are not included. The iReal Pro forum charts were contributed by forum
 users and are distributed by ChoCo. The catalog holds chord symbols, titles,
-composers and keys only: no melodies, lyrics or recordings.
+composers and keys only. No melodies, lyrics or recordings.
 
-**Licks** ([docs/LICKS.md](docs/LICKS.md#rights-and-credits)): the vocabulary
-licks in `studio/public/licks/licks.json` are CC BY 4.0, the licks from
-standards public domain. The licks mined from the
-Weimar Jazz Database (ODbL 1.0) are not shipped: they are built only in the
-`weimar/` folder of your own copy, which git ignores.
+**Licks** ([docs/LICKS.md](docs/LICKS.md#rights-and-credits)). The vocabulary
+licks in `studio/public/licks/licks.json` are CC BY 4.0, and the licks from the
+standards are public domain. The licks mined from the Weimar Jazz Database (ODbL
+1.0) aren't shipped. They're only built in the `weimar/` folder of your own copy,
+which git ignores.
 
-**Libraries, sound bank and fonts** keep their own licenses: abcjs (MIT), GeneralUser GS
+**Libraries, sound bank and fonts** keep their own licenses. That's abcjs (MIT), GeneralUser GS
 (`studio/public/soundfonts/GeneralUser-GS-LICENSE.txt`, free to use, also
 commercially), the Salamander Grand Piano (CC BY 3.0, Alexander Holm,
 `studio/public/soundfonts/Salamander-LICENSE.txt`), the recorded double bass
 (Meatbass by Karoryfer Samples) and drum kit (Virtuosity Drums by Versilian
 Studios and Karoryfer Samples), both public domain (CC0), Petaluma
 (`studio/src/assets/fonts/Petaluma-OFL.txt`), Press Start 2P
-(`studio/src/assets/fonts/PressStart2P-OFL.txt`, the game's font) and IBM
-Plex, all under the SIL Open Font License. The game's pixel art is drawn for
+(`studio/src/assets/fonts/PressStart2P-OFL.txt`, the game's font), IBM Plex,
+and the themes' fonts (Bebas Neue, Oswald, Caveat, Nunito, Fredoka), all under the
+SIL Open Font License. The game's pixel art is drawn for
 this project in the Sweetie 16 palette by GrafxKid (free to use).
 
-Apple's App Store terms are generally held to be incompatible with the AGPL:
-publishing the iOS app there would need the agreement of the OpenStand
-authors. Google Play has no such restriction. This is not legal advice.
+Apple's App Store terms are generally seen as incompatible with the AGPL, so
+publishing the iOS app there would need the OpenStand authors to agree. Google Play has no such restriction. This is not legal advice.
 
 ## Credits
 
-- **Data**: J. de Berardinis, A. Meroño-Peñuela, A. Poltronieri and V. Presutti,
+- **Data.** J. de Berardinis, A. Meroño-Peñuela, A. Poltronieri and V. Presutti,
   "ChoCo: a Chord Corpus and a Data Transformation Workflow for Musical Harmony
   Knowledge Graphs", *Scientific Data* 10, 641 (2023).
   [Dataset](https://github.com/smashub/choco), [license](data/CHOCO_LICENSE.md).
@@ -648,41 +565,43 @@ authors. Google Play has no such restriction. This is not legal advice.
   Band-in-a-Box Internet Corpus, the Real Book, the Nottingham Music Database,
   When in Rome, the Rock Corpus, the Jazz Corpus, Schubert Winterreise and
   iReal Pro charts.
-- **Player**: [OpenStand](https://github.com/canbmaj7/openstand)
+- **Player.** [OpenStand](https://github.com/canbmaj7/openstand)
   (AGPL-3.0-or-later), revision `9d49d2a`, modified for this project, with
-  later OpenStand work taken in up to #239 (December 2026): the band's comping
+  later OpenStand work taken in up to #239 (December 2026), like the band's comping
   in phrases, its pianist, drummer and walking bass, the recorded bass and
   drums, the chords played as written, and the drawing four times a beat
   (see [studio/README.md](studio/README.md)).
-- **Synthesizer**: [SpessaSynth](https://github.com/spessasus/SpessaSynth);
+- **Synthesizer.** [SpessaSynth](https://github.com/spessasus/SpessaSynth);
   sound bank GeneralUser GS by S. Christian Collins; piano: Salamander Grand Piano
   by Alexander Holm (CC BY 3.0), samples as prepared by [Tone.js](https://github.com/Tonejs/audio);
   double bass: [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass) by Karoryfer
   Samples (CC0); drums: [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums)
   by Versilian Studios and Karoryfer Samples (CC0).
-- **What makes chords and notes hard** (`studio/src/game/skills.ts`): after OddKeys'
+- **What makes chords and notes hard** (`studio/src/game/skills.ts`) follows OddKeys'
   model of the player ([jasperdevs/odd-keys](https://github.com/jasperdevs/odd-keys),
-  GPL-3.0), written again for jazz chords and melodies.
-- **Code adapted from other projects**: the technique exercises from
+  GPL-3.0), written again for jazz chords and melodies. The reasons behind repeated
+  mistakes (a key signature left out, a line read as a space...) follow the idea of
+  [Reprise](https://github.com/Alireza-RS/reprise)'s mistake patterns, with no code taken.
+- **Code adapted from other projects.** The technique exercises from
   [Étude](https://github.com/knervous/Etude) (`src/practice/technique.ts`, MIT No
   Attribution), with its read-ahead drill as Practice > Read ahead; the difficulty
   estimator from [Pianor](https://github.com/inq-OS/pianor)
   (`src/core/difficulty/estimator.ts`, MIT, Copyright (c) 2026 Pianor contributors), its
   bar-by-bar scoring and weights reworked for lead sheets, and its skill radar as
   the skill chart.
-- **Music engraving**: [abcjs](https://github.com/paulrosen/abcjs) by Paul Rosen
+- **Music engraving.** [abcjs](https://github.com/paulrosen/abcjs) by Paul Rosen
   and Gregory Dyke (MIT), which draws the lead sheets.
-- **Lead sheets**: [OpenEWLD](https://github.com/00sapo/OpenEWLD) by
+- **Lead sheets.** [OpenEWLD](https://github.com/00sapo/OpenEWLD) by
   F. Simonetta (public domain Wikifonia scores; Discogs data CC0), and the
   Nottingham Music Database by E. Foxley, revised by J. Allwright, as kept by
   ChoCo (CC BY 4.0).
-- **Test melodies and test licks** (not shipped): the Weimar Jazz Database (ODbL 1.0),
+- **Test melodies and test licks** (not shipped). The Weimar Jazz Database (ODbL 1.0),
   M. Pfleiderer, K. Frieler, J. Abesser, W.-G. Zaddach and B. Burkhart (eds.),
   *Inside the Jazzomat: New Perspectives for Jazz Research*, Schott Campus
   (2017). [Jazzomat Research Project](https://jazzomat.hfm-weimar.de/). The
   common patterns follow the Dig That Lick project (K. Frieler, F. Hoeger,
   M. Pfleiderer and S. Dixon, ISMIR 2018).
-- **Exercises and lessons**: the triad, interval and rhythm drills and the
+- **Exercises and lessons.** The triad, interval and rhythm drills and the
   order of the Lessons tab follow K. B. Kelly and E. Rasmussen, *A Guide to
   Exploring Jazz Improvisation - Book 1* (Maricopa Open Digital Press, 2023,
   CC BY 4.0). The lesson songs' left-hand patterns follow J. Siskind, *Playing
@@ -697,15 +616,15 @@ authors. Google Play has no such restriction. This is not legal advice.
   Project's scores (typeset by T. Erbsland, J. Bagterp and A. Garvin, public
   domain; BWV 939 by H. Dezelski, CC BY-SA 3.0, its lead sheet shared under the
   same licence): [DATA.md](docs/DATA.md#lessons-tunes).
-- **Ideas** (no code taken): the Check menu of the reading screens (melody,
+- **Ideas** (no code taken). The Check menu of the reading screens (melody,
   chords or both hands) follows the hand choice of
   [PianoBooster](https://github.com/pianobooster/PianoBooster) (GPL); the note
   colours of Free Improvisation follow the note coloration of
   [Impro-Visor](https://github.com/Impro-Visor/Impro-Visor) (GPL-2.0-or-later).
-- **Practice tools**: the screen wake lock, the backup file, the mistakes per bar and
+- **Practice tools.** The screen wake lock, the backup file, the mistakes per bar and
   adaptive tempo follow [PianoTeacher](https://github.com/raxp122/PianoTeacher) by
   raxp122 (MIT); the wake lock, the backup format and the tempo rule are adapted
   from its code (credited in `wakeLock.ts`, `backup.ts` and `useAdaptiveTempo.ts`).
-- **Fonts**: Petaluma (Steinberg), IBM Plex (IBM).
+- **Fonts.** Petaluma (Steinberg), IBM Plex (IBM).
 
 This project was built with the help of GPT-6 Sol and Opus 5.5.

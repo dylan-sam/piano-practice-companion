@@ -18,7 +18,7 @@ import { AppLink } from './ui/AppLink'
 import { ROUTES } from './router'
 import { useGame } from './game/gameState'
 import { worstMistakes, type MistakeGame } from './game/mistakes'
-import { frequentSlips, mixUps, pitchName, skillModel, slipWords, spotWords, strongSpots, weakSpots } from './game/skills'
+import { frequentPatterns, frequentSlips, mixUps, pitchName, skillModel, slipWords, spotWords, strongSpots, weakSpots } from './game/skills'
 import { itemLabel as survivalLabel } from './game/survival/survival'
 import { itemLabel as invadersLabel } from './game/invaders/invaders'
 
@@ -92,6 +92,8 @@ export function PracticeStats() {
       strong: known ? strongSpots(model).slice(0, 2).map(spotWords) : [],
       slips: frequentSlips(model).slice(0, 2).map(({ slip, kind, share }) => `${slipWords(slip, kind)} (${percent(share)} of the chances lately)`),
       mixed: mixUps(model).slice(0, 3).map(([written, played]) => `${pitchName(played)} for ${pitchName(written)}`),
+      // Why notes go wrong: misread on the staff, played ahead or behind, let go too early
+      patterns: frequentPatterns(model).slice(0, 2).map(({ words }) => words),
     }
   })
   const empty = !Object.keys(log).length
@@ -137,9 +139,10 @@ export function PracticeStats() {
         <SkillChart now={skillChart} />
         <div className="stat stat-work">
           <span className="stat-label"><Icon name="target" />To work on</span>
-          {skills.weak.length || skills.slips.length || skills.mixed.length || chords.length || notes.length || progression || games.length || restingCount ? <ul className="stat-work-list">
+          {skills.weak.length || skills.slips.length || skills.patterns.length || skills.mixed.length || chords.length || notes.length || progression || games.length || restingCount ? <ul className="stat-work-list">
             {skills.weak.length > 0 && <li>Hardest for you: {skills.weak.join(', ')}</li>}
             {skills.slips.map((slip) => <li key={slip}>{slip}</li>)}
+            {skills.patterns.map((pattern) => <li key={pattern}>{pattern}</li>)}
             {skills.mixed.length > 0 && <li>Notes you play for others: {skills.mixed.join(', ')}</li>}
             {chords.length > 0 && <li>Chords missed most: {chords.map((c) => c.name).join(', ')}</li>}
             {notes.length > 0 && <li>Melody notes missed most: {notes.join(', ')}</li>}
@@ -149,7 +152,7 @@ export function PracticeStats() {
             {games.map((entry) => <li key={entry.name}>Missed most in {entry.name}: {entry.items.join(', ')}</li>)}
             {skills.strong.length > 0 && <li className="stat-note">Going well: {skills.strong.join(', ')}</li>}
             {restingCount > 0 && <li className="stat-note">{restingCount} {restingCount === 1 ? 'mistake rests' : 'mistakes rest'}: played right three times in a row, {restingCount === 1 ? 'it comes' : 'they come'} back to Focus on mistakes later</li>}
-          </ul> : <span className="stat-note">What makes chords and melody notes hard for you when you read, what you play instead, the chords and notes you miss, the progressions you confuse in Name the progression, and what you miss in Survival and Invaders.</span>}
+          </ul> : <span className="stat-note">What makes chords and melody notes hard for you when you read, what you play instead and why (a key signature left out, a line read as a space, notes ahead of the band…), the chords and notes you miss, the progressions you confuse in Name the progression, and what you miss in Survival and Invaders.</span>}
           {/* Drills written for the player from the model (game/drills.ts) */}
           <AppLink to={ROUTES.weakSpots} className="chip stat-work-drill">
             <Icon name="target" />Practice weak spots

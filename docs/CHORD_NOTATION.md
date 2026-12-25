@@ -48,7 +48,7 @@ conversion never depends on how a source happened to spell a chord:
 | Real Book | `C:maj(b7)` | `C:7` |
 | iReal Pro | `C7` | `C:7` |
 
-The root keeps its source spelling: `Db` and `C#` stay different, because they
+The root keeps its source spelling. `Db` and `C#` stay different, because they
 are read differently in a key.
 
 ## Canonical Harte (the database)
@@ -67,7 +67,7 @@ writes a chord as `root:shorthand(intervals)/bass`.
 | extended | `9 maj9 min9 11 min11 13 maj13 min13` |
 | other | `1` (root alone), `5` (power chord) |
 
-Extended chords include the degrees below them: `13` is 1 3 5 ♭7 9 11 13, as
+Extended chords include the degrees below them. `13` is 1 3 5 ♭7 9 11 13, as
 in every collection of the catalog.
 
 **Choosing the spelling.** The writer picks the shorthand that covers most of
@@ -201,7 +201,7 @@ source of the catalog. `F Abo,G-7 ` in bar 8 of a 4/4 chart gives:
 | Abo | 8 | 3 | 30 | 1 |
 | G-7 | 8 | 4 | 31 | 1 |
 
-Any bar length works: a chord on beat 10 of a 12/8 bar stays on beat 10. The
+Any bar length works. A chord on beat 10 of a 12/8 bar stays on beat 10. The
 import counts beats from 0 and declares it with `Track.first_beat`;
 `track_store.add_track` converts the positions (see `score_timing.py`).
 
@@ -240,7 +240,7 @@ A change of key applies from its own beat. Pickup chords before the first key
 use the first key.
 
 The app's **Display → Roman numerals** uses the same degree rule
-(`studio/src/music/roman.ts`), written the way musicians read it: the
+(`studio/src/music/roman.ts`), written the way musicians read it. The
 accidental first (`bII7`), the quality as on the chart (`II-7`, or `IIm7` with
 "Minor written Cm"). The band still plays in the chosen key.
 

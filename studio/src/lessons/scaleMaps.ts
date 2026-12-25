@@ -36,23 +36,23 @@ export interface ScaleMap {
 
 // The unit's new ideas
 const PENTATONIC = 'The major pentatonic of the key (1, 2, 3, 5, 6) is a simple starting set for many bars. ' +
-  'It does not fit every chord equally: over a secondary dominant, check its 3rd and 7th. Aim for a chord tone on beat 1 and use the other notes to lead into it.'
+  'It does not fit every chord equally. Over a secondary dominant, check its 3rd and 7th. Aim for a chord tone on beat 1 and use the other notes to lead into it.'
 const BLUES = "The blues plays the key's minor pentatonic or blues scale over every chord, even though its chords are major: " +
-  'the minor 3rd rubbing against the major 3rd is the blues sound. Then follow the chords: each dominant 7th takes its ' +
+  'the minor 3rd rubbing against the major 3rd is the blues sound. Then follow the chords. Each dominant 7th takes its ' +
   'Mixolydian scale (a major scale with a flat 7th).'
 const II_V_I = 'In a ii-V-I, the scales of the three chords (Dorian on ii, Mixolydian on V, major on I) have the same notes: ' +
   "those of the I's major scale. Think of one scale for the three chords, and land on a guide tone (3rd or 7th) as the chord changes."
 const V_TO_MINOR = 'A V7 going to a minor chord takes a darker scale, Mixolydian with a flat 9th and flat 13th: the notes of the ' +
   'minor key it goes to. A V7 going to a major chord can take the bebop dominant scale (Mixolydian with the major 7th as a ' +
   'passing note), which keeps the chord tones on the beats in eighth-note lines.'
-const PER_CHORD = "Fewer notes and more space: a major pentatonic built on each chord's root (a minor pentatonic over a minor " +
+const PER_CHORD = "Fewer notes and more space. A major pentatonic built on each chord's root (a minor pentatonic over a minor " +
   'chord), long notes that sing, and rests between phrases.'
 const MINOR_KEY = "A minor ii-V-i takes its notes from the minor key's harmonic minor scale: Locrian with a natural 9th over the " +
   'ø7 (the ii), Mixolydian with a flat 9th and flat 13th over the V7, Dorian or melodic minor over the i. The b9 of the V wants ' +
   'to fall a half step to the 5th of the i: aim your lines there.'
 const MINOR_BLUES = "The key's minor pentatonic and blues scale give a recurring sound across the form, but their notes do not fit every chord equally. " +
   'On a strong beat, aim for the current chord: Dorian over i−7 and iv−7, Mixolydian over ♭VI7, and the ♭9 or ♭13 resolving over V7.'
-const MODES = 'A modal tune stays on one chord for many bars: play its mode (Dorian over a minor 7th) and make phrases, not ' +
+const MODES = 'A modal tune stays on one chord for many bars. Play its mode (Dorian over a minor 7th) and make phrases, not ' +
   'runs. The minor pentatonic a 5th above the chord (A minor pentatonic over Dm7) gives an open, modern sound.'
 
 export const SCALE_MAPS: ScaleMap[] = [
@@ -60,8 +60,8 @@ export const SCALE_MAPS: ScaleMap[] = [
     song: 'Avalon', tonic: 5, unit: 'u1', idea: PENTATONIC,
     sections: [
       { label: 'A (bars 1 to 17)', bars: [0, 16], ideas: [
-        { scale: '{0} major pentatonic', over: 'the whole part', why: 'The key of the song: its five notes fit {7}7, {0} and {2}-7.' },
-        { scale: '{7}7 chord tones ({7} {11} {2} {5})', over: 'the {7}7 bars', why: 'The V7 leads home: its 3rd ({11}) wants to rise to {0}.' },
+        { scale: '{0} major pentatonic', over: 'the whole part', why: 'The key of the song. Its five notes fit {7}7, {0} and {2}-7.' },
+        { scale: '{7}7 chord tones ({7} {11} {2} {5})', over: 'the {7}7 bars', why: 'The V7 leads home. Its 3rd ({11}) wants to rise to {0}.' },
       ] },
       { label: 'B (bars 18 to 25)', bars: [17, 24], ideas: [
         { scale: '{9}7 chord tones ({9} {1.0} {4} {7})', over: 'the {9}7 bars', why: "The pentatonic's {0} clashes with the chord's 3rd ({1.0}): play the chord's notes instead." },
@@ -76,11 +76,11 @@ export const SCALE_MAPS: ScaleMap[] = [
     song: 'Study Blues', tonic: 5, unit: 'u2', idea: BLUES,
     sections: [
       { label: 'Bars 1 to 4 (I)', bars: [0, 3], ideas: [
-        { scale: '{0} blues scale', over: 'the whole blues', why: 'One scale for every chord: the blues sound, and nothing to think about.' },
-        { scale: '{0} Mixolydian', over: '{0}7', why: 'Following the chord: a major scale with the flat 7th, the 7th of {0}7.' },
+        { scale: '{0} blues scale', over: 'the whole blues', why: 'One scale for every chord. The blues sound, and nothing to think about.' },
+        { scale: '{0} Mixolydian', over: '{0}7', why: 'Following the chord. A major scale with the flat 7th, the 7th of {0}7.' },
       ] },
       { label: 'Bars 5 and 6 (IV)', bars: [4, 5], ideas: [
-        { scale: '{5} Mixolydian', over: '{5}7', why: "The IV7's own scale: its 7th is the blues scale's flat 3rd of the key." },
+        { scale: '{5} Mixolydian', over: '{5}7', why: "The IV7's own scale. Its 7th is the blues scale's flat 3rd of the key." },
       ] },
       { label: 'Bars 7 to 12 (turnaround)', bars: [6, 11], ideas: [
         { scale: '{0} blues scale', over: '{0}7 and {9}7', why: 'Still the blues sound.' },
@@ -92,9 +92,9 @@ export const SCALE_MAPS: ScaleMap[] = [
     song: 'Tin Roof Blues', tonic: 3, unit: 'u2', idea: BLUES,
     sections: [
       { label: 'Each chorus of 12 bars', bars: [0, 36], ideas: [
-        { scale: '{0} blues scale', over: 'every chord', why: 'One scale for the whole blues: the minor 3rd against the major chords is the blues sound.' },
+        { scale: '{0} blues scale', over: 'every chord', why: 'One scale for the whole blues. The minor 3rd against the major chords is the blues sound.' },
         { scale: '{0} major pentatonic', over: 'the {0} bars', why: 'A brighter sound on the I.' },
-        { scale: 'each chord\'s Mixolydian', over: '{0}7, {5}7, {7}7', why: 'Following the chords: each dominant 7th takes its own Mixolydian scale.' },
+        { scale: 'each chord\'s Mixolydian', over: '{0}7, {5}7, {7}7', why: 'Following the chords. Each dominant 7th takes its own Mixolydian scale.' },
         { scale: '{9}7 {2}7 {7}7: Mixolydian of each', over: 'the dominant chain before the end', why: 'Each V7 goes to the next a 4th up: Mixolydian on each.' },
       ] },
     ],
@@ -103,8 +103,8 @@ export const SCALE_MAPS: ScaleMap[] = [
     song: 'Oh Lady Be Good', tonic: 7, unit: 'u3', idea: II_V_I,
     sections: [
       { label: 'A (bars 1 to 16)', bars: [0, 15], ideas: [
-        { scale: '{0} major pentatonic, or {0} blues scale', over: 'the {0} bars', why: 'A riff tune: the pentatonic or the blues scale fits its bluesy melody.' },
-        { scale: '{5} Mixolydian', over: '{5}7', why: 'The IV7 borrowed from the blues: its flat 7th is {3}.' },
+        { scale: '{0} major pentatonic, or {0} blues scale', over: 'the {0} bars', why: 'A riff tune. The pentatonic or the blues scale fits its bluesy melody.' },
+        { scale: '{5} Mixolydian', over: '{5}7', why: 'The IV7 borrowed from the blues. Its flat 7th is {3}.' },
         { scale: '{0} major scale', over: '{7}7 {0}', why: 'V-I: the major scale of {0}.' },
       ] },
       { label: 'B (bars 17 to 24)', bars: [16, 23], ideas: [
@@ -121,13 +121,13 @@ export const SCALE_MAPS: ScaleMap[] = [
     keys: [{ bars: [10, 13], tonic: 5 }], // the bridge visits the IV
     sections: [
       { label: 'A (bars 1 to 10)', bars: [0, 9], ideas: [
-        { scale: '{0} major scale', over: '{2}-7 {7}7 (the ii-V, again and again)', why: '{2} Dorian and {7} Mixolydian have the notes of {0} major, where the A resolves: think {0} major for the whole A.' },
+        { scale: '{0} major scale', over: '{2}-7 {7}7 (the ii-V, again and again)', why: '{2} Dorian and {7} Mixolydian have the notes of {0} major, where the A resolves. Think {0} major for the whole A.' },
         { scale: '{0} major pentatonic', over: 'the whole A', why: 'Fewer notes, the same sound.' },
       ] },
       { label: 'Bridge (bars 11 to 18)', bars: [10, 17], ideas: [
         { scale: '{0} Mixolydian', over: '{0}7', why: 'A V going to {5}6: Mixolydian.' },
         { scale: '{5} major pentatonic', over: '{5}6', why: 'The pentatonic of the chord.' },
-        { scale: '{2} Mixolydian, then {7} blues scale', over: '{2}7, then {7}7#9', why: 'Two dominant chords: each its Mixolydian; the #9 asks for the blues sound.' },
+        { scale: '{2} Mixolydian, then {7} blues scale', over: '{2}7, then {7}7#9', why: 'Two dominant chords. Each its Mixolydian; the #9 asks for the blues sound.' },
       ] },
       { label: 'A (bars 19 to 25)', bars: [18, 24], ideas: [
         { scale: '{0} major scale', over: 'the whole part', why: 'As in the first A; bar 20 slips a half step down ({3}-7 {8}7): just follow it.' },
@@ -138,9 +138,9 @@ export const SCALE_MAPS: ScaleMap[] = [
     song: 'Just You, Just Me', tonic: 0, unit: 'u4', idea: V_TO_MINOR,
     sections: [
       { label: 'A (bars 1 to 16)', bars: [0, 15], ideas: [
-        { scale: '{9} Mixolydian b9 b13', over: '{9}7 going to {2}-', why: 'A V7 going to a minor chord: the notes of {2} minor ({10} and {5}).' },
+        { scale: '{9} Mixolydian b9 b13', over: '{9}7 going to {2}-', why: 'A V7 going to a minor chord. The notes of {2} minor ({10} and {5}).' },
         { scale: '{0} major scale', over: '{2}- {7} {0}', why: 'ii-V-I: one major scale.' },
-        { scale: '{5} minor (a borrowed {8})', over: '{5}-', why: 'The IV turns minor for a beat: its {8} is a lovely bluesy colour.' },
+        { scale: '{5} minor (a borrowed {8})', over: '{5}-', why: 'The IV turns minor for a beat. Its {8} is a lovely bluesy colour.' },
       ] },
       { label: 'B (bars 17 to 24)', bars: [16, 23], ideas: [
         { scale: '{0} major scale', over: '{2}- {7}7', why: 'A ii-V: one major scale.' },
@@ -162,7 +162,7 @@ export const SCALE_MAPS: ScaleMap[] = [
         { scale: '{4} Mixolydian b9 b13', over: '{4}7 going to {9}-', why: 'A V7 going to a minor chord.' },
       ] },
       { label: 'Refrain, A sections', bars: [28, 43], ideas: [
-        { scale: '{0} major pentatonic, or {0} blues scale', over: 'the whole A', why: 'Rhythm Changes go by fast: one scale carries you through I-vi-ii-V.' },
+        { scale: '{0} major pentatonic, or {0} blues scale', over: 'the whole A', why: 'Rhythm Changes go by fast. One scale carries you through I-vi-ii-V.' },
         { scale: '{7} bebop dominant', over: '{7}7', why: 'Eighth-note lines with the chord tones on the beats.' },
       ] },
       { label: 'Refrain, bridge', bars: [44, 51], ideas: [
@@ -179,13 +179,13 @@ export const SCALE_MAPS: ScaleMap[] = [
       { bars: [17, 20], tonic: 10 }, { bars: [25, 28], tonic: 5, minor: true }], // the bridge's ii-V-I a step down
     sections: [
       { label: 'A (bars 2 to 17)', bars: [0, 16], ideas: [
-        { scale: '{5} harmonic minor (= {0} Mixolydian b9 b13)', over: '{7}ø7 {0}7b9 {5}-6', why: 'A minor ii-V-i in {5} minor: the {0}7b9 goes to a minor chord.' },
+        { scale: '{5} harmonic minor (= {0} Mixolydian b9 b13)', over: '{7}ø7 {0}7b9 {5}-6', why: 'A minor ii-V-i in {5} minor. The {0}7b9 goes to a minor chord.' },
         { scale: '{7} Mixolydian b9 b13', over: '{2}ø7 {7}7#5', why: 'The same dark V, which then resolves to major...' },
-        { scale: '{0} major pentatonic', over: '{0}^7', why: '...the surprise of the song: major where minor was expected.' },
+        { scale: '{0} major pentatonic', over: '{0}^7', why: '...the surprise of the song. Major where minor was expected.' },
       ] },
       { label: 'Bridge (bars 18 to 25)', bars: [17, 24], ideas: [
         { scale: '{10} major scale', over: '{0}-7 {5}7 {10}^7', why: 'A ii-V-I in {10}: one major scale for the three chords.' },
-        { scale: '{8} Mixolydian', over: '{8}7', why: "A dominant chord a step down: its own scale." },
+        { scale: '{8} Mixolydian', over: '{8}7', why: "A dominant chord a step down. Its own scale." },
       ] },
       { label: 'A (bars 26 to 33)', bars: [25, 32], ideas: [
         { scale: '{5} harmonic minor, then {0} major pentatonic', over: 'as in the first A', why: 'The same moves.' },
@@ -198,13 +198,13 @@ export const SCALE_MAPS: ScaleMap[] = [
       { bars: [16, 19], tonic: 2, minor: true }, { bars: [23, 27], tonic: 9, minor: true }], // the bridge visits the ii's minor
     sections: [
       { label: 'A (bars 1 to 16)', bars: [0, 15], ideas: [
-        { scale: '{9} harmonic minor (= {4} Mixolydian b9 b13)', over: '{11}ø7 {4}7 {9}-7', why: 'A minor ii-V-i in {9} minor: one scale for the three chords.' },
+        { scale: '{9} harmonic minor (= {4} Mixolydian b9 b13)', over: '{11}ø7 {4}7 {9}-7', why: 'A minor ii-V-i in {9} minor. One scale for the three chords.' },
         { scale: '{9} minor pentatonic', over: 'the {9}-7 bars', why: 'The minor pentatonic of the i: no note to avoid.' },
-        { scale: '{0} major pentatonic', over: '{0}^7 {9}-6 {7}7', why: 'The relative major: the same notes, another home.' },
+        { scale: '{0} major pentatonic', over: '{0}^7 {9}-6 {7}7', why: 'The relative major. The same notes, another home.' },
       ] },
       { label: 'Bridge (bars 17 to 24)', bars: [16, 23], ideas: [
         { scale: '{2} harmonic minor (= {9} Mixolydian b9 b13)', over: '{9}7 {9}7#5 {2}-7', why: 'The V7 of {2} minor, with its #5 (b13) written.' },
-        { scale: '{7} Mixolydian', over: '{7}7', why: 'A V7 going to a major chord: its plain scale.' },
+        { scale: '{7} Mixolydian', over: '{7}7', why: 'A V7 going to a major chord. Its plain scale.' },
       ] },
       { label: 'A (bars 25 to 34)', bars: [24, 33], ideas: [
         { scale: '{9} harmonic minor, then {0} major pentatonic', over: 'as in the first A', why: 'The same moves.' },
@@ -217,7 +217,7 @@ export const SCALE_MAPS: ScaleMap[] = [
     keys: [{ bars: [0, 11], tonic: 0, minor: true }],
     sections: [
       { label: 'Bars 1 to 8 (i and iv)', bars: [0, 7], ideas: [
-        { scale: '{0} minor pentatonic or blues scale', over: 'the whole part', why: 'The notes of the minor key: they fit {0}-7 and {5}-7.' },
+        { scale: '{0} minor pentatonic or blues scale', over: 'the whole part', why: 'The notes of the minor key. They fit {0}-7 and {5}-7.' },
         { scale: '{0} Dorian, then {5} Dorian', over: '{0}-7, then {5}-7', why: 'Each minor 7th chord, its own mode.' },
       ] },
       { label: 'Bars 9 to 12 (turnaround)', bars: [8, 11], ideas: [
@@ -231,7 +231,7 @@ export const SCALE_MAPS: ScaleMap[] = [
     keys: [{ bars: [0, 12], tonic: 9, minor: true }, { bars: [13, 27], tonic: 9 }], // a blues in Bb minor, then a strain in Bb major
     sections: [
       { label: 'Minor blues (bars 1 to 13)', bars: [0, 12], ideas: [
-        { scale: '{9} minor pentatonic or blues scale', over: 'the whole blues', why: 'The minor blues in {9} minor: the notes of the key.' },
+        { scale: '{9} minor pentatonic or blues scale', over: 'the whole blues', why: 'The minor blues in {9} minor. The notes of the key.' },
         { scale: '{9} Dorian, then {2} Dorian', over: '{9}-7, then {2}-7', why: 'The i and the iv, each its own mode.' },
         { scale: '{4} Mixolydian b9 b13', over: '{4}7', why: 'The V7 going to the minor i.' },
       ] },
@@ -247,14 +247,14 @@ export const SCALE_MAPS: ScaleMap[] = [
     sections: [
       { label: 'First half (bars 1 to 16)', bars: [0, 15], ideas: [
         { scale: '{0} major pentatonic', over: 'the {0} bars', why: 'The pentatonic of the chord.' },
-        { scale: '{7} major pentatonic', over: '{7}7', why: "The chord's pentatonic: no clash with its 3rd." },
-        { scale: '{9} minor pentatonic', over: 'the {9}- bars', why: 'A minor chord: its minor pentatonic.' },
+        { scale: '{7} major pentatonic', over: '{7}7', why: "The chord's pentatonic. No clash with its 3rd." },
+        { scale: '{9} minor pentatonic', over: 'the {9}- bars', why: 'A minor chord. Its minor pentatonic.' },
         { scale: '{7} major scale', over: '{4}-7 {9}7 ... {2}7 to {7}', why: 'The song visits {7} (the key of the V) for a few bars.' },
       ] },
       { label: 'Second half (bars 17 to 34)', bars: [16, 33], ideas: [
         { scale: '{0} major pentatonic', over: 'the {0} bars', why: 'As before.' },
         { scale: '{5} major pentatonic', over: '{5}', why: 'The IV, after its V7 ({0}7).' },
-        { scale: 'long notes', over: 'the whole half', why: 'A ballad: let notes ring, leave space.' },
+        { scale: 'long notes', over: 'the whole half', why: 'A ballad. Let notes ring, leave space.' },
       ] },
     ],
   },
@@ -265,7 +265,7 @@ export const SCALE_MAPS: ScaleMap[] = [
       { label: 'A (bars 1 to 16)', bars: [0, 15], ideas: [
         { scale: '{0} major pentatonic', over: 'the {0} bars', why: 'The pentatonic of the chord, in the bossa rhythm.' },
         { scale: '{0} major scale', over: '{2}-7 {7}7 (ii-V)', why: 'One scale for ii and V.' },
-        { scale: '{1.0} diminished scale', over: '{1.0}o', why: 'A diminished chord: the diminished scale (whole step, half step).' },
+        { scale: '{1.0} diminished scale', over: '{1.0}o', why: 'A diminished chord. The diminished scale (whole step, half step).' },
       ] },
       { label: 'B (bars 17 to 24)', bars: [16, 23], ideas: [
         { scale: '{4} major pentatonic', over: 'the {4} bars', why: 'The bridge moves to {4}.' },

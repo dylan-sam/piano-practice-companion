@@ -36,7 +36,7 @@ const LIMIT = 250 // long playlists are filtered by search rather than scrolled
  */
 function catalogMessage(error: unknown): string {
   if (error instanceof SyntaxError || error instanceof TypeError) {
-    return 'The ChoCo catalog could not be reached: open the app with start.bat, which runs its server. The playlists above work without it.'
+    return 'The ChoCo catalog could not be reached. Open the app with start.bat, which runs its server. The playlists above work without it.'
   }
   return String(error)
 }
@@ -301,7 +301,7 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
       </ul>
       {matches.length === 0 && shownGroups.length === 0 && (
         <p className="library-more">{showsNothing
-          ? 'No playlist to show: make one with Playlists, or bring the App Playlist back with Restore all default songs (main menu).'
+          ? 'No playlist to show make one with Playlists, or bring the App Playlist back with Restore all default songs (main menu).'
           : shown && !shown.songs.length
           ? 'This playlist is empty. Open a song, then add it with Edit Song > Manage playlists.'
           : !tunes.length && emptyText ? emptyText : 'No songs match.'}</p>

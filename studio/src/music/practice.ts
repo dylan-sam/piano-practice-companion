@@ -2,7 +2,6 @@
 
 import type { PracticeOptions } from '../engine/timeline'
 import { substitutes, type SubstitutionSettings } from './substitutions'
-import type { Chart } from './chart'
 
 export interface PracticeSettings {
   loop: [number, number] | null // written bar indices
@@ -43,17 +42,6 @@ export function practiceOptions(settings: PracticeSettings): PracticeOptions {
 /** Whether the key changes from chorus to chorus (a step or random keys). */
 export function changesKeys(settings: PracticeSettings): boolean {
   return settings.keyStep !== 0 || !!settings.randomKeys
-}
-
-// Rehearsal sections as bar ranges: from each mark to the bar before the next one
-export function sections(chart: Chart): { name: string; from: number; to: number }[] {
-  const starts = chart.bars.flatMap((b, i) => (b.section ? [i] : []))
-  return starts.map((from, n) => {
-    let to = (starts[n + 1] ?? chart.bars.length) - 1
-    while (to > from && chart.bars[to].spacer) to--
-    const mark = chart.bars[from].section!
-    return { name: mark === 'i' ? 'Intro' : mark === 'v' ? 'Verse' : mark, from, to }
-  })
 }
 
 /** Whether the keys of the choruses differ: another step, random keys turned on or off, or a new random order. */

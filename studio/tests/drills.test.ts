@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import bankJson from '../public/exercises/name-progression.json'
-import { chordDrill, DRILL_BARS, melodyDrill, slipDrill, topMistake } from '../src/game/drills'
+import { chordDrill, DRILL_BARS, melodyDrill, patternFit, slipDrill, topMistake } from '../src/game/drills'
 import { chordKind, type SkillModel } from '../src/game/skills'
 import type { Progression } from '../src/exercises/nameProgression'
 import { isOneChordLick } from '../src/exercises/lickReading'
@@ -20,6 +20,8 @@ function seeded(seed = 11) {
   return () => ((s = (s * 16807) % 2147483647) / 2147483647)
 }
 const blank = (): SkillModel => ({ weights: {}, slips: {}, mixed: {}, seen: 0, weak: [] })
+/** An empty chart in a key. */
+const blankChart = (key: number) => ({ format: 'openstand-chart' as const, version: 1 as const, title: 't', style: 'swing', key, time: [4, 4] as [number, number], bars: [] })
 const symbols = (bars: { chords: { symbol: string | null }[] }[]) => bars.flatMap((bar) => bar.chords.map((c) => c.symbol!))
 
 describe('the most common mistake', () => {
@@ -90,5 +92,21 @@ describe('the weak spots', () => {
     const mixed = melodyDrill(progressions, licks, blank(), seeded(), { written: 10, played: 11 })!
     expect(mixed.about).toContain('You play B for B♭')
     expect(melodyDrill(progressions, [], blank(), seeded())).toBeNull()
+  })
+
+  test('a key signature left out: the line stays in a key with flats, its lick chosen for the flats it writes', () => {
+    const m = blank()
+    m.patterns = { 'key-flat': [6, 10] }
+    expect(topMistake(m)).toMatchObject({ kind: 'pattern', pattern: 'key-flat' })
+    const drill = melodyDrill(progressions, licks, m, seeded(), { pattern: 'key-flat' })!
+    expect([5, 10, 3, 8, 1]).toContain(drill.chart.key)
+    expect(drill.about).toContain('You leave out the flats of the key signature')
+    expect(drill.about).toContain('Say the key signature')
+  })
+
+  test('how well a line fits a misreading: its notes that can show it', () => {
+    const chart = { ...blankChart(5), melody: { notes: [70, 72, 69, 71].map((pitch, i) => ({ bar: 0, at: i, beats: 1, pitch })) } }
+    expect(patternFit(chart, 'key-flat')).toBe(0.25) // B♭ in F major
+    expect(patternFit(chart, 'accidental')).toBe(0.25) // B natural in F major
   })
 })

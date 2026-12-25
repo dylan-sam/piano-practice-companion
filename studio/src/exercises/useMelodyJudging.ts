@@ -8,16 +8,19 @@ import type { Player } from '../audio/player'
 import { useMidiKeyboard } from '../audio/useMidiKeyboard'
 import { BASE_BPM, type Arrangement } from '../engine/arrange'
 import type { MelodyOccurrence } from '../engine/melody'
-import type { Slot } from '../engine/timeline'
+import { chorusKeyOffset, type Slot } from '../engine/timeline'
+import type { KeyPlan } from '../engine/keyOrder'
+import type { Chart } from '../music/chart'
+import { signatureKey } from '../music/staff'
 import { allowedPitchClasses, ChordJudge, LEFT_HAND_STAGES, mistakeKey, type LeftHandStage } from './sightReading'
 import {
   CHECK_MODES, checksChords, checksMelody, EMPTY_SCORE, handsTogether, MelodyJudge, noteKey, TIMING_WINDOWS, type CheckMode, type MelodyScore, type NoteResult, type Strictness,
 } from './melodyReading'
 import { countAnswer } from '../library/practiceLog'
 import { recordRecall } from '../game/recall'
-import { observeChord, observeNote } from '../game/skills'
+import { observeChord, observeHold, observeNote, observeTiming, type StaffContext } from '../game/skills'
 import { HandSplit } from './handSplit'
-import { keepWaiting } from './waitMode'
+import { keepWaiting, waitModeOn } from './waitMode'
 import { useBarMistakes } from './barMistakes'
 import type { Answers } from './useAdaptiveTempo'
 
@@ -70,12 +73,28 @@ export type JudgedKey = (beat: number, pitch: number, right: boolean) => void
 /** The key of a chord on the sheet: its written bar and its place in the bar (as Chart.tsx keys them). */
 const chordKey = (slot: Slot) => `${slot.measure}:${slot.chordIndex}`
 
+/** Where a melody note is written (its key signature), for game/skills.ts to tell how it was misread. */
+export type StaffOf = (note: MelodyOccurrence) => StaffContext | null
+
+/** Where a note of a chart is written: the key of its chorus (Practice > Keys moves each chorus), as a key signature. */
+export function staffAt(chart: Chart | null, plan: KeyPlan, transpose: number, note: MelodyOccurrence): StaffContext | null {
+  if (!chart) return null
+  const keyPc = (((chart.key + chorusKeyOffset(plan, note.chorus, transpose)) % 12) + 12) % 12
+  return { majorPc: signatureKey(keyPc, !!chart.minor), minorPc: chart.minor ? keyPc : null }
+}
+
 /**
  * The judge of what is played on the MIDI keyboard: keys are judged against the melody notes and
  * the chords due, what has passed is settled, and every key sounds on the live piano when the Mixer's Keyboard strip is on. Checking
  * both, a key that is not the melody note due but belongs to the chord goes to the chords only.
+ * `staffOf` says where each note is written (the screen knows the key of each chorus).
  */
-export function useMelodyJudging(playerRef: RefObject<Player | null>) {
+export function useMelodyJudging(playerRef: RefObject<Player | null>, staffOf?: StaffOf) {
+  const staffOfRef = useRef(staffOf)
+  useEffect(() => { staffOfRef.current = staffOf }) // the latest one, read when a note is judged
+  const anyOctaveRef = useRef(true) // the reading settings of this play-through
+  // The long notes played right whose keys are still down: when each was struck, and its written length
+  const heldRef = useRef(new Map<number, { beat: number; beats: number }>())
   const judgeRef = useRef<MelodyJudge | null>(null)
   // A new play-through is begun but its song is still loading: the clock still reads the song it
   // replaces, so its beats must not settle (and mark missed) the new notes
@@ -114,8 +133,10 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
   const chordContext = useCallback((slot: Slot) => (
     { beats: slot.beats, before: chordJudgeRef.current?.chordBefore(slot), bpm: bpmNow() }), [bpmNow])
   /** What game/skills.ts needs to know of a melody note judged: its place in the bar, its length, the note before, the tempo. */
-  const noteContext = useCallback((note: MelodyOccurrence) => (
-    { at: note.at, beats: note.end - note.start, before: judgeRef.current?.pitchBefore(note), bpm: bpmNow() }), [bpmNow])
+  const noteContext = useCallback((note: MelodyOccurrence) => ({
+    at: note.at, beats: note.end - note.start, before: judgeRef.current?.pitchBefore(note), bpm: bpmNow(),
+    staff: staffOfRef.current?.(note) ?? undefined, anyOctave: anyOctaveRef.current,
+  }), [bpmNow])
 
   /** Wait mode: stop the band while a note or chord due by a beat is still to be played, else let it go on. */
   const wait = useCallback((beat: number) => {
@@ -191,6 +212,11 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
       if (press.note) {
         recordRecall('notes', String(press.note.pitch), true)
         observeNote(press.note.pitch, true, undefined, noteContext(press.note))
+        // In wait mode the band waits for the note: its timing and its length say nothing
+        if (!waitModeOn()) {
+          if (press.offset !== undefined) observeTiming(press.offset * 60000 / bpmNow())
+          heldRef.current.set(note, { beat, beats: press.note.end - press.note.start })
+        }
       }
     }
     if (press.note && press.result !== 'extra') {
@@ -198,7 +224,7 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
       setFeedback((current) => ({ ...current, [key]: press.result as NoteResult }))
     }
     setScore({ ...judge.score })
-  }, [markChords, chordContext, noteContext])
+  }, [markChords, chordContext, noteContext, bpmNow])
 
   /** Judge a key against the melody note and the chord due now, and sound it on the live piano if the Keyboard strip is on. */
   const onNoteOn = useCallback((note: number, held: Set<number>, velocity: number) => {
@@ -210,10 +236,14 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     if (player.isWaiting) wait(beat) // the band goes on once all that is due is played
   }, [playerRef, judgeKey, wait])
 
-  /** Release the live piano note when a key lifts (and the key's hand). */
+  /** Release the live piano note when a key lifts (and the key's hand); a long note let go tells how long it was held. */
   const onNoteOff = useCallback((note: number) => {
-    playerRef.current?.liveNoteOff(note)
+    const player = playerRef.current
+    player?.liveNoteOff(note)
     handsRef.current.release(note)
+    const held = heldRef.current.get(note)
+    heldRef.current.delete(note)
+    if (held && player?.isPlaying && scoringRef.current) observeHold(held.beats, player.heardPosition * BASE_BPM / 60 - held.beat)
   }, [playerRef])
   const keyboard = useMidiKeyboard(onNoteOn, onNoteOff)
   useEffect(() => { scoringRef.current = keyboard.devices.length > 0 }, [keyboard.devices.length])
@@ -226,6 +256,8 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     const previous = judgeRef.current
     const { mode, melody, chords } = makeJudges(notes, band, settings)
     setChecking(mode)
+    anyOctaveRef.current = settings.anyOctave
+    heldRef.current.clear()
     if (keepScore && previous && melody) Object.assign(melody.score, previous.score)
     if (!keepScore) {
       chordScoreRef.current = NO_CHORDS
@@ -254,6 +286,7 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     const { timeline } = band
     const { mode, melody, chords } = makeJudges(notes.filter((note) => note.start > fromBeat), band, settings)
     setChecking(mode)
+    anyOctaveRef.current = settings.anyOctave
     if (previous && melody) Object.assign(melody.score, previous.score)
     chords?.expire(fromBeat) // the chords before are judged already
     judgeRef.current = melody

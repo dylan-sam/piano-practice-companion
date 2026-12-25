@@ -12,13 +12,22 @@
 //   slip on that kind of chord; a melody note played wrong records the note played for it (B for
 //   Bb), and pairs that stand out are mix-ups.
 //
+// A third part, after Reprise's mistake patterns (Alireza-RS/reprise, its idea only): what a melody
+// note played wrong says about how it was read. Its written note (spelled in the key on the staff)
+// is set beside the key played: the key signature's flat or sharp left out, an accidental written
+// before it missed, a note read one step or a third too high or low on the staff, an octave off.
+// And for the notes played right: ahead of the band or behind it, a long note let go too early.
+// One explanation for many notes, which "To work on" says in a sentence and a drill can aim at.
+//
 // game/recall.ts remembers which chords and notes are missed; this remembers why. Both feed the
 // home screen's "To work on" (PracticeStats.tsx). Old counts fade, so what is shown is recent.
 
 import { allowedPitchClasses } from '../exercises/sightReading'
 import type { Voicing } from '../exercises/sightReading'
 import { loadJson, saveJson } from '../library/storage'
+import { signature, spellPitch, type Spelled } from '../music/abc'
 import { chordTones, type Chord } from '../music/chords'
+import { diatonicStep } from '../music/staff'
 
 /** A trait, or a trait with an amount (how fast a tempo is). */
 export type Trait = string | [name: string, amount: number]
@@ -28,6 +37,8 @@ export interface SkillModel {
   weights: Record<string, [weight: number, times: number]>
   slips: Record<string, [count: number, chances: number]> // "<slip>|<chord kind>", fading
   mixed: Record<string, number> // "<written>><played>" pitch classes of melody notes, fading
+  patterns?: Record<string, [count: number, chances: number]> // how melody notes are misread (NotePattern), fading
+  timing?: [sumMs: number, notes: number] // how early (< 0) or late the notes played right are, fading
   seen: number
   weak: string[] // weak spots now: they stay until clearly better, not for one good bar
 }
@@ -41,7 +52,7 @@ const FLAT_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A'
 
 const between = (low: number, value: number, high: number) => Math.min(high, Math.max(low, value))
 const squash = (value: number) => 1 / (1 + Math.exp(-value))
-const blank = (): SkillModel => ({ weights: {}, slips: {}, mixed: {}, seen: 0, weak: [] })
+const blank = (): SkillModel => ({ weights: {}, slips: {}, mixed: {}, patterns: {}, timing: [0, 0], seen: 0, weak: [] })
 
 /** Whether a stored value is a model. */
 const isModel = (value: unknown): value is SkillModel => {
@@ -55,6 +66,8 @@ let model: SkillModel | null = null
 export function skillModel(): SkillModel {
   model ??= loadJson(KEY, blank(), isModel)
   model.weak ??= []
+  model.patterns ??= {}
+  model.timing ??= [0, 0]
   return model
 }
 
@@ -233,10 +246,30 @@ export function noteTraits(pitch: number, { at, beats, before, bpm }: { at: numb
   return out
 }
 
-/** One melody note judged: the model learns from it; a note played wrong records what was played for it. */
+/** What is known of a melody note judged: its place, length, the note before, the tempo; where it is written, and whether any octave counts. */
+export interface NoteContext {
+  at: number
+  beats: number
+  before?: number
+  bpm: number
+  staff?: StaffContext // where it is written (no misreading is looked for without it)
+  anyOctave?: boolean // a key in another octave counts (the reading settings): an octave off is no mistake then
+}
+
+/**
+ * One melody note judged: the model learns from it; a note played wrong records what was played
+ * for it, and how it was misread (a note on a staff gives its chances to misread it).
+ */
 export function observeNote(pitch: number, right: boolean, played: number | undefined,
-  context: { at: number; beats: number; before?: number; bpm: number }, m: SkillModel = skillModel(), store = true): void {
+  context: NoteContext, m: SkillModel = skillModel(), store = true): void {
   learn(m, noteTraits(pitch, context), right)
+  if (context.staff) {
+    const wrong = !right && played !== undefined
+    const misread = wrong ? misreading(pitch, played, context.staff, context.anyOctave ?? true) : null
+    for (const pattern of chancesOf(pitch, context.staff)) tally(m, pattern, misread === pattern)
+    // The misreadings of the staff are counted against the notes played wrong
+    if (wrong) for (const pattern of STAFF_PATTERNS) if (pattern !== 'octave' || context.anyOctave === false) tally(m, pattern, misread === pattern)
+  }
   if (!right && played !== undefined && played % 12 !== pitch % 12) {
     for (const key of Object.keys(m.mixed)) {
       m.mixed[key] *= MIX_FADE
@@ -259,6 +292,126 @@ export function mixUps(m: SkillModel = skillModel()): [written: number, played: 
     .map(([key, times]) => [...key.split('>').map(Number), times] as [number, number, number])
     .filter(([written, , times]) => times >= 1.8 && times >= 0.5 * wrong[written])
     .sort((a, b) => b[2] - a[2])
+}
+
+// ---- How melody notes are misread ----
+
+/** A way to misread a melody note, or to play it: see PATTERN_WORDS. Ahead of the band and behind it come from `timing`. */
+export type NotePattern = 'key-flat' | 'key-sharp' | 'accidental' | 'step-up' | 'step-down' | 'third-up' | 'third-down' | 'octave' | 'short'
+
+/** Where a note is written: the key signature (its major key's tonic), and the tonic of a minor key (its raised 6th and 7th are spelled on their own letters). */
+export interface StaffContext { majorPc: number; minorPc: number | null }
+
+/** The misreadings of the staff, counted against the notes played wrong. */
+const STAFF_PATTERNS: NotePattern[] = ['step-up', 'step-down', 'third-up', 'third-down', 'octave']
+const PATTERN_FADE = 0.96 // each chance, older ones count this much less
+const LONG = 1.5 // a note of this many beats or more is to be held
+const HELD = 0.6 // ... and let go too early before this share of its length
+const TIMING_FADE = 0.985 // each note, older timings count this much less
+const TIMING_NOTES = 30 // notes (faded) before ahead or behind is said
+const OFF_MS = 40 // ahead or behind by this much on average
+const OUTLIER_MS = 250 // a note further off is a slip, not the player's timing
+
+/** Count a chance to make a pattern, and whether it was made. */
+function tally(m: SkillModel, pattern: NotePattern, made: boolean): void {
+  const patterns = (m.patterns ??= {})
+  const [count, chances] = patterns[pattern] ?? [0, 0]
+  patterns[pattern] = [count * PATTERN_FADE + (made ? 1 : 0), chances * PATTERN_FADE + 1]
+}
+
+/** The patterns a written note can show whether it is played right or not: its key signature's sharp or flat, or the accidental written before it. */
+function chancesOf(pitch: number, staff: StaffContext): NotePattern[] {
+  const note = spellPitch(pitch, staff.majorPc, staff.minorPc)
+  const fromKey = signature(staff.majorPc)[note.letter]
+  if (note.accidental !== fromKey) return ['accidental']
+  return note.accidental ? [note.accidental < 0 ? 'key-flat' : 'key-sharp'] : []
+}
+
+/** A note's diatonic step, as the key spells it. */
+const stepOf = (pitch: number, staff: StaffContext): { note: Spelled; step: number } => {
+  const note = spellPitch(pitch, staff.majorPc, staff.minorPc)
+  return { note, step: diatonicStep(note) }
+}
+
+/**
+ * How a written note was misread, when a key played for it is explained by one pattern: the letter
+ * played without its key signature's sharp or flat, or without the accidental written before it
+ * (the key signature's note played instead); a note of the key one step or a third away on the
+ * staff; the same note an octave off (only when the octave counts). Null when nothing explains it.
+ */
+export function misreading(written: number, played: number, staff: StaffContext, anyOctave = true): NotePattern | null {
+  if (played === written) return null
+  const same = (a: number, b: number) => (anyOctave ? (a - b) % 12 === 0 : a === b)
+  const { note, step } = stepOf(written, staff)
+  const keySignature = signature(staff.majorPc)
+  const natural = written - note.accidental
+  if (note.accidental !== 0 && same(played, natural)) return note.accidental !== keySignature[note.letter] ? 'accidental' : note.accidental < 0 ? 'key-flat' : 'key-sharp'
+  if (note.accidental !== keySignature[note.letter] && same(played, natural + keySignature[note.letter])) return 'accidental'
+  if ((played - written) % 12 === 0) return anyOctave ? null : 'octave'
+  // Another letter, as the key signature has it: read on another line or space
+  const read = stepOf(played, staff)
+  if (read.note.accidental !== keySignature[read.note.letter]) return null
+  let steps = read.step - step
+  if (anyOctave) steps = (((steps % 7) + 10) % 7) - 3 // the nearest way round: an octave apart does not count
+  return ({ 1: 'step-up', [-1]: 'step-down', 2: 'third-up', [-2]: 'third-down' } as Record<number, NotePattern>)[steps] ?? null
+}
+
+/** A melody note played right, so many milliseconds after its time (early: below 0): the player's timing learns from it. */
+export function observeTiming(offsetMs: number, m: SkillModel = skillModel(), store = true): void {
+  if (Math.abs(offsetMs) > OUTLIER_MS) return
+  const [sum, notes] = m.timing ?? [0, 0]
+  m.timing = [sum * TIMING_FADE + offsetMs, notes * TIMING_FADE + 1]
+  if (store) save()
+}
+
+/** A long melody note let go: held long enough for its written length, or let go too early. */
+export function observeHold(writtenBeats: number, heldBeats: number, m: SkillModel = skillModel(), store = true): void {
+  if (writtenBeats < LONG) return
+  tally(m, 'short', heldBeats < HELD * writtenBeats)
+  if (store) save()
+}
+
+/** A pattern seen often lately: its id ('rush' and 'drag' for the timing), how often, and in words. */
+export interface PatternSeen { pattern: string; share: number; count: number; words: string }
+
+/**
+ * The patterns seen often lately, the most frequent first: a misreading of the staff in at least a
+ * third of the notes played wrong, a key signature or accidental left out in a quarter of the
+ * notes that have one, long notes let go too early a quarter of the time; ahead of the band or
+ * behind it by OFF_MS on average.
+ */
+export function frequentPatterns(m: SkillModel = skillModel()): PatternSeen[] {
+  const out: PatternSeen[] = []
+  for (const [pattern, [count, chances]] of Object.entries(m.patterns ?? {})) {
+    const share = count / Math.max(1, chances)
+    const staff = STAFF_PATTERNS.includes(pattern as NotePattern)
+    if (count >= (staff ? 2.5 : 2) && chances >= 5 && share >= (staff ? 0.33 : 0.25)) out.push({ pattern, share, count, words: patternWords(pattern) })
+  }
+  const [sum, notes] = m.timing ?? [0, 0]
+  const mean = notes ? sum / notes : 0
+  if (notes >= TIMING_NOTES && Math.abs(mean) >= OFF_MS) {
+    const pattern = mean < 0 ? 'rush' : 'drag'
+    out.push({ pattern, share: Math.min(1, Math.abs(mean) / 100), count: 2, words: patternWords(pattern, Math.abs(mean)) })
+  }
+  return out.sort((a, b) => b.count - a.count)
+}
+
+/** A pattern in words (`ms`: how far ahead of or behind the band). */
+export function patternWords(pattern: string, ms = 0): string {
+  switch (pattern) {
+    case 'key-flat': return 'You leave out the flats of the key signature (B for B♭ in F major)'
+    case 'key-sharp': return 'You leave out the sharps of the key signature (F for F♯ in G major)'
+    case 'accidental': return 'You miss the sharps, flats and naturals written before notes'
+    case 'step-up': return 'You read notes one step too high on the staff (a line as the space above it)'
+    case 'step-down': return 'You read notes one step too low on the staff (a line as the space below it)'
+    case 'third-up': return 'You read notes a third too high (a line as the next line up)'
+    case 'third-down': return 'You read notes a third too low (a line as the next line down)'
+    case 'octave': return 'You play notes an octave off. Count the ledger lines'
+    case 'short': return 'You let long notes go too early. Hold each one for its whole length'
+    case 'rush': return `You play ahead of the band (${Math.round(ms)} ms early on average)`
+    case 'drag': return `You play behind the band (${Math.round(ms)} ms late on average)`
+    default: return pattern
+  }
 }
 
 // ---- In words ----

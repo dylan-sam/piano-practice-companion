@@ -44,7 +44,7 @@ import { useLessonGoal } from '../lessons/useLessonGoal'
 import { LessonDone } from '../lessons/LessonDone'
 import { infiniteLine, type InfiniteLine } from './sightReading'
 import { useEndlessLine } from './useEndlessLine'
-import { checkMode, DEFAULT_READING, isReadingSettings, leftHandStage, useMelodyJudging, type ReadingSettings } from './useMelodyJudging'
+import { checkMode, DEFAULT_READING, isReadingSettings, leftHandStage, staffAt, useMelodyJudging, type ReadingSettings } from './useMelodyJudging'
 import { useProgressionSources, useSongSource, type SourceMode } from './useSongSource'
 import { useBand } from './useBand'
 import { SongsToggle, SongWorkspace } from './SongWorkspace'
@@ -129,7 +129,8 @@ export function LickSightreading() {
   const band = useBand<string | null>(defaultPatternForStyle, BPM_RANGE)
   const { styleId, patternId, keyChoice, setKeyChoice, transpose, setTranspose, bpm, setBpm, choruses, setChoruses, practice, setPractice } = band
 
-  const { keyboard, feedback, chordFeedback, barMistakes, settleThrough, begin, go, resume, clear, keyListenerRef, ...reading } = useMelodyJudging(playerRef)
+  const { keyboard, feedback, chordFeedback, barMistakes, settleThrough, begin, go, resume, clear, keyListenerRef, ...reading } = useMelodyJudging(playerRef,
+    (note) => staffAt(chart, practice, transpose, note)) // the chart, defined below, is read when a note is judged
   // The arrangement playing, for the falling notes
   const [playingNotes, setPlayingNotes] = useState<MelodyOccurrence[]>([])
   const source = useSongSource({
@@ -154,7 +155,8 @@ export function LickSightreading() {
     if (!lesson?.drill || drill || !bank || !licks.length) return
     const mistake = topMistake()
     const next = lesson.drill === 'melody' ? melodyDrill(bank.progressions, licks)
-      : lesson.drill === 'mistake' && mistake?.kind === 'mixup' ? melodyDrill(bank.progressions, licks, undefined, undefined, mistake) : null
+      : lesson.drill === 'mistake' && mistake?.kind === 'mixup' ? melodyDrill(bank.progressions, licks, undefined, undefined, mistake)
+        : lesson.drill === 'mistake' && mistake?.kind === 'pattern' ? melodyDrill(bank.progressions, licks, undefined, undefined, { pattern: mistake.pattern }) : null
     if (!next?.lickId) return
     setDrill(next)
     setSettings({ ...settings, lickId: next.lickId, rest: false })
@@ -166,7 +168,7 @@ export function LickSightreading() {
   }, [bank, licks, lesson?.drill])
   // A Practice loop picked on the sheet: tap its first bar, then its last
   /** Set the Practice loop to some bars: picked on the sheet, or the hardest ones of the mistake strip. */
-  const setLoop = (loop: [number, number]) => changeArrangement(styleId, patternId, transpose, choruses, { ...practice, loop })
+  const setLoop = (loop: [number, number] | null) => changeArrangement(styleId, patternId, transpose, choruses, { ...practice, loop })
   const loopPicking = useLoopPicking(setLoop)
 
   // The licks of the checked lick playlists (all of them when none is checked)
@@ -514,7 +516,7 @@ export function LickSightreading() {
           {shownChart && !falling.on && <ReadingSheet chart={shownChart} style={style} transpose={shownTranspose} position={position} beat={beat}
             playing={playing} loopPicking={loopPicking} loop={practice.loop} feedback={feedback} chordFeedback={chordFeedback} reading={reading}
             bpm={liveBpm} hint={readingHint(reading.checking, 'the lick over each chord', leftHandStage(settings))}
-            mistakes={mode === 'infinite' ? undefined : { bars: barMistakes, onLoop: setLoop }}
+            mistakes={mode === 'infinite' ? undefined : { bars: barMistakes, onLoop: setLoop }} onSection={mode === 'infinite' ? undefined : setLoop}
             preview={mode === 'infinite' ? null : nextChorusPreview(practice, choruses, playing, currentChorus, transpose)} />}
           {!chart && mode === 'pick' && <p className="sight-hint">Choose a chord chart (search the ChoCo catalog, or your own imported iReal Pro charts) and a lick: the lick is written over every chord of the chart.</p>}
           {!licks.length && <p className="sight-hint">Loading the licks...</p>}
