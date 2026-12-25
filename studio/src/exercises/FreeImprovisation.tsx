@@ -61,6 +61,7 @@ import { countTones } from '../library/practiceLog'
 import { useBand } from './useBand'
 import { useEndlessLine } from './useEndlessLine'
 import { useProgressionSources, useSongSource, type SourceMode } from './useSongSource'
+import { useStarting } from './useStarting'
 
 const CHUNK_GROUPS = 12 // progressions in each sheet of an infinite line
 const CHECK_KEY = 'eartraining:impro-check' // Lesson scales only, kept on this device
@@ -99,13 +100,15 @@ export function FreeImprovisation() {
   const [error, setError] = useState('')
   const { catalog, bank } = useProgressionSources(setError)
   const [playing, setPlaying] = useState(false)
+  // Pressed while the band is starting, the source buttons treat it as playing (useStarting.ts)
+  const { starting, whileStarting } = useStarting()
   const [beat, setBeat] = useState(0)
   const [timeline, setTimeline] = useState<Timeline | null>(null)
   const [keys, setKeys] = useState<PlayedKey[]>([])
   const band = useBand<string | null>(defaultPatternForStyle, BPM_RANGE)
   const { styleId, patternId, keyChoice, setKeyChoice, transpose, setTranspose, bpm, setBpm, choruses, practice } = band
   const source = useSongSource({
-    playing, onError: setError, onLeave: clearStand,
+    playing: playing || starting, onError: setError, onLeave: clearStand,
     onOpen: (next) => {
       clearStand()
       band.takeSong(next.chart, lessonSong.bandFor(next.id))
@@ -163,11 +166,10 @@ export function FreeImprovisation() {
     }
     endless.started(prepared.arrangement.timeline.totalBeats, prepared.countIn ?? true)
     setTimeline(prepared.arrangement.timeline)
-    if (fromSeconds > 0) await player.play(prepared.arrangement.midi, fromSeconds)
-    else await endless.play(prepared)
+    await whileStarting(fromSeconds > 0 ? player.play(prepared.arrangement.midi, fromSeconds) : endless.play(prepared))
     player.setRate(liveBpmRef.current / BASE_BPM)
     setPlaying(true)
-  }, [endless, forgetPause])
+  }, [endless, forgetPause, whileStarting])
 
   /** Arrange and play a song (with the substitutions of `nextPractice`). */
   const startPlayback = useCallback(async (chart: ChartData, nextStyle = styleId, nextPattern = patternId,

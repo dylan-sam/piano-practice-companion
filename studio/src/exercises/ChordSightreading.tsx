@@ -52,6 +52,7 @@ import { useProgressionSources, useSongSource, type SourceMode } from './useSong
 import { useBand } from './useBand'
 import { SongsToggle, SongWorkspace } from './SongWorkspace'
 import { countAnswer } from '../library/practiceLog'
+import { useStarting } from './useStarting'
 
 type Feedback = Record<string, 'correct' | 'missed'>
 
@@ -109,6 +110,8 @@ export function ChordSightreading() {
   const [error, setError] = useState('')
   const { catalog, bank } = useProgressionSources(setError)
   const [playing, setPlaying] = useState(false)
+  // Pressed while the band is starting, the source buttons treat it as playing (useStarting.ts)
+  const { starting, whileStarting } = useStarting()
   const [beat, setBeat] = useState(0)
   const [timeline, setTimeline] = useState<Timeline | null>(null)
   const [feedback, setFeedback] = useState<Feedback>({})
@@ -121,7 +124,7 @@ export function ChordSightreading() {
   const { styleId, patternId, keyChoice, setKeyChoice, transpose, setTranspose, bpm, setBpm, choruses, setChoruses, practice, setPractice } = band
 
   const source = useSongSource({
-    playing, onError: setError, onLeave: clearStand,
+    playing: playing || starting, onError: setError, onLeave: clearStand,
     // A song comes with its style, tempo and key
     onOpen: (next) => {
       clearStand()
@@ -231,14 +234,14 @@ export function ChordSightreading() {
       endless.started(arrangement.timeline.totalBeats, countIn)
       setTimeline(arrangement.timeline)
       forgetPause()
-      await player.play(arrangement.midi, fromSeconds)
+      await whileStarting(player.play(arrangement.midi, fromSeconds))
       player.setRate(bpm / BASE_BPM)
       setPlaying(true)
     } catch (cause) {
       setError(String(cause))
       reportError(cause, 'sight-reading playback')
     }
-  }, [styleId, patternId, transpose, choruses, practice, bpm, endless, forgetPause, clearBarMistakes])
+  }, [styleId, patternId, transpose, choruses, practice, bpm, endless, forgetPause, clearBarMistakes, whileStarting])
 
   /** Generate and arrange the chunk after the playing one, while the band plays. */
   const prepareNext = useCallback((after: InfiniteLine, nextStyle: string, nextPattern: BassPatternId) => {

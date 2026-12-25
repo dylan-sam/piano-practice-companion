@@ -252,7 +252,9 @@ plus *Hide the key* and *Hide all chords*.
 **Search order.** The tune list shows saved tunes first: the selected
 playlist, then the other saved playlists, then the catalog's results.
 
-**Your tunes** are kept in the browser's IndexedDB:
+**Your tunes** are kept in the browser's IndexedDB. The list is loaded when a player
+opens; a song saved or imported before it has finished loading stays in the list (the
+loaded songs are merged with it, not put in its place):
 
 | Action | Where | What it does |
 |---|---|---|

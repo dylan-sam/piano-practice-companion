@@ -282,7 +282,9 @@ while bass and drums play along.
   the *Songs* button of the player.
 - While an infinite line plays, *Pick a song* and *Random song* only open their
   menu: the line goes on until you choose a song (*Infinite progressions*
-  closes the menu again). Starting an infinite line stops a song, since it
+  closes the menu again). The moment between pressing *New infinite line* and
+  the band's first note (longer on a slow device) counts as playing too
+  (`src/exercises/useStarting.ts`), so the line is not left while it starts. Starting an infinite line stops a song, since it
   replaces the chart.
 - From one chunk of an infinite line to the next, the band does not stop: the
   next chunk is loaded ahead on a second synthesizer and starts exactly on the

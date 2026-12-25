@@ -49,6 +49,7 @@ import { useProgressionSources, useSongSource, type SourceMode } from './useSong
 import { useBand } from './useBand'
 import { SongsToggle, SongWorkspace } from './SongWorkspace'
 import { arrangeMelody, checksChords, checksMelody } from './melodyReading'
+import { useStarting } from './useStarting'
 
 // The settings of this screen, kept on this device: how notes are judged, the lick and its layout
 interface LickSettings extends ReadingSettings {
@@ -113,6 +114,8 @@ export function LickSightreading() {
   const [error, setError] = useState('')
   const { catalog, bank } = useProgressionSources(setError)
   const [playing, setPlaying] = useState(false)
+  // Pressed while the band is starting, the source buttons treat it as playing (useStarting.ts)
+  const { starting, whileStarting } = useStarting()
   const [beat, setBeat] = useState(0)
   const [timeline, setTimeline] = useState<Timeline | null>(null)
   const [stored, store] = useStoredSettings<LickSettings>(SETTINGS_KEY, DEFAULT_SETTINGS, isSettings)
@@ -128,7 +131,7 @@ export function LickSightreading() {
   // The arrangement playing, for the falling notes
   const [playingNotes, setPlayingNotes] = useState<MelodyOccurrence[]>([])
   const source = useSongSource({
-    playing, onError: setError, onLeave: clearStand,
+    playing: playing || starting, onError: setError, onLeave: clearStand,
     // A song comes with its style, tempo and key
     onOpen: (next) => {
       clearStand()
@@ -200,12 +203,11 @@ export function LickSightreading() {
     setTimeline(prepared.arrangement.timeline)
     setPlayingNotes(prepared.notes)
     // The next chunk of an infinite line waits on the second synthesizer (no gap at the hand-over)
-    if (fromSeconds > 0) await player.play(prepared.arrangement.midi, fromSeconds)
-    else await endless.play(prepared)
+    await whileStarting(fromSeconds > 0 ? player.play(prepared.arrangement.midi, fromSeconds) : endless.play(prepared))
     go() // the new song (or chunk) is playing: its beats judge its notes
     player.setRate(liveBpmRef.current / BASE_BPM)
     setPlaying(true)
-  }, [begin, go, resume, settings, endless, forgetPause])
+  }, [begin, go, resume, settings, endless, forgetPause, whileStarting])
 
   /** Arrange and play a song with the lick over it. */
   const startPlayback = useCallback(async (nextChart: ChartData, nextStyle = styleId, nextPattern = patternId,

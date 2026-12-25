@@ -141,3 +141,22 @@ test('Sort by puts the easiest or the hardest songs first, each with its difficu
   expect(hard[0]).toBeGreaterThan(easy[0])
   await expect.poll(() => songCount(page)).toBe(1487) // sorting filters nothing out
 })
+
+test('a song saved while the library is still loading stays in the list', async ({ page }) => {
+  // The library's lead sheets held back: the new song is saved before the list has loaded
+  await page.route('**/leadsheets/**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 6000))
+    await route.continue()
+  })
+  await page.goto('/play-along/chords')
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByRole('button', { name: 'Save new song' }).click()
+  await page.getByRole('dialog', { name: /Save/ }).getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Manage playlists' }).click()
+  await page.getByRole('dialog', { name: /Playlists of/ }).getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: 'Close' }).click()
+  // Once the library has loaded, the new song is still counted in its playlist
+  await expect(page.locator('.readout')).not.toContainText('Loading', { timeout: 30_000 })
+  await page.waitForTimeout(7000)
+  await expect(page.getByRole('combobox', { name: 'Playlist' }).locator('option:checked')).toHaveText('My songs (1)')
+})

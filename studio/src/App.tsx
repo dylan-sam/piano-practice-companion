@@ -419,7 +419,11 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
         }
       }
       if (cancelled) return
-      setTunes(all)
+      // Songs added while the library loaded (a new song saved right away, an import) stay in the list
+      setTunes((current) => {
+        const loaded = new Set(all.map((tune) => tune.id))
+        return [...all, ...current.filter((tune) => !loaded.has(tune.id))]
+      })
       if (open) showTune(open)
       if (asked && (askedOpen === 'edit' || askedOpen === 'lab')) openAskedRef.current(asked, askedOpen)
     })()

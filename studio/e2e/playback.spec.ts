@@ -72,6 +72,7 @@ test('opening Pick a song over an endless line keeps it playing', async ({ page 
   await expect(start).toBeEnabled({ timeout: 60_000 })
   await start.click()
   await expect.poll(() => readout(page), { timeout: 60_000 }).toMatch(/^Chord/)
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 60_000 }) // the band is playing
   await page.getByRole('button', { name: 'Pick a song' }).click()
   await expect(page.locator('.library')).toBeVisible()
   const first = await readout(page)

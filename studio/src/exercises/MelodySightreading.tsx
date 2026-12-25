@@ -52,6 +52,7 @@ import { FallingView } from '../game/falling/FallingView'
 import { useFallingReader } from '../game/falling/useFallingReader'
 import { GameSync } from '../game/GameSync'
 import type { MelodyOccurrence } from '../engine/melody'
+import { useStarting } from './useStarting'
 
 const SETTINGS_KEY = 'eartraining:melody-reading'
 
@@ -92,6 +93,8 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
 
   const [error, setError] = useState('')
   const [playing, setPlaying] = useState(false)
+  // Pressed while the band is starting, the source buttons treat it as playing (useStarting.ts)
+  const { starting, whileStarting } = useStarting()
   const [beat, setBeat] = useState(0)
   const [timeline, setTimeline] = useState<Timeline | null>(null)
   const [stored, store] = useStoredSettings<ReadingSettings>(SETTINGS_KEY, DEFAULT_READING, isReadingSettings)
@@ -105,7 +108,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
   // The notes of the arrangement playing, for the falling notes
   const [melodyNotes, setMelodyNotes] = useState<MelodyOccurrence[]>([])
   const source = useSongSource({
-    playing, onError: setError, onLeave: stop,
+    playing: playing || starting, onError: setError, onLeave: stop,
     // A lead sheet comes with its style, tempo and key
     onOpen: (next) => {
       stop()
@@ -168,7 +171,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
       }
       setTimeline(timeline)
       forgetPause()
-      await player.play(midi, fromSeconds)
+      await whileStarting(player.play(midi, fromSeconds))
       go() // the new song is playing: its beats judge its notes
       player.setRate(liveBpm / BASE_BPM)
       setPlaying(true)
@@ -176,7 +179,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
       setError(String(cause))
       reportError(cause, 'melody sight-reading playback')
     }
-  }, [styleId, patternId, transpose, choruses, practice, settings, liveBpm, begin, go, resume, forgetPause])
+  }, [styleId, patternId, transpose, choruses, practice, settings, liveBpm, begin, go, resume, forgetPause, whileStarting])
 
   // Recordings: a take of the song, the band started from its beginning
   const recordings = useRecordings(playerRef, chart?.title ?? '', words.title, () => { if (chart) void startPlayback(chart) })
