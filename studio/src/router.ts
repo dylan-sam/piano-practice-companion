@@ -26,6 +26,8 @@ export const ROUTES = {
   // The game: the studio room (its shop) and the achievements, from the home screen
   studioRoom: '/studio-room',
   achievements: '/achievements',
+  // Practice weak spots, from the home screen's To work on: a menu of drills (game/drills.ts)
+  weakSpots: '/weak-spots',
 } as const
 
 /** The menu one level up from a route: a screen's area menu, an area menu's main menu. */
@@ -60,6 +62,8 @@ export function backRoute(path: string, search = ''): string {
   const query = new URLSearchParams(search)
   // A screen opened from the Games menu (a game reader, Invaders) goes back to it
   if (query.get('from') === FROM_GAMES || query.has(READER_QUERY)) return ROUTES.games
+  // A drill of Practice weak spots goes back to its menu
+  if (query.has('drill')) return ROUTES.weakSpots
   if (query.get('from') !== FROM_LESSONS || normalizePath(path).startsWith(ROUTES.lessons)) return parentRoute(path)
   const step = query.get('step')
   return step ? lessonStepPath(step) : ROUTES.lessons
@@ -121,6 +125,7 @@ const SCREEN_TITLES: Record<string, string> = {
   [ROUTES.lickSightreading]: 'Lick Sightreading', [ROUTES.improvisation]: 'Improvisation',
   [ROUTES.freeImprovisation]: 'Free Improvisation', [ROUTES.lessons]: 'Lessons', [ROUTES.lessonStep]: 'Lesson step',
   [ROUTES.games]: 'Games', [ROUTES.survival]: 'Survival', [ROUTES.studioRoom]: 'My studio', [ROUTES.achievements]: 'Achievements',
+  [ROUTES.weakSpots]: 'Practice weak spots',
 }
 export const APP_NAME = 'Piano Practice Companion'
 

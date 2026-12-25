@@ -2,3 +2,7 @@ packages:
   - .
 nodeLinker: hoisted
 confirmModulesPurge: false
+# spessasynth_lib asks for spessasynth_core "latest": keep the version it was tested with,
+# or a new install can pull a core that no longer fits it (the synth then fails to start)
+overrides:
+  spessasynth_lib>spessasynth_core: 4.4.7

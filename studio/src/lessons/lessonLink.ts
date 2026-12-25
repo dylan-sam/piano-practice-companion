@@ -11,6 +11,7 @@ import { CHECK_MODES, type CheckMode } from '../exercises/melodyReading'
 import { LEFT_HAND_STAGES, VOICINGS, type LeftHandStage, type Voicing } from '../exercises/sightReading'
 import { SUBSTITUTIONS, type SubstitutionId } from '../music/substitutions'
 import { FRAMES } from './introEndings'
+import { DRILL_KINDS, type DrillKind } from '../game/drills'
 
 export interface LessonLink {
   route: string // the screen (ROUTES)
@@ -36,6 +37,7 @@ export interface LessonLink {
   level?: string // Name the progression: the level its questions come from (nameProgression.ts LEVELS: '1.2', '14')
   guesses?: number // Melodic Dictation: how many notes to write in each melody
   alterations?: 'none' | 'with' | 'any' // ... and whether its melodies have notes outside the key signature
+  drill?: DrillKind // Chord and Lick Sightreading: a drill of Practice weak spots written for the player (game/drills.ts)
 }
 
 const PARTS: Part[] = ['bass', 'comp', 'melody', 'drums']
@@ -95,6 +97,7 @@ export function readLessonLink(search: string): Omit<LessonLink, 'route'> | null
     level: /^\d+(\.\d+)?$/.test(query.get('level') ?? '') ? query.get('level')! : undefined,
     guesses: numberIn(query.get('guesses'), 1, 16),
     alterations: oneOf(query.get('alterations'), [{ id: 'none' as const }, { id: 'with' as const }, { id: 'any' as const }]),
+    drill: oneOf(query.get('drill'), DRILL_KINDS.map((id) => ({ id }))),
   }
 }
 

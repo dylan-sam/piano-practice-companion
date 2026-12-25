@@ -30,14 +30,25 @@ The player is a modified version of [OpenStand](https://github.com/canbmaj7/open
 
 The home screen offers **today's lesson**, the practice areas and **your
 statistics** (days in a row, time by area, accuracy, a **skill chart** of six skills
-that never shrink, and what to work on: the chords and melody notes you miss when you
-read, the progressions confused, what you miss in the games, and the mistakes resting
+that never shrink, and what to work on: what makes chords and melody notes hard for
+you (half-diminished chords, chords of two beats, leaps, triplets...), what you play
+instead (a major third on minor chords, the seventh left out, B for B♭), with a
+**Practice weak spots** button for 12-bar drills written for you (your most common
+mistake, your chord weak spots, your melody weak spots), the chords
+and melody notes you miss when you read, the progressions confused, what you miss in the games, and the mistakes resting
 after three right answers in a row until they come back). Everything
 is kept on the device; **Back up my data** saves all of it to one file (to keep a
 copy or move to another device) and **Restore a backup** puts it back, **Delete all
 my data** erases it, and **Restore all default songs** brings back the app's songs
 and example exercises you deleted. While you practise, the screen stays on.
-Dark mode, light mode or your own colours are under **Appearance**.
+**Appearance** chooses the look: four themes, each in a light and a dark mode, and each
+with colours you can change. **Jazz** (the default) looks like a 1950s record sleeve, with
+bold blocks of orange, blue and mustard and tall poster titles. **Watercolour** looks like a
+sketchbook: handwritten titles, cards drawn by hand and pale stains of paint (bright gouache in dark mode). **Cartoon**
+looks like stickers, with thick outlines, bright tiles and a little note mascot. **Sober** is
+the app's first, plain look. The colours you change are kept for each theme and mode.
+
+![The four themes, light mode above and dark mode below: Jazz, Watercolour, Cartoon and Sober](docs/images/themes.png)
 
 | Area | Screens |
 |---|---|
@@ -380,6 +391,11 @@ cd ..
 python server.py                # or double-click start.bat on Windows
 ```
 
+If the window says that Windows has reserved port 8765, restart the computer, or
+follow the commands it prints to keep the port free for good. Windows tools such as
+Hyper-V, WSL and Docker reserve ports when the computer starts. If an old server window
+still holds the port, `server.py` stops it by itself.
+
 The app opens at <http://127.0.0.1:8765/>. While changing the app, run
 `pnpm run dev` in `studio/` for live reload, with `server.py` running for the
 song search.
@@ -644,6 +660,9 @@ authors. Google Play has no such restriction. This is not legal advice.
   double bass: [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass) by Karoryfer
   Samples (CC0); drums: [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums)
   by Versilian Studios and Karoryfer Samples (CC0).
+- **What makes chords and notes hard** (`studio/src/game/skills.ts`): after OddKeys'
+  model of the player ([jasperdevs/odd-keys](https://github.com/jasperdevs/odd-keys),
+  GPL-3.0), written again for jazz chords and melodies.
 - **Code adapted from other projects**: the technique exercises from
   [Étude](https://github.com/knervous/Etude) (`src/practice/technique.ts`, MIT No
   Attribution), with its read-ahead drill as Practice > Read ahead; the difficulty

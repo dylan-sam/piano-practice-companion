@@ -12,6 +12,8 @@ import { DeleteAllData } from './ui/DeleteAllData'
 import { RecoverAppSongs } from './ui/RecoverAppSongs'
 import { Icon, type IconName } from './ui/Icon'
 import { PracticeStats } from './PracticeStats'
+import { DRILL_BARS, DRILL_CHORUSES, knowsEnough, topMistake, weakWords } from './game/drills'
+import { skillModel } from './game/skills'
 
 // Today's lesson needs the whole program: loaded after the home screen is drawn
 const TodayLesson = lazy(async () => ({ default: (await import('./lessons/TodayLesson')).TodayLesson }))
@@ -24,6 +26,7 @@ interface MenuItem {
   path: string
   icon?: IconName // the main menu's tiles
   short?: string // ... and their few words
+  disabled?: boolean // shown, but not yet possible (its description says why)
 }
 
 /** A menu of the app: the main menu, or the menu of one of its areas. */
@@ -173,6 +176,37 @@ const MENUS: Record<string, MenuPage> = {
   },
 }
 
+/** How a drill is played, for the descriptions. */
+const DRILL_LENGTH = `${DRILL_BARS} bars, played ${DRILL_CHORUSES} times so the same changes come back.`
+
+/** The menu of Practice weak spots, written from what the model knows (game/skills.ts, game/drills.ts). */
+function weakSpotsPage(): MenuPage {
+  const model = skillModel()
+  const mistake = topMistake(model)
+  const judged = (area: 'c:' | 'n:') => model.weights[`${area}always`]?.[1] ?? 0
+  const area = (kind: 'c:' | 'n:', route: string, title: string, what: string): MenuItem => {
+    const words = weakWords(kind, model)
+    return knowsEnough(kind, model)
+      ? { title, path: `${route}?drill=${kind === 'c:' ? 'chords' : 'melody'}`,
+        description: `${words.length ? `Written for: ${words.join(', ')}.` : 'Written for what is hardest for you.'} ${DRILL_LENGTH}` }
+      : { title, path: route, disabled: true,
+        description: `Read 40 ${what} with a MIDI keyboard first (${Math.round(judged(kind))} so far): then this drill is written for you.` }
+  }
+  return {
+    title: 'Practice weak spots',
+    description: 'Short drills written for you from what you play: what goes wrong most, and what is hardest for you.',
+    items: [
+      mistake
+        ? { title: 'Your most common mistake', description: `${mistake.words}. ${DRILL_LENGTH}`,
+          path: `${mistake.kind === 'slip' ? ROUTES.chordSightreading : ROUTES.lickSightreading}?drill=mistake` }
+        : { title: 'Your most common mistake', path: ROUTES.chordSightreading, disabled: true,
+          description: 'Nothing stands out yet. When the same slip comes back (a major third on minor chords, the seventh left out, B for B♭...), it is drilled here.' },
+      area('c:', ROUTES.chordSightreading, "Chord Sightreading's weak spots", 'chords (Chord, Lead Sheet or Exercises Sightreading)'),
+      area('n:', ROUTES.lickSightreading, "Melody lines' weak spots", 'melody notes (Lead Sheet, Exercises or Lick Sightreading)'),
+    ],
+  }
+}
+
 /** The greeting of the hour. */
 function greeting(hour = new Date().getHours()): string {
   if (hour < 5) return 'Good night'
@@ -221,7 +255,7 @@ function HomeScreen({ page }: { page: MenuPage }) {
 
 /** A menu page: the home screen, or an area's menu (its screens, with a way back). */
 export function Menu({ path }: { path: string }) {
-  const page = MENUS[path] ?? MENUS[ROUTES.home]
+  const page = path === ROUTES.weakSpots ? weakSpotsPage() : MENUS[path] ?? MENUS[ROUTES.home]
   if (page === MENUS[ROUTES.home]) return <HomeScreen page={page} />
   return (
     <div className="home">
@@ -235,8 +269,13 @@ export function Menu({ path }: { path: string }) {
       </header>
 
       <nav className="home-menu" aria-label={`${page.title} menu`}>
-        {page.items.map((item) => (
-          <AppLink key={item.path} to={item.path} className="home-item">
+        {page.items.map((item) => item.disabled ? (
+          <div key={item.title} className="home-item home-item-disabled" aria-disabled="true">
+            <span className="home-item-title">{item.title}</span>
+            <span className="home-item-desc">{item.description}</span>
+          </div>
+        ) : (
+          <AppLink key={item.title} to={item.path} className="home-item">
             <span className="home-item-title">{item.title}</span>
             <span className="home-item-desc">{item.description}</span>
             <svg className="home-item-arrow" viewBox="0 0 16 16" aria-hidden="true">

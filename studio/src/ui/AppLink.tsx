@@ -41,7 +41,8 @@ export function Wordmark({ children }: { children: ReactNode }) {
   const path = usePath()
   const to = backRoute(path, typeof window === 'undefined' ? '' : window.location.search)
   return (
-    <AppLink to={to} className="wordmark" label={to === ROUTES.lessons ? 'Back to Lessons' : to.startsWith(ROUTES.lessonStep) ? 'Back to the lesson' : 'Back to the menu'}>
+    <AppLink to={to} className="wordmark" label={to === ROUTES.lessons ? 'Back to Lessons' : to.startsWith(ROUTES.lessonStep) ? 'Back to the lesson'
+      : to === ROUTES.weakSpots ? 'Back to Practice weak spots' : 'Back to the menu'}>
       <StandIcon />
       <span className="wordmark-text">{children}</span>
     </AppLink>

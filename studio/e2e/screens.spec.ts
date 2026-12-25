@@ -113,17 +113,52 @@ test('the home screen: today\'s lesson, the statistics, the tiles, and the theme
   await expect(page.getByRole('img', { name: /^Skills out of 100: Reading 0/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Practice' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('link')).toHaveCount(6)
-  expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark')
+  // Jazz in dark mode by default
+  const root = () => page.evaluate(() => ({ style: document.documentElement.dataset.style, mode: document.documentElement.dataset.mode,
+    accent: document.documentElement.style.getPropertyValue('--accent') }))
+  expect(await root()).toEqual({ style: 'jazz', mode: 'dark', accent: '' })
   await page.getByRole('button', { name: /Appearance/ }).click()
-  await page.getByRole('radio', { name: /Light mode/ }).click()
-  expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('light')
-  await page.getByRole('radio', { name: /My colours/ }).click()
+  const themes = page.getByRole('radiogroup', { name: 'Theme' })
+  await expect(themes.getByRole('radio')).toHaveCount(4)
+  for (const [name, style] of [['Watercolour', 'watercolour'], ['Cartoon', 'cartoon'], ['Sober', 'sober'], ['Jazz', 'jazz']]) {
+    await themes.getByRole('radio', { name: new RegExp(name) }).click()
+    expect((await root()).style).toBe(style)
+  }
+  await themes.getByRole('radio', { name: /Watercolour/ }).click()
+  await page.getByRole('radiogroup', { name: 'Mode' }).getByRole('radio', { name: 'Light' }).click()
+  expect(await root()).toEqual({ style: 'watercolour', mode: 'light', accent: '' })
+  // A colour changed for Watercolour in light mode only
+  await page.getByText('Colours of Watercolour in light mode').click()
   await page.getByLabel('Accent', { exact: true }).fill('#123456')
-  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--accent'))).toBe('#123456')
+  expect((await root()).accent).toBe('#123456')
+  await page.getByRole('radiogroup', { name: 'Mode' }).getByRole('radio', { name: 'Dark' }).click()
+  expect((await root()).accent).toBe('')
+  await page.getByRole('radiogroup', { name: 'Mode' }).getByRole('radio', { name: 'Light' }).click()
   // Kept after a reload
   await page.reload()
-  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--accent'))).toBe('#123456')
+  expect(await root()).toEqual({ style: 'watercolour', mode: 'light', accent: '#123456' })
+  await page.getByRole('button', { name: /Appearance/ }).click()
+  await page.getByRole('button', { name: "Back to the theme's colours" }).click()
+  expect((await root()).accent).toBe('')
   expect(errors).toEqual([])
+})
+
+test('To work on says what is hard, what is played instead and the notes mixed up (game/skills.ts)', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('eartraining:skill-model', JSON.stringify({
+      weights: { 'c:always': [0.2, 100], 'c:chord:half': [-1.2, 40], 'n:triplet': [-0.9, 30], 'c:move:fourth': [0.9, 60] },
+      slips: { 'third-major|min7': [3, 6] }, mixed: { '10>11': 3 }, seen: 120, weak: ['c:chord:half', 'n:triplet'],
+    }))
+  })
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    const work = page.locator('.stat-work')
+    await expect(work).toContainText('Hardest for you: half-diminished chords (m7♭5), triplets')
+    await expect(work).toContainText('You play a major third on minor 7 chords (50% of the chances lately)')
+    await expect(work).toContainText('Notes you play for others: B for B♭')
+    await expect(work).toContainText('Going well: roots moving up a fourth (ii–V–I)')
+  }
 })
 
 // On a phone the other panels span the screen above the transport; Appearance opens under its
@@ -136,7 +171,7 @@ test('the Appearance panel opens under its button on a phone', async ({ page }) 
   const panel = page.locator('#appearance-panel')
   await expect(panel).toBeInViewport()
   expect((await panel.boundingBox())!.y).toBeGreaterThan((await button.boundingBox())!.y)
-  await page.getByRole('radio', { name: /Light mode/ }).click()
+  await page.getByRole('radiogroup', { name: 'Mode' }).getByRole('radio', { name: 'Light' }).click()
   expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('light')
 })
 

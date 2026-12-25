@@ -269,7 +269,9 @@ Leitner box), and comes back after; a miss puts it back in the first box.
 | Invaders | an interval or a Roman numeral, of the mode played | M3, V7 |
 
 The three items missed most of each game (not resting) are listed in the home
-screen's **To work on**. **Focus on my mistakes**, in each game's settings beside
+screen's **To work on**, after what the reading exercises found hard (what makes a chord or a
+melody note hard for you, the slips made on chords and the notes played for others;
+`game/skills.ts`, see studio/README.md). **Focus on my mistakes**, in each game's settings beside
 the Start button (with the number of items to work on, and of those resting),
 brings them back. The pick is probabilistic, a selection then an acceptance, as
 in a Metropolis sampler, so the most missed item comes back more often but never
@@ -302,4 +304,5 @@ written for this project: Orfeo's piano roll (GPL-3.0, usable in this AGPL
 project) draws with PixiJS and GSAP glow effects that do not fit the pixel look,
 and pianalyze's waterfall scrolls sideways across a staff. Titles,
 counters and buttons use Press Start 2P (SIL OFL), panels and buttons have
-stepped corners, and the colours follow the theme (dark, light or custom).
+stepped corners, and the colours follow the theme (Jazz, Watercolour, Cartoon or Sober, light
+or dark, with the colours you changed).

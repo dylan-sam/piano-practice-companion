@@ -62,6 +62,7 @@ interface Target extends MelodyOccurrence {
   from: number
   to: number
   result?: NoteResult
+  played?: number // the key pressed for it, played wrong
   done: boolean
 }
 
@@ -139,6 +140,7 @@ export class MelodyJudge {
       return { result: 'extra' }
     }
     nearest.result = 'wrong'
+    nearest.played = pitch
     return { note: nearest, result: 'wrong' }
   }
 
@@ -152,9 +154,14 @@ export class MelodyJudge {
     return false
   }
 
-  /** Settle every note whose window has ended by `beat`: those not played right are wrong or missed. */
-  expire(beat: number): { note: MelodyOccurrence; result: NoteResult }[] {
-    const settled: { note: MelodyOccurrence; result: NoteResult }[] = []
+  /** The pitch of the melody note before one (an earlier start), if any. */
+  pitchBefore(note: MelodyOccurrence): number | undefined {
+    return this.targets.findLast((target) => target.start < note.start - 1e-6)?.pitch
+  }
+
+  /** Settle every note whose window has ended by `beat`: those not played right are wrong (`played`: the key pressed for it) or missed. */
+  expire(beat: number): { note: MelodyOccurrence; result: NoteResult; played?: number }[] {
+    const settled: { note: MelodyOccurrence; result: NoteResult; played?: number }[] = []
     while (this.finalized < this.targets.length && this.targets[this.finalized].to < beat) {
       const target = this.targets[this.finalized++]
       if (target.done) continue
@@ -162,7 +169,7 @@ export class MelodyJudge {
       const result = target.result ?? 'missed'
       target.result = result
       this.score[result === 'wrong' ? 'wrong' : 'missed']++
-      settled.push({ note: target, result })
+      settled.push({ note: target, result, played: target.played })
     }
     return settled
   }

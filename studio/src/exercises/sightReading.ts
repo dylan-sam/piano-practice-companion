@@ -216,6 +216,7 @@ export class ChordJudge {
   private readonly window: number
   private readonly voicing: Voicing
   private gathered = new Map<number, Set<number>>() // broken: the notes played so far in each chord
+  private tried = new Map<number, Set<number>>() // the keys held for each chord (the most at once), for game/skills.ts
   private presses: number[] = [] // broken: the beats keys were struck at, for the rhythm
 
   /** Keep the timed chord slots that this judge will assess. */
@@ -290,10 +291,25 @@ export class ChordJudge {
       for (const note of held) notes.add(note)
       if (pitch !== undefined) notes.add(pitch)
       this.gathered.set(index, notes)
+      this.tried.set(index, new Set(notes))
       if (!this.made(slot, notes)) return null
-    } else if (!matchesVoicing(held, slot.chord, this.voicing, chordSlots(slot.chord))) return null
+    } else {
+      if (held.size >= (this.tried.get(index)?.size ?? 0)) this.tried.set(index, new Set(held))
+      if (!matchesVoicing(held, slot.chord, this.voicing, chordSlots(slot.chord))) return null
+    }
     this.judged.add(index)
     return slot
+  }
+
+  /** The keys held for a chord (the most at once; broken, all its notes played), empty if none. */
+  triedFor(slot: Slot): ReadonlySet<number> {
+    return this.tried.get(this.timeline.slots.indexOf(slot)) ?? new Set()
+  }
+
+  /** The chord played before a slot's, if any. */
+  chordBefore(slot: Slot): Chord | undefined {
+    const index = this.timeline.slots.indexOf(slot)
+    return this.timeline.slots.slice(0, Math.max(0, index)).findLast((other) => other.chordIndex >= 0)?.chord
   }
 
   /** Return each unplayed chord whose time window has ended. */

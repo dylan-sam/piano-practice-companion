@@ -18,8 +18,9 @@
 }
 
 :root {
-  /* Dark mode, the default theme ("Jazz club"): a night-blue room, warm amber and teal lights.
-     ui/theme.ts switches to Light mode (data-mode="light") or a custom theme (these variables set inline). */
+  /* Sober in dark mode (the first design): a night-blue room, warm amber and teal lights.
+     ui/theme.ts switches to light mode (data-mode="light"), to the other themes (data-style, their
+     palettes in themes.css) and to colours the person changed (these variables set inline). */
   --desk: #14161f;
   --paper: #1f2230;
   --paper-edge: #2e3244;
@@ -54,7 +55,7 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* Light mode ("Bossa"): warm cream, coral and teal, rounder */
+/* Sober in light mode: warm cream, coral and teal, rounder */
 :root[data-mode='light'] {
   --desk: #fff4e8;
   --paper: #ffffff;
@@ -2443,6 +2444,11 @@ input.fader::-moz-range-thumb {
   transform: translateY(1px);
 }
 
+/* Shown but not possible yet (Practice weak spots before enough is known): its text says why */
+.home-item-disabled { opacity: 0.6; cursor: default; }
+.home-item-disabled:hover { border-color: var(--paper-edge); }
+.home-item-disabled:active { transform: none; }
+
 .home-item:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
@@ -4425,6 +4431,8 @@ input.fader::-moz-range-thumb {
 .stat-area-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .stat-area-bar i { display: block; height: 100%; background: var(--accent); }
 .stat-areas, .stat-work { grid-column: span 2; }
+.stat-work-drill { align-self: flex-start; margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.stat-work-drill .icon { width: 16px; height: 16px; }
 /* The skill chart (SkillChart.tsx): six skills round a circle */
 .stat-skills { grid-row: span 2; align-items: stretch; }
 .skill-chart { width: 100%; max-width: 340px; align-self: center; overflow: hidden; }
@@ -4490,10 +4498,11 @@ input.fader::-moz-range-thumb {
 .appearance-theme strong { grid-area: name; }
 .appearance-theme span:last-child { grid-area: hint; color: var(--muted); font-size: 12px; }
 .appearance-swatch { grid-area: swatch; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); }
-.appearance-theme-dark .appearance-swatch { background: conic-gradient(#14161f 0 50%, #f2b544 0 75%, #5ec2b7 0); }
-.appearance-theme-light .appearance-swatch { background: conic-gradient(#fff4e8 0 50%, #ff7a59 0 75%, #16a394 0); }
-.appearance-theme-custom .appearance-swatch { background: conic-gradient(var(--desk) 0 50%, var(--accent) 0 75%, var(--accent-2) 0); }
+/* The light and dark modes, and the colours of the theme shown (folded until opened or changed) */
+.appearance-modes { display: flex; gap: 6px; }
+.appearance-modes .chip[aria-checked='true'] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 .appearance-custom { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); }
+.appearance-custom summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 .appearance-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .appearance-row input[type='color'] { width: 44px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
 .appearance-game { border: 0; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 8px; }
@@ -4731,3 +4740,7 @@ input.fader::-moz-range-thumb {
 .lesson-takes .recording-name small { color: var(--ink-2); }
 .lesson-take-step { flex: 1 1 100%; font-weight: 600; font-size: 0.9rem; }
 .lesson-recordings h3 { margin: 10px 0 2px; font-size: 1rem; }
+
+/* The line over a drill of Practice weak spots (DrillNote.tsx): what it was written for */
+.drill-note { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent-2) 12%, var(--paper)); border: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
+.drill-note .icon { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--accent-2); }

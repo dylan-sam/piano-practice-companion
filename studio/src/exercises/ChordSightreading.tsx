@@ -47,12 +47,15 @@ import { keepWaiting } from './waitMode'
 import { useReadAhead } from './readAhead'
 import { ChordJudge, chordFocusBoosts, INFINITE_GROUPS, infiniteLine, mistakeKey, VOICINGS, type InfiniteLine, type Voicing } from './sightReading'
 import { recallCounts, recordRecall } from '../game/recall'
+import { observeChord } from '../game/skills'
 import { useEndlessLine } from './useEndlessLine'
 import { useProgressionSources, useSongSource, type SourceMode } from './useSongSource'
 import { useBand } from './useBand'
 import { SongsToggle, SongWorkspace } from './SongWorkspace'
 import { countAnswer } from '../library/practiceLog'
 import { useStarting } from './useStarting'
+import { DrillNote } from './DrillNote'
+import { chordDrill, DRILL_CHORUSES, drillTune, slipDrill, topMistake, type Drill } from '../game/drills'
 
 type Feedback = Record<string, 'correct' | 'missed'>
 
@@ -142,6 +145,23 @@ export function ChordSightreading() {
     // Once, when the screen opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // A drill of Practice weak spots (game/drills.ts), written once the progressions are loaded:
+  // its chart on the stand, in its own key, at its tempo, three times through, in its voicing
+  const [drill, setDrill] = useState<Drill | null>(null)
+  useEffect(() => {
+    if (!lesson?.drill || drill || !bank) return
+    const mistake = topMistake()
+    const next = lesson.drill === 'chords' ? chordDrill(bank.progressions)
+      : lesson.drill === 'mistake' && mistake?.kind === 'slip' ? slipDrill(mistake.slip, mistake.chord) : null
+    if (!next) return
+    setDrill(next)
+    source.open(drillTune(next))
+    band.set({ transpose: 0, choruses: DRILL_CHORUSES, practice: NO_PRACTICE })
+    setBpm(next.bpm)
+    if (next.voicing) changeVoicing(next.voicing, false)
+    // Written once, when the progressions are there
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bank, lesson?.drill])
   /** Set the Practice loop to some bars: picked on the chart, or the hardest ones of the mistake strip. */
   const setLoop = (loop: [number, number]) => changeArrangement(styleId, patternId, transpose, choruses, { ...practice, loop })
   // A Practice loop picked on the chart: tap its first bar, then its last
@@ -165,10 +185,17 @@ export function ChordSightreading() {
   useEffect(() => { liveBpmRef.current = liveBpm }, [liveBpm])
   useAdaptiveTempo({ on: !!practice.adaptive && mode !== 'infinite', playing, chorus: currentChorus, answers, bpm, setBpm, range: BPM_RANGE })
 
-  /** Remember a chord missed or played right (recall.ts), for Focus on mistakes and the home screen. */
-  const recordChord = useCallback((slot: Slot, right: boolean) => {
+  /**
+   * Remember a chord missed or played right (recall.ts), for Focus on mistakes and the home screen,
+   * and what made it hard and what was played instead (skills.ts; `played`: the keys held for it).
+   */
+  const recordChord = useCallback((slot: Slot, right: boolean, played: ReadonlySet<number>) => {
     recordRecall('chords', mistakeKey(slot.chord), right)
     setMistakeCounts(recallCounts('chords'))
+    const judge = judgeRef.current
+    observeChord(slot.chord, right, played, {
+      beats: slot.beats, before: judge?.chordBefore(slot), bpm: (playerRef.current?.rate ?? 1) * BASE_BPM, voicing: voicingRef.current,
+    })
   }, [])
 
   /** Mark every expired slot, so a miss turns red only after its allowed beats (in wait mode, the band first waits for the chord due). */
@@ -180,7 +207,7 @@ export function ChordSightreading() {
       setFeedback((current) => ({ ...current, [feedbackKey(slot)]: 'missed' }))
       addBarMistake(slot.measure)
       setAnswers((current) => ({ ...current, judged: current.judged + 1 }))
-      recordChord(slot, false)
+      recordChord(slot, false, judgeRef.current?.triedFor(slot) ?? new Set())
       countAnswer('sightreading', false)
     }
   }, [recordChord, addBarMistake])
@@ -196,7 +223,7 @@ export function ChordSightreading() {
     runnerRef.current?.hit(slot, currentBeat)
     setFeedback((current) => ({ ...current, [feedbackKey(slot)]: 'correct' }))
     if (scoringRef.current) {
-      recordChord(slot, true)
+      recordChord(slot, true, held)
       countAnswer('sightreading', true)
       setAnswers((current) => ({ right: current.right + 1, judged: current.judged + 1 }))
     }
@@ -500,6 +527,7 @@ export function ChordSightreading() {
 
       <SongWorkspace source={source} modes={SOURCES} label="Sight-reading mode" tunes={source.tunes} catalog>
           <ExerciseStatus error={error} readiness={readiness} keyboard={keyboard} />
+          <DrillNote drill={drill} />
           <div className="sight-picker">
             <label className="control" title="How each chord must be voiced: the voicing drills of jazz piano, from shells to rootless and quartal voicings">
               <span className="label">Voicing</span>

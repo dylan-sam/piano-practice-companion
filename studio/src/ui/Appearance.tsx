@@ -1,9 +1,9 @@
-// The home screen's Appearance panel: Dark mode, Light mode or a custom theme (its colours chosen
-// one by one, starting from either mode), and the parts of the game shown (coins and missions,
-// streak, achievements, hit effects).
+// The home screen's Appearance panel: the theme (Jazz, Watercolour, Cartoon or Sober), its light or
+// dark mode, its colours (each may be changed, for that theme and mode), and the parts of the game
+// shown (coins and missions, streak, achievements, hit effects).
 
 import { Icon } from './Icon'
-import { BUILT_IN, THEME_COLOURS, useTheme, type ThemeId, type ThemeMode } from './theme'
+import { BUILT_IN, changedColours, paletteKey, shownColours, THEME_COLOURS, useTheme, type ThemeColour, type ThemeMode, type ThemeStyle } from './theme'
 import { Popover } from './Popover'
 import { updateGame, useGame, type GameSettings } from '../game/gameState'
 
@@ -32,22 +32,23 @@ function GameParts() {
   )
 }
 
-const THEMES: { id: ThemeId; label: string; hint: string }[] = [
-  { id: 'dark', label: 'Dark mode', hint: 'Night blue, amber and teal' },
-  { id: 'light', label: 'Light mode', hint: 'Cream, coral and teal' },
-  { id: 'custom', label: 'My colours', hint: 'Choose each colour' },
+const THEMES: { id: ThemeStyle; label: string; hint: string }[] = [
+  { id: 'jazz', label: 'Jazz', hint: 'A 1950s-60s record sleeve: bold letters, blue, orange and mustard' },
+  { id: 'watercolour', label: 'Watercolour', hint: 'A sketchbook: paper, washes of colour, handwriting' },
+  { id: 'cartoon', label: 'Cartoon', hint: 'Stickers: thick outlines, bright colours, round shapes' },
+  { id: 'sober', label: 'Sober', hint: 'The first design: plain cards, night blue or cream' },
 ]
 
-/** The Appearance button and its panel. */
+/** The Appearance button and its panel: the theme, its light or dark mode, its colours, and the game's parts. */
 export function Appearance() {
   const { theme, change } = useTheme()
-  const colours = { ...BUILT_IN[theme.base], ...theme.colours }
+  const colours = shownColours(theme)
+  const changed = changedColours(theme)
+  const key = paletteKey(theme.style, theme.mode)
 
-  /** Choose a theme; a custom one starts from the mode shown. */
-  const choose = (id: ThemeId) => {
-    if (id === 'custom') change({ ...theme, id, base: theme.id === 'custom' ? theme.base : theme.id })
-    else change({ ...theme, id })
-  }
+  /** Change one colour of the theme and mode shown (kept for them only). */
+  const setColour = (colour: ThemeColour, value: string) =>
+    change({ ...theme, colours: { ...theme.colours, [key]: { ...changed, [colour]: value } } })
 
   return (
     <Popover id="appearance-panel" className="appearance" title="Appearance"
@@ -57,34 +58,43 @@ export function Appearance() {
           <span className="label">Theme</span>
           <div className="appearance-themes" role="radiogroup" aria-label="Theme">
             {THEMES.map((item) => (
-              <button key={item.id} role="radio" aria-checked={theme.id === item.id} className={`appearance-theme appearance-theme-${item.id}`}
-                onClick={() => choose(item.id)}>
-                <span className="appearance-swatch" aria-hidden="true" />
+              <button key={item.id} role="radio" aria-checked={theme.style === item.id} className={`appearance-theme appearance-theme-${item.id}`}
+                onClick={() => change({ ...theme, style: item.id })}>
+                <span className="appearance-swatch" aria-hidden="true"
+                  style={{ background: swatch(BUILT_IN[item.id][theme.mode], theme.colours[paletteKey(item.id, theme.mode)]) }} />
                 <strong>{item.label}</strong>
                 <span>{item.hint}</span>
               </button>
             ))}
           </div>
-          {theme.id === 'custom' && <div className="appearance-custom">
-            <label className="appearance-row">
-              <span>Start from</span>
-              <select value={theme.base} onChange={(e) => change({ ...theme, base: e.target.value as ThemeMode })}>
-                <option value="dark">Dark mode</option>
-                <option value="light">Light mode</option>
-              </select>
-            </label>
+          <span className="label">Mode</span>
+          <div className="appearance-modes" role="radiogroup" aria-label="Mode">
+            {(['light', 'dark'] as ThemeMode[]).map((mode) => (
+              <button key={mode} role="radio" aria-checked={theme.mode === mode} className="chip" onClick={() => change({ ...theme, mode })}>
+                {mode === 'light' ? 'Light' : 'Dark'}
+              </button>
+            ))}
+          </div>
+          <details className="appearance-custom" open={Object.keys(changed).length > 0}>
+            <summary>Colours of {THEMES.find((item) => item.id === theme.style)!.label} in {theme.mode} mode</summary>
             {THEME_COLOURS.map((item) => (
               <label key={item.key} className="appearance-row">
                 <span>{item.label}</span>
-                <input type="color" value={colours[item.key]}
-                  onChange={(e) => change({ ...theme, colours: { ...theme.colours, [item.key]: e.target.value } })} />
+                <input type="color" value={colours[item.key]} onChange={(e) => setColour(item.key, e.target.value)} />
               </label>
             ))}
-            <button className="chip" onClick={() => change({ ...theme, colours: {} })}>Reset my colours</button>
-          </div>}
+            <button className="chip" disabled={!Object.keys(changed).length}
+              onClick={() => change({ ...theme, colours: { ...theme.colours, [key]: {} } })}>Back to the theme's colours</button>
+          </details>
           <GameParts />
         </div>
       )}
     </Popover>
   )
+}
+
+/** A theme's swatch: its background, accent and second accent (with the colours changed). */
+const swatch = (palette: Record<ThemeColour, string>, changed: Partial<Record<ThemeColour, string>> = {}) => {
+  const c = { ...palette, ...changed }
+  return `conic-gradient(${c.desk} 0 50%, ${c.accent} 0 75%, ${c['accent-2']} 0)`
 }

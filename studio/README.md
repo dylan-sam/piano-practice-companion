@@ -55,14 +55,29 @@ resizing, #239). See [The band](#the-band) and [Drawing while playing](#drawing-
 | Runner, falling notes | `/sightreading/chords?reader=runner`, `/sightreading/lead-sheets?reader=falling` | Chord and Lead Sheet Sightreading with a game reader: `src/game/runner/RunnerView.tsx`, `src/game/falling/` (`FallingView.tsx`, `useFallingReader.ts`), the Sync and its Delay check under them in `src/game/GameSync.tsx`; opened from the Games menu, the reader is on for that visit only (`readerFromAddress` in `src/ui/display.ts`) |
 | My studio, achievements | `/studio-room`, `/achievements` | `src/game/StudioRoom.tsx` (the shop in `shop.ts`, the room drawn by `roomLayout.ts`), `src/game/AchievementsPage.tsx` |
 
-**Themes** (`src/ui/theme.ts`): `index.css` holds Dark mode (the root's
-variables, the default) and Light mode (`:root[data-mode='light']`); a custom
-theme sets its colours inline on the root, the other shades worked out from
-them (`customVariables`: the secondary text, lines and controls mixed from the
-text and the sheet; the text on the accent black or white by its luminance).
-The theme is applied before the first drawing (`main.tsx`). New styles use the
-theme's `--accent`, `--accent-2`, `--on-accent`, `--display` (titles) and
-`--card-radius`.
+**Themes** (`src/ui/theme.ts`, kept under `eartraining:appearance`): the root
+carries the theme in `data-style` (`jazz`, the default, `watercolour`, `cartoon`
+or `sober`) and the mode in `data-mode` (`light` or `dark`). `index.css` holds
+Sober (the root's variables in dark mode, `:root[data-mode='light']`).
+`src/themes.css` holds the other three themes, their palettes, fonts, shapes
+and decorations (the album-cover tiles, the watercolour stains and paper grain, in dark mode opaque
+gouache stains in bright colours, in the tiles' corners and, sized by `--stain` to fit the
+empty margins of the home screen and the menus, at the page's edges (never over anything),
+the cartoon outlines and mascot). It is written by `scripts/build-themes-css.py`
+(`python3 scripts/build-themes-css.py`, then commit both), which also draws the
+stains, grain and mascot as SVGs. The palettes' seven colours are also in `BUILT_IN`, for
+the swatches of the Appearance panel. Colours the person changes are kept per
+theme and mode (`jazz-dark`, `watercolour-light`, ...). They are set inline on the root, with
+the other shades worked out from them (`customVariables`: the secondary text,
+lines and controls mixed from the text and the sheet; the text on the accent
+black or white by its luminance); with nothing changed, nothing is set inline.
+The settings from before the themes (`eartraining:theme`) are read once:
+custom colours become Sober's, the rest Jazz in the same mode. The theme is
+applied before the first drawing (`main.tsx`, which also imports the themes'
+fonts from `@fontsource`). New styles use the theme's `--accent`,
+`--accent-2`, `--on-accent`, `--display` (titles) and `--card-radius`; a new
+card or control is added to the `CARDS` or `CONTROLS` lists of the script so
+every theme draws it.
 
 **Practice log** (`src/library/practiceLog.ts`): seconds and answers judged by
 day and area (play along, sightreading, ear training, improvisation).
@@ -354,6 +369,54 @@ with `chordFocusBoosts`, Name the progression multiplies its weights by `accepta
 screen's To work on and skill chart (`src/SkillChart.tsx`, `skillsNow` in
 `src/library/practiceStats.ts`, the best kept under `eartraining:skills`) read it
 ([docs/GAME.md](../docs/GAME.md#mistakes-to-work-on-recallts-mistakests-focusoptiontsx)).
+
+**What makes chords and notes hard** (`src/game/skills.ts`, key `eartraining:skill-model`; after
+OddKeys' `mind.ts`, GPL-3.0, written again for jazz chords and melodies): a small model, one layer
+deep (online logistic regression), learns from every chord and melody note judged on a MIDI
+keyboard (Chord Sightreading, `useMelodyJudging`) which traits go worse than the rest:
+- **for a chord**: its kind (`chordKind`: half-diminished, altered dominant...), a black-key root,
+  2 beats or less, written 9/11/13, how the root moved from the chord before (up a fourth, a step,
+  a third or tritone), the voicing asked for, and the tempo (an amount: log2(BPM/120));
+- **for a note**: the interval from the note before (step, third, fourth to sixth, wider), a black
+  key, a triplet or off the beat, an eighth or shorter, above or below the staff, and the tempo.
+
+Each area (`c:` chords, `n:` notes) has its own bias. Before each one the model guesses the chance
+of a right answer, then moves every weight by the error, big corrections first and small ones
+later. A trait seen 12 times whose weight falls under -0.4 is a weak spot until it rises above
+-0.15 (so one good bar does not hide it); seen 25 times with a weight over 0.45, a strong one.
+A chord missed with keys held for it (`ChordJudge.triedFor`: the most held at once; broken, all
+its notes) is compared with its notes (`chordSlips`): a major third on a minor chord or the
+reverse, the third or the seventh left out, the wrong seventh, a plain fifth for an altered one,
+or a foreign note; each slip is counted by chord kind against its chances, both fading by 5% at
+each chance. A melody note played wrong records the note played for it (`MelodyJudge` keeps it
+as `played`); pairs that come back (twice, half the errors on that note) are mix-ups. The home
+screen's To work on shows, once 40 chords or notes are judged, the three weakest spots, the two
+slips made most (at least twice, in a third of the chances), the notes played for others, and
+what goes well.
+
+**Practice weak spots** (`src/game/drills.ts`, the menu `ROUTES.weakSpots` in `src/Home.tsx`, the
+button under To work on): drills of 12 bars (`DRILL_BARS`) played 3 times (`DRILL_CHORUSES`), in
+their own key, so the same changes come back. Each menu entry is written from the model when the
+menu opens, and waits (greyed, saying why) until it knows enough (40 chords or notes judged):
+- **Your most common mistake** (`topMistake`: the slip or the mix-up seen more often). A slip
+  (`slipDrill`) opens Chord Sightreading on the twelve roots around the cycle of fourths, each bar
+  the chord and the one that differs only where the slip is (D-7 then D7 for a major third played
+  on minor 7 chords, Bh7 then B-7 for a plain fifth), or each chord in shell voicings when the third
+  or seventh is left out. A mix-up opens Lick Sightreading on the lick and line that write the
+  note played wrong most often.
+- **Chord Sightreading's weak spots** (`chordDrill`): 40 candidate lines, half joined from the
+  catalog's progressions (as the endless lines are), half from jazz cells (`CELLS`: ii-V-I in
+  major and minor, altered, turnarounds, tritone and backdoor substitutes, passing diminished,
+  sus); the model scores each (as OddKeys' `compose.ts`): about 80% right expected (`TARGET`), with
+  as many chords of the weak spots as can be, and the voicing of a weak voicing spot.
+- **Melody lines' weak spots** (`melodyDrill`): 40 licks of the lick database over such lines,
+  scored the same way from their notes.
+
+The tempo is the one at which the model expects about 80% right (`tempoFor`, once it has seen the
+tempo's part 30 times; 90 BPM before). The screens read `drill=mistake|chords|melody` from the
+address (`lessonLink.ts`), write the drill once their progressions (and licks) are loaded, open
+it as a song for this visit (`drillTune`) with its tempo, voicing and 3 times through, and show
+what it is for over it (`src/exercises/DrillNote.tsx`); their back link leads to the menu.
 
 **Difficulty** (`src/music/difficulty.ts`, `difficultyOf`, cached per chart): each song's 1-100
 score, shown in the song lists, which **Sort by** orders easiest or hardest first
@@ -734,6 +797,8 @@ module of the same folder differ only in case (say `ui/Tone.tsx` and
   were changed is in `public/soundfonts/Salamander-LICENSE.txt`.
 - The Petaluma fonts: SIL Open Font License, `src/assets/fonts/Petaluma-OFL.txt`.
 - The Press Start 2P font (the game's titles and counters): SIL Open Font License, `src/assets/fonts/PressStart2P-OFL.txt`.
+- The themes' fonts, from the `@fontsource` packages (each with its license file): Bebas Neue
+  and Oswald (Jazz), Caveat and Nunito (Watercolour), Fredoka (Cartoon), all SIL Open Font License.
 - The song catalog in `public/catalog/` and `public/exercises/`: CC BY 4.0
   ([data license](../data/LICENSE.md)).
 - The licks and exercises: `public/licks/licks.json` CC BY 4.0 ([docs/LICKS.md](../docs/LICKS.md)).

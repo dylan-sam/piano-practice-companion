@@ -50,6 +50,8 @@ import { useBand } from './useBand'
 import { SongsToggle, SongWorkspace } from './SongWorkspace'
 import { arrangeMelody, checksChords, checksMelody } from './melodyReading'
 import { useStarting } from './useStarting'
+import { DrillNote } from './DrillNote'
+import { DRILL_CHORUSES, drillTune, melodyDrill, topMistake, type Drill } from '../game/drills'
 
 // The settings of this screen, kept on this device: how notes are judged, the lick and its layout
 interface LickSettings extends ReadingSettings {
@@ -145,6 +147,23 @@ export function LickSightreading() {
     // Once, when the screen opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // A drill of Practice weak spots (game/drills.ts), written once the progressions and the licks
+  // are loaded: its chords and its lick on the stand, in its own key, at its tempo, three times through
+  const [drill, setDrill] = useState<Drill | null>(null)
+  useEffect(() => {
+    if (!lesson?.drill || drill || !bank || !licks.length) return
+    const mistake = topMistake()
+    const next = lesson.drill === 'melody' ? melodyDrill(bank.progressions, licks)
+      : lesson.drill === 'mistake' && mistake?.kind === 'mixup' ? melodyDrill(bank.progressions, licks, undefined, undefined, mistake) : null
+    if (!next?.lickId) return
+    setDrill(next)
+    setSettings({ ...settings, lickId: next.lickId, rest: false })
+    source.open(drillTune(next))
+    band.set({ transpose: 0, choruses: DRILL_CHORUSES, practice: NO_PRACTICE })
+    setBpm(next.bpm)
+    // Written once, when the progressions and the licks are there
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bank, licks, lesson?.drill])
   // A Practice loop picked on the sheet: tap its first bar, then its last
   /** Set the Practice loop to some bars: picked on the sheet, or the hardest ones of the mistake strip. */
   const setLoop = (loop: [number, number]) => changeArrangement(styleId, patternId, transpose, choruses, { ...practice, loop })
@@ -459,6 +478,7 @@ export function LickSightreading() {
 
       <SongWorkspace source={source} modes={SOURCES} label="Where the chords come from" tunes={source.tunes} catalog>
           <ExerciseStatus error={error} readiness={readiness} keyboard={keyboard} />
+          <DrillNote drill={drill} />
           {source.shown === 'random' && <RandomSongPicker catalog={catalog} onChoose={(id) => void source.openRandomSong(id)} />}
           {source.shown === 'infinite' && <div className="sight-picker">
             <button className="button button-primary" onClick={() => void startInfinite()}

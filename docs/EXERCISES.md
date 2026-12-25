@@ -268,6 +268,15 @@ kept under the result.
 Connect a MIDI keyboard, choose a song or an endless line, and play its chords
 while bass and drums play along.
 
+**Drills written for you.** The home screen's **Practice weak spots** (under To
+work on) opens Chord Sightreading on a 12-bar drill played 3 times: your most
+common slip on chords (each bar the chord and the one that differs only where you
+slip, D-7 then D7 for a major third played on minor 7 chords; shell voicings when
+the third or seventh is left out), or a line written for your chord weak spots
+(half-diminished chords, roots moving by a third...) at the tempo where you
+should get about four chords in five right. A line over the sheet says what it is
+for; the back link leads to the drills' menu.
+
 ### Modes
 
 | Mode | What it plays |
@@ -764,7 +773,9 @@ chord, as a lead sheet, and you play it on a MIDI keyboard with the band. Notes
 are judged and scored as in [Lead Sheet Sightreading](#how-notes-are-judged), with
 the same Check, Timing and Any octave settings (the Scoring button). The
 lick picker sits above the sheet, with the lick's source and chord on the line
-below it.
+below it. **Practice weak spots** (home screen) opens it on a 12-bar drill played 3
+times: the lick and line that suit your melody weak spots (triplets, leaps...), or
+that write most often the note you play wrong (B for B♭).
 
 ### Chords and licks
 

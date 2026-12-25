@@ -478,6 +478,11 @@ export class Player {
     return Math.max(0, this.held(seq.currentHighResolutionTime) - latency * seq.playbackRate)
   }
 
+  /** The playback rate (1: the arrangement's own tempo, BASE_BPM). */
+  get rate(): number {
+    return this.seq?.playbackRate ?? 1
+  }
+
   setRate(rate: number): void {
     if (this.seq) this.recorder?.rate(rate, this.position)
     if (this.seq) this.seq.playbackRate = rate

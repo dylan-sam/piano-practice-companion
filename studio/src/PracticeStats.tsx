@@ -1,9 +1,10 @@
 // The home screen's statistics (library/practiceStats.ts): days in a row, this week's minutes,
 // the right answers in sightreading, ear training and lesson steps, and the notes inside the
 // harmony in Free Improvisation, against the week before, where the time went this month, the
-// skill chart (SkillChart.tsx), and what to work on (game/recall.ts: the chords and melody notes
-// missed most, the progression heard wrong most, what was missed most in Survival and Interval &
-// Chord Invaders, and how many items rest after three right answers in a row).
+// skill chart (SkillChart.tsx), and what to work on: what makes chords and melody notes hard for
+// the player, the slips made on chords and the notes mixed up (game/skills.ts), the chords and
+// melody notes missed most, the progression heard wrong most, what was missed most in Survival and
+// Interval & Chord Invaders, and how many items rest after three right answers in a row (game/recall.ts).
 
 import { useState } from 'react'
 import { loadPracticeLog, PRACTICE_AREAS, type PracticeArea, type PracticeLog } from './library/practiceLog'
@@ -13,8 +14,11 @@ import { loadLessonProgress } from './lessons/useLessonProgress'
 import { SkillChart } from './SkillChart'
 import { loadJson } from './library/storage'
 import { Icon } from './ui/Icon'
+import { AppLink } from './ui/AppLink'
+import { ROUTES } from './router'
 import { useGame } from './game/gameState'
 import { worstMistakes, type MistakeGame } from './game/mistakes'
+import { frequentSlips, mixUps, pitchName, skillModel, slipWords, spotWords, strongSpots, weakSpots } from './game/skills'
 import { itemLabel as survivalLabel } from './game/survival/survival'
 import { itemLabel as invadersLabel } from './game/invaders/invaders'
 
@@ -76,9 +80,20 @@ export function PracticeStats() {
   const chords = weakestChords(Object.fromEntries(mistakesOf('chords').map(([key, recall]) => [key, recall.weight])))
   const notes = worstItems('notes').map(({ item }) => noteWithOctave(Number(item)))
   const restingCount = RECALL_AREAS.reduce((sum, area) => sum + recallCounts(area).resting, 0)
-  const [skills] = useState(() => skillsNow(log, { chords: recallTotals('chords'), notes: recallTotals('notes') }, loadLessonProgress().done.length))
+  const [skillChart] = useState(() => skillsNow(log, { chords: recallTotals('chords'), notes: recallTotals('notes') }, loadLessonProgress().done.length))
   const progression = hardestProgression(loadJson(PROGRESSION_RESULTS_KEY, {}, isObject))
   const games = MISTAKE_GAMES.map((entry) => ({ name: entry.name, items: gameMistakes(entry) })).filter((entry) => entry.items.length)
+  // What makes chords and notes hard, the slips and the mix-ups (game/skills.ts), once enough is known
+  const [skills] = useState(() => {
+    const model = skillModel()
+    const known = model.seen >= 40
+    return {
+      weak: known ? weakSpots(model).slice(0, 3).map(spotWords) : [],
+      strong: known ? strongSpots(model).slice(0, 2).map(spotWords) : [],
+      slips: frequentSlips(model).slice(0, 2).map(({ slip, kind, share }) => `${slipWords(slip, kind)} (${percent(share)} of the chances lately)`),
+      mixed: mixUps(model).slice(0, 3).map(([written, played]) => `${pitchName(played)} for ${pitchName(written)}`),
+    }
+  })
   const empty = !Object.keys(log).length
 
   return (
@@ -119,18 +134,26 @@ export function PracticeStats() {
             ))}
           </ul> : <span className="stat-note">Where your time goes, by area.</span>}
         </div>
-        <SkillChart now={skills} />
+        <SkillChart now={skillChart} />
         <div className="stat stat-work">
           <span className="stat-label"><Icon name="target" />To work on</span>
-          {chords.length || notes.length || progression || games.length || restingCount ? <ul className="stat-work-list">
+          {skills.weak.length || skills.slips.length || skills.mixed.length || chords.length || notes.length || progression || games.length || restingCount ? <ul className="stat-work-list">
+            {skills.weak.length > 0 && <li>Hardest for you: {skills.weak.join(', ')}</li>}
+            {skills.slips.map((slip) => <li key={slip}>{slip}</li>)}
+            {skills.mixed.length > 0 && <li>Notes you play for others: {skills.mixed.join(', ')}</li>}
             {chords.length > 0 && <li>Chords missed most: {chords.map((c) => c.name).join(', ')}</li>}
             {notes.length > 0 && <li>Melody notes missed most: {notes.join(', ')}</li>}
             {progression && <li>
               Heard right least: {progression.name} ({percent(progression.share)}){progression.takenFor ? `, taken for ${progression.takenFor}` : ''}
             </li>}
             {games.map((entry) => <li key={entry.name}>Missed most in {entry.name}: {entry.items.join(', ')}</li>)}
+            {skills.strong.length > 0 && <li className="stat-note">Going well: {skills.strong.join(', ')}</li>}
             {restingCount > 0 && <li className="stat-note">{restingCount} {restingCount === 1 ? 'mistake rests' : 'mistakes rest'}: played right three times in a row, {restingCount === 1 ? 'it comes' : 'they come'} back to Focus on mistakes later</li>}
-          </ul> : <span className="stat-note">The chords and melody notes you miss when you read, the progressions you confuse in Name the progression, and what you miss in Survival and Invaders.</span>}
+          </ul> : <span className="stat-note">What makes chords and melody notes hard for you when you read, what you play instead, the chords and notes you miss, the progressions you confuse in Name the progression, and what you miss in Survival and Invaders.</span>}
+          {/* Drills written for the player from the model (game/drills.ts) */}
+          <AppLink to={ROUTES.weakSpots} className="chip stat-work-drill">
+            <Icon name="target" />Practice weak spots
+          </AppLink>
         </div>
       </div>
     </section>

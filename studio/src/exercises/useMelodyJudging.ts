@@ -15,6 +15,7 @@ import {
 } from './melodyReading'
 import { countAnswer } from '../library/practiceLog'
 import { recordRecall } from '../game/recall'
+import { observeChord, observeNote } from '../game/skills'
 import { HandSplit } from './handSplit'
 import { keepWaiting } from './waitMode'
 import { useBarMistakes } from './barMistakes'
@@ -107,6 +108,15 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     })
   }, [])
 
+  /** The band's tempo now, for game/skills.ts. */
+  const bpmNow = useCallback(() => (playerRef.current?.rate ?? 1) * BASE_BPM, [playerRef])
+  /** What game/skills.ts needs to know of a chord judged: its length, the chord before, the tempo. */
+  const chordContext = useCallback((slot: Slot) => (
+    { beats: slot.beats, before: chordJudgeRef.current?.chordBefore(slot), bpm: bpmNow() }), [bpmNow])
+  /** What game/skills.ts needs to know of a melody note judged: its place in the bar, its length, the note before, the tempo. */
+  const noteContext = useCallback((note: MelodyOccurrence) => (
+    { at: note.at, beats: note.end - note.start, before: judgeRef.current?.pitchBefore(note), bpm: bpmNow() }), [bpmNow])
+
   /** Wait mode: stop the band while a note or chord due by a beat is still to be played, else let it go on. */
   const wait = useCallback((beat: number) => {
     const due = !!judgeRef.current?.waitingFor(beat) || !!chordJudgeRef.current?.waitingFor(beat)
@@ -122,6 +132,7 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
       markChords(missedChords, 'missed')
       for (const slot of missedChords) {
         recordRecall('chords', mistakeKey(slot.chord), false)
+        observeChord(slot.chord, false, chordJudgeRef.current?.triedFor(slot) ?? new Set(), chordContext(slot))
         countAnswer('sightreading', false)
         addBarMistake(slot.measure)
       }
@@ -131,8 +142,9 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     const settled = judge.expire(targetBeat)
     if (!settled.length || !scoringRef.current) return
     // Wrong or missed (a wrong key is settled here too, once): the right ones count when played
-    for (const { note } of settled) {
+    for (const { note, played } of settled) {
       recordRecall('notes', String(note.pitch), false)
+      observeNote(note.pitch, false, played, noteContext(note))
       countAnswer('sightreading', false)
       addBarMistake(note.measure)
     }
@@ -142,7 +154,7 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
       return next
     })
     setScore({ ...judge.score })
-  }, [markChords, wait, addBarMistake])
+  }, [markChords, wait, addBarMistake, chordContext, noteContext])
 
   /** Judge a key pressed at a beat against the chord and the melody note due (the listener is told). */
   const judgeKey = useCallback((beat: number, note: number, held: Set<number>) => {
@@ -154,6 +166,7 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
       if (slot) {
         markChords([slot], 'correct')
         recordRecall('chords', mistakeKey(slot.chord), true)
+        observeChord(slot.chord, true, chords.triedFor(slot), chordContext(slot))
         countAnswer('sightreading', true)
       }
     }
@@ -175,14 +188,17 @@ export function useMelodyJudging(playerRef: RefObject<Player | null>) {
     keyListenerRef.current?.(beat, note, press.result === 'correct')
     if (press.result === 'correct') {
       countAnswer('sightreading', true)
-      if (press.note) recordRecall('notes', String(press.note.pitch), true)
+      if (press.note) {
+        recordRecall('notes', String(press.note.pitch), true)
+        observeNote(press.note.pitch, true, undefined, noteContext(press.note))
+      }
     }
     if (press.note && press.result !== 'extra') {
       const key = noteKey(press.note.measure, press.note.at)
       setFeedback((current) => ({ ...current, [key]: press.result as NoteResult }))
     }
     setScore({ ...judge.score })
-  }, [markChords])
+  }, [markChords, chordContext, noteContext])
 
   /** Judge a key against the melody note and the chord due now, and sound it on the live piano if the Keyboard strip is on. */
   const onNoteOn = useCallback((note: number, held: Set<number>, velocity: number) => {

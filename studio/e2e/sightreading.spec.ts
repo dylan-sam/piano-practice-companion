@@ -1,7 +1,7 @@
-// Chord and Lead Sheet Sightreading: the strip of mistakes per bar over the sheet
+// Chord and Lead Sheet Sightreading: the strip of mistakes per bar over the sheet, and what the model of skills learns
 
 import { expect, test } from '@playwright/test'
-import { barNumber, fakeMidiKeyboard, play, setTempo, tapMidiKey } from './helpers'
+import { barNumber, fakeMidiKeyboard, midiKeys, play, setTempo, tapMidiKey } from './helpers'
 
 // The mistakes per bar: chords left unplayed turn their bars red in the strip over the sheet, its
 // button loops the hardest bars, and Display > Mistakes per bar hides it
@@ -43,6 +43,9 @@ test('Lead Sheet Sightreading counts the melody notes missed in the strip', asyn
   await setTempo(page, 300)
   await play(page)
   await expect(strip.getByRole('button', { name: /Loop the hardest bars/ })).toBeVisible({ timeout: 40_000 })
+  // The notes missed taught the model of skills (game/skills.ts)
+  const learned = await page.evaluate(() => JSON.parse(localStorage.getItem('eartraining:skill-model') ?? 'null'))
+  expect(learned.weights['n:always'][1]).toBeGreaterThan(0)
 })
 
 // Lick Sightreading has the strip too over a song, not on an infinite line
@@ -233,4 +236,28 @@ test('Free Improvisation keeps the notes coloured while new ones are written', a
   for (const note of [60, 64, 67, 72, 71, 69, 67, 65, 64, 62]) await tapMidiKey(page, note, 80)
   await expect(page.locator('.tone-note-chord, .tone-note-color').first()).toBeVisible()
   expect(await page.evaluate(() => (window as unknown as { uncoloured: number }).uncoloured)).toBe(0)
+})
+
+test('Chord Sightreading teaches the model what is hard and what was played instead (game/skills.ts)', async ({ page }) => {
+  test.setTimeout(120_000)
+  await fakeMidiKeyboard(page)
+  await page.goto('/sightreading/chords')
+  await page.getByRole('button', { name: /Connect/ }).first().click()
+  await expect(page.getByRole('button', { name: 'Test keys' })).toBeVisible()
+  await page.locator('.library-list .tune-title').first().click()
+  await setTempo(page, 300)
+  await play(page)
+  // The same C major seventh pressed again and again, whatever the chord: wrong on most of them
+  const model = () => page.evaluate(() => JSON.parse(localStorage.getItem('eartraining:skill-model') ?? 'null'))
+  for (let i = 0; i < 40 && !((await model())?.seen >= 6); i++) {
+    await midiKeys(page, true, [60, 64, 67, 71])
+    await page.waitForTimeout(150)
+    await midiKeys(page, false, [60, 64, 67, 71])
+    await page.waitForTimeout(150)
+  }
+  const learned = await model()
+  expect(learned.seen).toBeGreaterThanOrEqual(6)
+  expect(learned.weights['c:always'][1]).toBeGreaterThanOrEqual(6)
+  // Missed chords were compared with the keys held for them
+  expect(Object.values(learned.slips as Record<string, [number, number]>).some(([count]) => count > 0)).toBe(true)
 })
