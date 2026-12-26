@@ -200,6 +200,8 @@ css = f"""/* The themes over the Sober design of index.css: Jazz (the default), 
 {W} .today-bar i {{ background: var(--accent); }}
 {W} .today-start {{ background: var(--accent-2); color: var(--paper); border-radius: var(--sketch); font-family: var(--display); font-size: 20px; }}
 {W} .today-all {{ border-color: var(--ink-2); color: var(--ink); border-radius: var(--sketch); }}
+/* The menus that open from a button (Appearance, Display, Export, Settings, Practice, the Mixer, ⋯) stay square: drawn corners look odd on a box that floats */
+{W} .popover-panel, {W} .popover-panel .appearance-theme {{ border-radius: 4px; }}
 /* The song list stays plain paper, so no stain sits under the song names */
 {WL} .library {{ background: {GRAIN['light']}, var(--desk); }}
 {WD} .library {{ background: {GRAIN['dark']}, var(--desk); }}
@@ -207,6 +209,13 @@ css = f"""/* The themes over the Sober design of index.css: Jazz (the default), 
 {WD} .topbar, {WD} .transport {{ background: {GRAIN['dark']}, var(--desk); }}
 {W} .bar-highlight {{ border-radius: 40% 30% 45% 35%; }}
 {W} .sheet {{ border-color: var(--ink-2); box-shadow: 3px 4px 0 rgb(0 0 0 / 0.1); }}
+
+/* ================= Phones: the screen's title on two lines fits the top bar ================= */
+@media (max-width: 820px) and (min-height: 501px), (max-width: 600px) {{
+  {J} .wordmark {{ font-size: 15px; line-height: 1.05; }}
+  {W} .wordmark {{ font-size: 20px; line-height: 0.95; }}
+  {W} .wordmark-text {{ padding-right: 4px; }} /* the slanted last letter is not clipped */
+}}
 
 /* ================= Cartoon: stickers ================= */
 {C} {{
