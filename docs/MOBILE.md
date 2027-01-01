@@ -237,8 +237,9 @@ The iOS project was generated on Linux, where Xcode is not available. Still to
 check on real devices. A USB or Bluetooth MIDI keyboard in Chord Sightreading
 (Android and iOS), and everything on iOS.
 
-The app icon and the splash screens show the music stand of the app (dark ink
-on the paper colour, the yellow line of a staff on its desk). They are drawn by
+The app icon and the splash screens show the app's mark. It's an ink eighth
+note over two soft washes of colour, terracotta and blue, on the paper colour of
+the Watercolour theme. In the app, the washes take the colours of the theme. They are drawn by
 `studio/scripts/build_app_icons.py` (`pip install cairosvg pillow`), which
 writes the Android launcher icons (square, round and adaptive), the iOS icon,
 both platforms' splash screens and the web app's icons. Run it again after

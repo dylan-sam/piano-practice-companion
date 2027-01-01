@@ -5,7 +5,7 @@
 import { REPOSITORY_URL } from './ui/links'
 import { lazy, Suspense } from 'react'
 import { FROM_GAMES, READER_QUERY, ROUTES } from './router'
-import { AppLink, StandIcon } from './ui/AppLink'
+import { AppLink, AppMark } from './ui/AppLink'
 import { Appearance } from './ui/Appearance'
 import { BackupData } from './ui/BackupData'
 import { DeleteAllData } from './ui/DeleteAllData'
@@ -234,7 +234,7 @@ function HomeScreen({ page }: { page: MenuPage }) {
   return (
     <div className="home home-main">
       <header className="home-top">
-        <span className="home-brand"><StandIcon className="home-mark" />{page.title}</span>
+        <span className="home-brand"><AppMark className="home-mark" />{page.title}</span>
         <Appearance />
       </header>
       <section className="home-hello">

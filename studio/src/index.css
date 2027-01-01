@@ -1,5 +1,5 @@
 /*
- * OpenStand - a lead sheet on a music stand.
+ * Piano Practice Companion (grown from OpenStand) - a lead sheet on a music stand.
  * Paper, ink and a highlighter: the chart is the interface, everything else stays quiet.
  */
 
@@ -161,14 +161,15 @@ button:disabled {
 }
 
 .wordmark svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  width: 28px;
+  height: 28px;
 }
+
+/* The app's mark (AppMark): two washes in the theme's colours under a note in the text's colour */
+.app-mark-wash { fill: var(--accent); fill-opacity: 0.35; }
+.app-mark-wash-2 { fill: var(--accent-2); fill-opacity: 0.3; }
+.app-mark-note { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.app-mark-head { fill: currentColor; }
 
 .topbar-tag {
   color: var(--muted);
@@ -2432,13 +2433,9 @@ input.fader::-moz-range-thumb {
 }
 
 .home-mark {
-  width: 36px;
-  height: 36px;
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  width: 48px;
+  height: 48px;
+  color: var(--ink);
 }
 
 .home-menu {
@@ -4409,7 +4406,7 @@ input.fader::-moz-range-thumb {
 .home-main { max-width: 1000px; gap: 24px; padding-top: calc(24px + var(--inset-top)); }
 .home-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .home-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; color: var(--ink-2); }
-.home-brand .home-mark { width: 28px; height: 28px; stroke: var(--accent); }
+.home-brand .home-mark { width: 36px; height: 36px; }
 .home-hello h1 { margin: 0 0 6px; font-family: var(--display); font-weight: 500; font-size: 36px; letter-spacing: -0.01em; }
 .home-hello p { margin: 0; color: var(--ink-2); font-size: 16px; max-width: 60ch; }
 .home-main h2 { margin: 0 0 12px; font-family: var(--display); font-weight: 500; font-size: 22px; }

@@ -1,15 +1,19 @@
-// Links between the app's screens, and the music-stand mark shown in top bars and on the menu.
+// Links between the app's screens, and the app's mark (a watercolour note) shown in top bars and on the menu.
 
 import type { MouseEvent, ReactNode } from 'react'
 import { backRoute, navigate, routeUrl, ROUTES, usePath } from '../router'
 
-/** The music-stand mark. */
-export function StandIcon({ className }: { className?: string }) {
+/**
+ * The app's mark: an eighth note over two soft washes of colour, the theme's two colours (the
+ * same picture as the favicon and the app icons, scripts/build_app_icons.py).
+ */
+export function AppMark({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M6 4h20l-2 11H8z" />
-      <path d="M5 15h22" />
-      <path d="M16 15v12M16 27l-6 3M16 27l6 3" />
+    <svg className={className} viewBox="4 5 24 23" aria-hidden="true">
+      <circle cx="13.3" cy="17.6" r="8" className="app-mark-wash" />
+      <circle cx="19.2" cy="13.9" r="6.9" className="app-mark-wash app-mark-wash-2" />
+      <path d="M17.6 8v13.3M17.6 8c2.7.8 4.8 2.7 4.8 5.9" className="app-mark-note" />
+      <ellipse cx="14.9" cy="21.9" rx="3.2" ry="2.4" className="app-mark-head" />
     </svg>
   )
 }
@@ -43,7 +47,7 @@ export function Wordmark({ children }: { children: ReactNode }) {
   return (
     <AppLink to={to} className="wordmark" label={to === ROUTES.lessons ? 'Back to Lessons' : to.startsWith(ROUTES.lessonStep) ? 'Back to the lesson'
       : to === ROUTES.weakSpots ? 'Back to Practice weak spots' : 'Back to the menu'}>
-      <StandIcon />
+      <AppMark />
       <span className="wordmark-text">{children}</span>
     </AppLink>
   )
