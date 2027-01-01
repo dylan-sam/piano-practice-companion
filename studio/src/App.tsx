@@ -50,7 +50,7 @@ import { handlePracticeShortcut, type PracticeShortcuts } from './ui/shortcuts'
 import { Wordmark } from './ui/AppLink'
 import type { Player } from './audio/player'
 import { useHeardBeat, usePausedAt, usePlayer } from './audio/usePlayer'
-import { channelVolumes, MELODY_PARTS, useMixer } from './audio/useMixer'
+import { channelVolumes, useMixer, type Strip } from './audio/useMixer'
 import { exportMidi, trackFilename } from './engine/exportTrack'
 import { TrackDownloads } from './ui/TrackDownload'
 import { useTrackDownload, type TrackSource } from './ui/useTrackDownload'
@@ -84,7 +84,9 @@ interface Draft {
   from: Tune | null
 }
 
-// The mixer strips of a lead sheet, with the melody instrument
+// The strips muted at first on a screen with no melody
+const NO_MELODY: Strip[] = ['melody']
+
 const MAX_CHORUSES = 24
 // Keep a tempo inside the allowed range
 const clampBpm = (v: number) => Math.max(BPM_RANGE[0], Math.min(BPM_RANGE[1], v))
@@ -213,7 +215,8 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
       return [first, ...STYLES.filter((s) => s !== first)].map(warmUpMidi)
     },
   )
-  const mixer = useMixer(playerRef, readiness, { mode: leadMode ? 'lead-sheet-player' : 'chord-player' })
+  // The Chord Player plays the charts without their melody: its Melody strip is muted
+  const mixer = useMixer(playerRef, readiness, leadMode ? { mode: 'lead-sheet-player' } : { mode: 'chord-player', muted: NO_MELODY })
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [practice, setPractice] = useState<PracticeSettings>(NO_PRACTICE)
   const [picking, setPicking] = useState<null | 'first' | { from: number }>(null)
@@ -876,7 +879,7 @@ export default function App({ mode = 'chords' }: { mode?: PlayerMode }) {
         <ChordHelperButton helper={chordHelper} />
         <Practice chart={chart} settings={practice} onChange={changePractice} onPickLoop={() => setPicking('first')} />
         <Substitutions practice={practice} onChange={changePractice} />
-        <Mixer {...mixerNow} parts={leadSheet ? MELODY_PARTS : undefined} />
+        <Mixer {...mixerNow} />
       </Transport>}
       {!draft && <ChordHelperPanel helper={chordHelper} onHear={hear}
         actions={playing ? undefined : ({ measure, chordIndex }) => (

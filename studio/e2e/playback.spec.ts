@@ -19,14 +19,21 @@ test('the Chord Player goes on from the same bar when the style changes', async 
   expect(errors).toEqual([])
 })
 
-test('Melodic Dictation goes on when the band is turned off and the choruses change', async ({ page }) => {
+test('Melodic Dictation goes on when the band is muted and the choruses change', async ({ page }) => {
   const errors = collectErrors(page)
   await page.goto('/ear-training/melodic-dictation')
   await expect(page.locator('.dict-hidden').first()).toBeVisible({ timeout: 60_000 })
   // A new excerpt plays by itself
   await waitForBar(page)
+  // The band is turned off in the Mixer (the Options have no band setting)
   await page.getByRole('button', { name: 'Options' }).click()
-  await page.locator('#dictation-options').getByRole('button', { name: /Play with the band/ }).click()
+  await expect(page.locator('#dictation-options').getByRole('button', { name: /Play with the band/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  const mixer = page.getByRole('button', { name: 'Mixer' })
+  if (!(await mixer.isVisible())) await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Mixer' }).click()
+  // Bass, piano (or guitar) and drums: the strips before and after the Melody's
+  for (const index of [0, 1, 3]) await page.locator('.mixer .strip').nth(index).locator('.mute').click()
   await page.keyboard.press('Escape')
   await page.waitForTimeout(400)
   expect(await readout(page)).toMatch(/^Bar/)
@@ -242,7 +249,7 @@ test('Lead Sheet Sightreading goes on from the same bar when the choruses change
   expect(errors).toEqual([])
 })
 
-test('a new style or bass pattern on an endless line goes on from where the band is', async ({ page }) => {
+test('a new style or piano pattern on an endless line goes on from where the band is', async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto('/sightreading/chords')
   await page.getByRole('button', { name: 'Infinite progressions' }).click()
@@ -255,6 +262,6 @@ test('a new style or bass pattern on an endless line goes on from where the band
   await page.getByRole('combobox', { name: 'Style' }).selectOption({ index: 2 })
   // No count-in again: the chords go on past the one playing
   await expect.poll(async () => Number(/Chord (\d+)/.exec(await readout(page))?.[1] ?? 0), { timeout: 10_000 }).toBeGreaterThan(chord)
-  await page.getByRole('combobox', { name: 'Bass pattern' }).selectOption({ index: 1 })
+  await page.getByRole('combobox', { name: /^Piano pattern/ }).selectOption({ index: 1 })
   await expect.poll(async () => Number(/Chord (\d+)/.exec(await readout(page))?.[1] ?? 0), { timeout: 10_000 }).toBeGreaterThan(chord + 1)
 })

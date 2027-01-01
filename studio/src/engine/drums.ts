@@ -5,6 +5,9 @@ import { beatMap } from './meter'
 import type { Bar, Click } from './timeline'
 
 export const DRUM_CHANNEL = 9
+// The count-in has a percussion channel of its own, so it still counts the band in when the
+// Mixer's drums are muted (arrange.ts gives it its own track, made a rhythm part, midiWriter.ts)
+export const COUNT_IN_CHANNEL = 10
 
 // Render drum hits from a start beat, swung, keeping those between from and to that pass their probability
 function render(hits: DrumHit[], start: number, swing: number, from = 0, to = Infinity): NoteEvent[] {
@@ -40,7 +43,7 @@ export function generateDrums(bars: Bar[], part: DrumPart, swing: number, clicks
     clicks.map(({ at, level }): DrumHit => [at, 'sidestick', velocity[level]]),
     0,
     0.5,
-  )
+  ).map((event) => ({ ...event, channel: COUNT_IN_CHANNEL }))
   let groove: Groove | null = null
   let grooveBar = 0
   let wasCompound = startsCompound

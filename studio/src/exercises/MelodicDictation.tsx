@@ -3,9 +3,9 @@ import { useDisplayMode } from '../ui/display'
 import { barReadout } from './readingText'
 import type { Player } from '../audio/player'
 import { useMidiKeyboard } from '../audio/useMidiKeyboard'
-import { MELODY_PARTS, useMixer } from '../audio/useMixer'
+import { useMixer, type Strip } from '../audio/useMixer'
 import { useHeardBeat, usePausedAt, usePlayer } from '../audio/usePlayer'
-import { arrange, BASE_BPM, type Part } from '../engine/arrange'
+import { arrange, BASE_BPM } from '../engine/arrange'
 import { defaultPatternForStyle, patternsForStyle, PIANO_PATTERNS } from '../engine/pianoPatterns'
 import type { Timeline } from '../engine/timeline'
 import { warmUpMidi } from '../engine/warmup'
@@ -25,7 +25,7 @@ import { Mixer } from '../ui/Mixer'
 import { Popover } from '../ui/Popover'
 import { Transport } from '../ui/Transport'
 import {
-  answerChart, canDictate, GUESS_CHOICES, judge, melodyAloneMidi, pickExcerpt, spellingOf, transposeGuesses,
+  answerChart, canDictate, GUESS_CHOICES, judge, pickExcerpt, spellingOf, transposeGuesses,
   type Alterations, type Excerpt, type Guess, type Guesses, type NoteResult,
 } from './melodicDictation'
 import { keyReferenceMidi, measureAt, referenceForKey, transposeFor, type KeyChoice, type KeyReference } from './nameProgression'
@@ -44,24 +44,24 @@ const BPM_RANGE: [number, number] = [40, 240]
 const MAX_REPEATS = 4
 const START_BPM = 100 // excerpts start at most this fast
 const NOTE_SOUND_MS = 450 // how long a placed note sounds
-const SOLO_PARTS: Part[] = ['melody', 'drums'] // band off: the melody, and the count-in
+// Your keyboard answers here: its own sound is enough, the app does not sound it at first
+const DICTATION_MUTES: Strip[] = ['keyboard']
 const SHEET_ZOOM = 1.6 // excerpts are short: the staff is drawn larger, to place notes precisely
 
 /** The settings of the exercise, kept in the browser. */
 interface DictationSettings {
   guesses: Guesses // how many notes to write
   chords: boolean // chord symbols written over the staff
-  band: boolean // the band plays along (else the melody alone, after a count-in)
   alterations: Alterations // with or without notes outside the key signature
   sound: boolean // a note sounds as it is placed (off: hearing it would give the answer away)
 }
-const DEFAULT_SETTINGS: DictationSettings = { guesses: 3, chords: false, band: true, alterations: 'any', sound: false }
+const DEFAULT_SETTINGS: DictationSettings = { guesses: 3, chords: false, alterations: 'any', sound: false }
 
 /** Whether stored settings are usable (they may be old or edited by hand). */
 function isSettings(value: unknown): value is DictationSettings {
   const v = value as Partial<DictationSettings> | null
   return !!v && GUESS_CHOICES.includes(v.guesses as Guesses) &&
-    typeof v.chords === 'boolean' && typeof v.band === 'boolean' && typeof v.sound === 'boolean' &&
+    typeof v.chords === 'boolean' && typeof v.sound === 'boolean' &&
     ['any', 'none', 'with'].includes(v.alterations as string)
 }
 
@@ -121,7 +121,7 @@ export function MelodicDictation() {
     setPosition(null)
     forgetPause()
   }, () => STYLES.map(warmUpMidi))
-  const mixer = useMixer(playerRef, readiness, { mode: 'melodic-dictation' })
+  const mixer = useMixer(playerRef, readiness, { mode: 'melodic-dictation', muted: DICTATION_MUTES })
 
   /** Stop whatever is playing; the next Play starts the excerpt over. */
   const stop = useCallback(() => {
@@ -193,18 +193,16 @@ export function MelodicDictation() {
   const style = getStyle(styleId)
 
   /**
-   * Play the excerpt (or the placed notes) alone after a count-in, or with the band. From
+   * Play the excerpt (or the placed notes) with the band, after a count-in (the Mixer says what is
+   * heard: muting the bass, piano and drums leaves the melody alone, still counted in). From
    * `fromSeconds` (MIDI time) it goes on where it is: a new band setting does not start it again.
    */
-  const playLine = async (which: 'excerpt' | 'mine' = 'excerpt', band = settings.band, opts = { styleId, patternId, repeats },
-    fromSeconds = 0) => {
+  const playLine = async (which: 'excerpt' | 'mine' = 'excerpt', opts = { styleId, patternId, repeats }, fromSeconds = 0) => {
     const player = playerRef.current
     if (!player || !excerpt || readiness.kind !== 'ready') return
     const line = which === 'excerpt' ? excerpt.chart : answerChart(excerpt, guesses, transpose)
     const lineStyle = getStyle(opts.styleId)
-    const { midi, timeline } = band
-      ? arrange(line, lineStyle, transpose, opts.repeats, { ending: false }, opts.patternId)
-      : melodyAloneMidi(line, lineStyle, transpose, opts.repeats)
+    const { midi, timeline } = arrange(line, lineStyle, transpose, opts.repeats, { ending: false }, opts.patternId)
     timelineRef.current = timeline
     forgetPause()
     await player.play(midi, fromSeconds)
@@ -213,7 +211,7 @@ export function MelodicDictation() {
   }
 
   /** Play the excerpt, going on from where it was paused. */
-  const playOrGoOn = () => void playLine('excerpt', settings.band, undefined, pausedAt ?? 0)
+  const playOrGoOn = () => void playLine('excerpt', undefined, pausedAt ?? 0)
 
   // A new excerpt plays at once, unless the browser still waits for a first tap (Play then starts it)
   useEffect(() => {
@@ -235,15 +233,15 @@ export function MelodicDictation() {
   }
 
   /**
-   * Change the band (style, pattern, repeats, band on or off): the sheet stays the same, so a
+   * Change the band (style, pattern, repeats): the sheet stays the same, so a
    * playing line goes on from where it is with the new band (no new count-in).
    */
-  const change = (patch: { styleId?: string; patternId?: string | null; repeats?: number }, band = settings.band) => {
+  const change = (patch: { styleId?: string; patternId?: string | null; repeats?: number }) => {
     const next = { styleId, patternId, repeats, ...patch }
     setStyleId(next.styleId)
     setPatternId(next.patternId)
     setRepeats(next.repeats)
-    if (playing === 'excerpt' || playing === 'mine') void playLine(playing, band, next, playerRef.current?.position ?? 0)
+    if (playing === 'excerpt' || playing === 'mine') void playLine(playing, next, playerRef.current?.position ?? 0)
   }
 
   /** Move the excerpt (and the notes placed so far) to another key. */
@@ -442,7 +440,7 @@ export function MelodicDictation() {
         <MidiButton keyboard={keyboard} delayCheck />
         <Popover id="dictation-options" className="share exercise-display" label="Options"
           title="Choose how many notes to guess, where excerpts come from and what is shown"
-          active={settings.chords || !settings.band || settings.sound || settings.alterations !== 'any'}>
+          active={settings.chords || settings.sound || settings.alterations !== 'any'}>
           {() => (
             <div className="share-panel">
               <label className="control">
@@ -470,13 +468,6 @@ export function MelodicDictation() {
               <button className="share-option" aria-pressed={settings.chords} onClick={() => setSettings({ chords: !settings.chords })}>
                 <span className="share-name">Show the chords {settings.chords ? 'On' : 'Off'}</span>
                 <span className="share-desc">Write the chord symbols over the staff while you write the notes.</span>
-              </button>
-              <button className="share-option" aria-pressed={settings.band} onClick={() => {
-                const next = setSettings({ band: !settings.band })
-                change({}, next.band)
-              }}>
-                <span className="share-name">Play with the band {settings.band ? 'On' : 'Off'}</span>
-                <span className="share-desc">Bass, piano and drums play the chords under the melody.</span>
               </button>
               <button className="share-option" aria-pressed={settings.sound} onClick={() => setSettings({ sound: !settings.sound })}>
                 <span className="share-name">Sound of placed notes {settings.sound ? 'On' : 'Off'}</span>
@@ -591,7 +582,7 @@ export function MelodicDictation() {
         maxChoruses={MAX_REPEATS}
         onChoruses={(n) => change({ repeats: n })}
       >
-        <Mixer {...mixer(style.comp.program)} parts={settings.band ? MELODY_PARTS : SOLO_PARTS} />
+        <Mixer {...mixer(style.comp.program)} />
       </Transport>
     </div>
   )

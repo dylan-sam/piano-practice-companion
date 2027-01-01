@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { BasicMIDI } from 'spessasynth_core'
 import { encodeWav } from '../src/audio/exportAudio'
 import { synthesize } from '../src/audio/synthesize'
+import { channelVolumes } from '../src/audio/useMixer'
 import { CHANNELS, type Part } from '../src/engine/arrange'
 import { conductorFor, exportMidi, trackFilename } from '../src/engine/exportTrack'
 import { PPQ } from '../src/engine/events'
@@ -67,7 +68,7 @@ describe('the band track download', () => {
     const rms = (samples: Float32Array) => Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length)
     const loud = await synthesize({ midi: exportMidi(short).slice().buffer, soundBank, volumes: {} }, () => {})
     expect(rms(loud.left)).toBeGreaterThan(0.001)
-    const zero = Object.fromEntries(Object.values(CHANNELS).map((channel) => [channel, 0]))
+    const zero = channelVolumes({ bass: 0, comp: 0, melody: 0, drums: 0 }, UNMUTED)
     const silent = await synthesize({ midi: exportMidi(short).slice().buffer, soundBank, volumes: zero }, () => {})
     expect(rms(silent.left)).toBeLessThan(rms(loud.left) / 100)
   }, 60_000)

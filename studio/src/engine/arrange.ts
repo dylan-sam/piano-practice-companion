@@ -9,7 +9,7 @@ import { generateComp, pedalChanges } from './comp'
 import { generatePianoPattern, PIANO_PATTERNS, usesWalkingBass } from './pianoPatterns'
 import type { PianoPattern } from './pianoPatterns'
 import { PPQ, toTicks, type NoteEvent } from './events'
-import { DRUM_CHANNEL, generateDrums } from './drums'
+import { COUNT_IN_CHANNEL, DRUM_CHANNEL, generateDrums } from './drums'
 import { writeMidi, type TrackSpec } from './midiWriter'
 import { buildTimeline, type PracticeOptions, type Timeline } from './timeline'
 import { melodyEvents } from './melody'
@@ -72,6 +72,18 @@ export function bassEventsForStyle(
 }
 
 /**
+ * The drum kit's tracks from its events: the drums, and the count-in on a percussion channel of
+ * its own, so muting the drums in the Mixer still leaves the band counted in.
+ */
+export function drumTracks(style: StyleDefinition, reverb: number, events: NoteEvent[]): TrackSpec[] {
+  const clicks = events.filter((event) => event.channel === COUNT_IN_CHANNEL)
+  return [
+    { name: 'Drums', channel: CHANNELS.drums, program: style.drums.kit, pan: 64, reverb, events: events.filter((event) => event.channel !== COUNT_IN_CHANNEL) },
+    ...(clicks.length ? [{ name: 'Count-in', channel: COUNT_IN_CHANNEL, program: style.drums.kit, drums: true, pan: 64, reverb, events: clicks }] : []),
+  ]
+}
+
+/**
  * Render a chart into separate bass, comp and drum MIDI tracks, plus its melody when it has one
  * (unless `parts.melody` is false: the chord screens, where the player plays over the chords).
  */
@@ -116,15 +128,9 @@ export function arrange(
       events: comp,
       pedal: style.comp.pedal ? pedalChanges(comp, timeline.slots) : undefined,
     },
-    {
-      name: 'Drums',
-      channel: CHANNELS.drums,
-      program: style.drums.kit,
-      pan: 64,
-      reverb: 12,
+    ...drumTracks(style, 12,
       // With more than one chorus, a swing drummer keeps the head on the hi-hat and the solos on the ride
-      events: generateDrums(timeline.bars, style.drums, swing, timeline.clicks, compound.drums, choruses > 1 ? headDrums(style) : undefined),
-    },
+      generateDrums(timeline.bars, style.drums, swing, timeline.clicks, compound.drums, choruses > 1 ? headDrums(style) : undefined)),
     ...(chart.melody?.notes.length && parts.melody !== false ? [{
       name: 'Melody',
       channel: CHANNELS.melody,

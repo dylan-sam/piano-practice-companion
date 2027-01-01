@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { barReadout } from './readingText'
 import type { Player } from '../audio/player'
 import { useHeardBeat, usePausedAt, usePlayer } from '../audio/usePlayer'
-import { useMixer } from '../audio/useMixer'
+import { useMixer, type Strip } from '../audio/useMixer'
 import { Mixer } from '../ui/Mixer'
 import { Popover } from '../ui/Popover'
 import { TopbarMenu } from '../ui/TopbarMenu'
@@ -35,6 +35,8 @@ import { LessonDone } from '../lessons/LessonDone'
 import { countAnswer } from '../library/practiceLog'
 
 const STORAGE = 'eartraining:name-progression'
+// The progressions have no melody: the Melody strip is muted at first
+const NO_MELODY: Strip[] = ['melody']
 const BPM_RANGE: [number, number] = [40, 240]
 const MAX_REPEATS = 4
 
@@ -116,7 +118,7 @@ export function NameProgression() {
     },
     () => STYLES.map(warmUpMidi),
   )
-  const mixer = useMixer(playerRef, readiness, { mode: 'name-progression' })
+  const mixer = useMixer(playerRef, readiness, { mode: 'name-progression', muted: NO_MELODY })
 
 
 

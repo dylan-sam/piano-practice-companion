@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Part } from '../engine/arrange'
-import { BAND_PARTS, SYNC_RANGE } from '../audio/useMixer'
+import { STRIPS, SYNC_RANGE, type Strip } from '../audio/useMixer'
 import { Popover } from './Popover'
 import { DelayCheck } from './DelayCheck'
 import { MELODY_INSTRUMENTS, type MelodyInstrument } from '../audio/melodyInstrument'
 
 interface MixerProps {
-  parts?: Part[] // omit an instrument that is not part of this exercise
-  labels: Record<Part, string>
-  volumes: Record<Part, number>
-  muted: Record<Part, boolean>
-  onVolume: (part: Part, volume: number) => void
-  onMute: (part: Part) => void
+  labels: Record<Strip, string>
+  volumes: Record<Strip, number>
+  muted: Record<Strip, boolean>
+  defaults?: Record<Strip, boolean> // the screen's own mutes: the Mixer button is lit when they are changed
+  onVolume: (strip: Strip, volume: number) => void
+  onMute: (strip: Strip) => void
   master: number
   masterMuted: boolean
   onMaster: (volume: number) => void
@@ -41,15 +40,17 @@ function MelodyMenu({ label, instrument, onChoose }: { label: string; instrument
   )
 }
 
-/** Mix the instrument parts offered by the current screen (the melody's instrument chosen from its name) and the Sync. */
-export function Mixer({ parts = BAND_PARTS, labels, volumes, muted, onVolume, onMute, master, masterMuted, onMaster, onMasterMute,
+/**
+ * Mix the band's parts and your MIDI keyboard (the same strips on every screen, some muted at first
+ * by the screen), the master volume and the Sync. The melody's instrument is chosen from its name.
+ */
+export function Mixer({ labels, volumes, muted, defaults, onVolume, onMute, master, masterMuted, onMaster, onMasterMute,
   sync, onSync, playClicks, level, melodyInstrument, onMelodyInstrument }: MixerProps) {
-  const strips: Part[] = parts
   return (
     <Popover
       id="mixer"
       className="band"
-      active={parts.some((p) => muted[p]) || masterMuted || sync !== 0}
+      active={STRIPS.some((strip) => muted[strip] !== (defaults?.[strip] ?? false)) || masterMuted || sync !== 0}
       label={
         <>
           <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -62,7 +63,7 @@ export function Mixer({ parts = BAND_PARTS, labels, volumes, muted, onVolume, on
     >
       {() => (
         <div className="mixer" aria-label="Mixer">
-          {strips.map((part) => (
+          {STRIPS.map((part) => (
             <div key={part} className={`strip${muted[part] ? ' strip-muted' : ''}`}>
               {part === 'melody' && melodyInstrument && onMelodyInstrument
                 ? <MelodyMenu label={labels[part]} instrument={melodyInstrument} onChoose={onMelodyInstrument} />

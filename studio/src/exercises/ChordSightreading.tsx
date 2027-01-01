@@ -5,10 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { barReadout } from './readingText'
 import type { Player } from '../audio/player'
 import { useMidiKeyboard } from '../audio/useMidiKeyboard'
-import { useMixer } from '../audio/useMixer'
+import { useMixer, type Strip } from '../audio/useMixer'
 import { useHeardBeat, usePausedAt, usePlayer } from '../audio/usePlayer'
 import { arrange, BASE_BPM, type Arrangement } from '../engine/arrange'
-import { BASS_PATTERNS, defaultBassPatternForStyle, type BassPatternId } from '../engine/bassPatterns'
+import { defaultPatternForStyle, patternsForStyle, PIANO_PATTERNS } from '../engine/pianoPatterns'
 import { barAtBeat, slotAtBeat, chorusKeyOffset, nextChorusPreview, type Slot, type Timeline } from '../engine/timeline'
 import { warmUpMidi } from '../engine/warmup'
 import { reportError } from '../errorReports'
@@ -61,10 +61,10 @@ type Feedback = Record<string, 'correct' | 'missed'>
 
 const SEVENTHS_KEY = 'eartraining:sightreading:sevenths' // percent of 7th-chord versions
 const VOICING_KEY = 'eartraining:sightreading:voicing' // how chords must be voiced (voicing drills)
-// Chord Sightreading: you play the chords (the band's piano is muted for a MIDI keyboard)
-const CHORDS_PLAYED = { melody: false, chords: true }
+// Chord Sightreading: you play the chords. The band's piano, the melody (there is none) and your
+// keyboard's sound in the app are muted at first
+const CHORD_MUTES: Strip[] = ['comp', 'melody', 'keyboard']
 const INFINITE_GOAL_CHORDS = 16 // a line reaches a lesson's target after this many chords judged
-const MIDI_PARTS = ['bass', 'drums'] as const
 // The three sources of chords
 const SOURCES: { id: SourceMode; text: string }[] = [
   { id: 'pick', text: 'Pick a song' }, { id: 'random', text: 'Random song' }, { id: 'infinite', text: 'Infinite progressions' },
@@ -75,15 +75,17 @@ interface PreparedChunk {
   line: InfiniteLine
   arrangement: Arrangement
   styleId: string
-  patternId: BassPatternId
+  patternId: string | null
 }
 
-/** Arrange a chart for bass and drums only (a lead sheet's melody left out), keeping its full chord timeline. */
-function arrangeForReading(chart: ChartData, styleId: string, patternId: BassPatternId, transpose: number,
+/**
+ * Arrange a chart for the band with the piano pattern chosen (a lead sheet's melody left out),
+ * keeping its full chord timeline. The piano is muted at first in the Mixer: you play the chords.
+ */
+function arrangeForReading(chart: ChartData, styleId: string, patternId: string | null, transpose: number,
   choruses: number, practice: PracticeSettings, countIn: boolean): Arrangement {
   return arrange(chart, getStyle(styleId), transpose, choruses,
-    { ...practiceOptions(practice), ending: false, countIn },
-    null, { comp: false, bassPatternId: patternId, melody: false })
+    { ...practiceOptions(practice), ending: false, countIn }, patternId, { melody: false })
 }
 
 /** Whether a stored value is a voicing drill. */
@@ -123,7 +125,7 @@ export function ChordSightreading() {
   const seventhsRef = useRef(sevenths) // read when a chunk is prepared, so a new value applies at once
   const [voicing, setVoicing] = useState<Voicing>(() => loadJson(VOICING_KEY, 'any', isVoicing))
   const voicingRef = useRef(voicing) // read by every new judge, so a new voicing applies to the next chords
-  const band = useBand<BassPatternId>(defaultBassPatternForStyle, BPM_RANGE)
+  const band = useBand<string | null>(defaultPatternForStyle, BPM_RANGE)
   const { styleId, patternId, keyChoice, setKeyChoice, transpose, setTranspose, bpm, setBpm, choruses, setChoruses, practice, setPractice } = band
 
   const source = useSongSource({
@@ -140,7 +142,7 @@ export function ChordSightreading() {
   useEffect(() => {
     if (lesson?.voicing) changeVoicing(lesson.voicing, false)
     if (lesson?.bpm) setBpm(lesson.bpm)
-    if (lesson?.style && STYLES.some((item) => item.id === lesson.style)) band.set({ styleId: lesson.style, patternId: defaultBassPatternForStyle(lesson.style) })
+    if (lesson?.style && STYLES.some((item) => item.id === lesson.style)) band.set({ styleId: lesson.style, patternId: defaultPatternForStyle(lesson.style) })
     if (lesson?.infinite) source.chooseMode('infinite')
     // Once, when the screen opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -271,7 +273,7 @@ export function ChordSightreading() {
   }, [styleId, patternId, transpose, choruses, practice, bpm, endless, forgetPause, clearBarMistakes, whileStarting])
 
   /** Generate and arrange the chunk after the playing one, while the band plays. */
-  const prepareNext = useCallback((after: InfiniteLine, nextStyle: string, nextPattern: BassPatternId) => {
+  const prepareNext = useCallback((after: InfiniteLine, nextStyle: string, nextPattern: string | null) => {
     endless.prepare(null)
     window.setTimeout(() => {
       if (!bank || !endless.goesOn.current || infiniteRef.current !== after) return
@@ -329,7 +331,7 @@ export function ChordSightreading() {
     // Normally the next chunk starts just before this one ends; this covers a missed switch
     if (endless.missed()) void switchToNext()
   }, () => STYLES.map(warmUpMidi))
-  const mixer = useMixer(playerRef, readiness, { mode: 'chord-sightreading', mutedAtFirst: lesson?.mute, played: CHORDS_PLAYED })
+  const mixer = useMixer(playerRef, readiness, { mode: 'chord-sightreading', mutedAtFirst: lesson?.mute, muted: CHORD_MUTES })
   const mixerProps = mixer(style.comp.program)
 
   useEffect(() => {
@@ -410,10 +412,10 @@ export function ChordSightreading() {
   }
 
   /**
-   * Arrange again when a sound-affecting control changes: a new style, bass pattern or number of
+   * Arrange again when a sound-affecting control changes: a new style, piano pattern or number of
    * choruses goes on from where the band is, other changes start the chart again.
    */
-  function changeArrangement(nextStyle: string, nextPattern: BassPatternId, nextTranspose: number,
+  function changeArrangement(nextStyle: string, nextPattern: string | null, nextTranspose: number,
     nextChoruses = choruses, nextPractice = practice) {
     band.set({ styleId: nextStyle, patternId: nextPattern, transpose: nextTranspose, choruses: nextChoruses, practice: nextPractice })
     const player = playerRef.current
@@ -421,7 +423,7 @@ export function ChordSightreading() {
     const soundOnly = nextTranspose === transpose && nextPractice === practice
     if (!soundOnly && !playing) forgetPause() // a paused band starts a changed sheet from its beginning
     if (playing && chart && player) {
-      // A new style or bass pattern goes on from where the band is, with the chunk's own count-in;
+      // A new style or piano pattern goes on from where the band is, with the chunk's own count-in;
       // an infinite line's chunk is always arranged as it was made (one chorus, no keys or loop)
       if (soundOnly) finalizeThrough(player.heardPosition * BASE_BPM / 60)
       const endlessChunk = mode === 'infinite'
@@ -589,11 +591,9 @@ export function ChordSightreading() {
           : mode === 'infinite' ? void startInfinite() : void startPlayback(chart)}
         paused={pausedAt !== null} onRestart={() => mode === 'infinite' ? void startInfinite() : void startPlayback(chart)}
         position={positionLabel} styleId={styleId}
-        onStyle={(id) => { band.styleTempo(id, playing || pausedAt !== null); changeArrangement(id, defaultBassPatternForStyle(id), transpose) }}
-        pianoPatternId={patternId} pianoPatterns={BASS_PATTERNS}
-        onPianoPattern={(id) => changeArrangement(styleId,
-          BASS_PATTERNS.find((pattern) => pattern.id === id)?.id ?? defaultBassPatternForStyle(styleId), transpose)}
-        patternLabel="Bass pattern" showDefaultPattern={false}
+        onStyle={(id) => { band.styleTempo(id, playing || pausedAt !== null); changeArrangement(id, defaultPatternForStyle(id), transpose) }}
+        pianoPatternId={patternId} pianoPatterns={patternsForStyle(styleId).length ? patternsForStyle(styleId) : PIANO_PATTERNS}
+        onPianoPattern={(id) => changeArrangement(styleId, id, transpose)}
         keyPc={keyPc} onKey={(pc) => chooseKey(pc)}
         keyControl={<KeyChoiceControl choice={keyChoice} onChoose={chooseKey} sourceKey={tune?.chart.key ?? null}
           currentKey={keyPc} fixed={mode === 'infinite' ? 'Changes with the progression' : undefined} />}
@@ -605,7 +605,7 @@ export function ChordSightreading() {
           onChange={changePractice}
           onPickLoop={loopPicking.start} />
         {mode !== 'infinite' && <Substitutions practice={practice} onChange={changePractice} />}
-        <Mixer {...mixerProps} parts={[...MIDI_PARTS]} />
+        <Mixer {...mixerProps} />
       </Transport>}
       <ImportDialog open={source.importOpen} onClose={() => source.setImportOpen(false)} sources={CHORD_SOURCES}
         onImported={(added) => source.imported(added)} />

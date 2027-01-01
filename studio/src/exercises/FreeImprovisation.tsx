@@ -12,7 +12,7 @@ import { useDisplayMode } from '../ui/display'
 import { barReadout } from './readingText'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Player } from '../audio/player'
-import { BAND_PARTS, useMixer } from '../audio/useMixer'
+import { useMixer, type Strip } from '../audio/useMixer'
 import { useMidiKeyboard } from '../audio/useMidiKeyboard'
 import { useHeardBeat, usePausedAt, usePlayer } from '../audio/usePlayer'
 import { BASE_BPM, type Arrangement } from '../engine/arrange'
@@ -63,6 +63,8 @@ import { useEndlessLine } from './useEndlessLine'
 import { useProgressionSources, useSongSource, type SourceMode } from './useSongSource'
 import { useStarting } from './useStarting'
 
+// There is no melody here, and your keyboard's own sound is enough: both are muted at first
+const IMPRO_MUTES: Strip[] = ['melody', 'keyboard']
 const CHUNK_GROUPS = 12 // progressions in each sheet of an infinite line
 const CHECK_KEY = 'eartraining:impro-check' // Lesson scales only, kept on this device
 const SOURCES: { id: SourceMode; text: string }[] = [
@@ -227,7 +229,7 @@ export function FreeImprovisation() {
     forgetPause()
     if (endless.missed()) void switchToNext()
   }, () => STYLES.map(warmUpMidi))
-  const mixer = useMixer(playerRef, readiness, { mode: 'free-improvisation', mutedAtFirst: lesson?.mute })
+  const mixer = useMixer(playerRef, readiness, { mode: 'free-improvisation', muted: IMPRO_MUTES, mutedAtFirst: lesson?.mute })
   useEffect(() => { playerRef.current?.setRate(liveBpm / BASE_BPM) }, [liveBpm])
 
   useHeardBeat(playing, playerRef, (current) => {
@@ -460,7 +462,7 @@ export function FreeImprovisation() {
         <ChordHelperButton helper={chordHelper} />
         <Practice chart={chords} settings={practice} onChange={changePractice} onPickLoop={loopPicking.start} endless={mode === 'infinite'} />
         {mode !== 'infinite' && <Substitutions practice={practice} onChange={changePractice} />}
-        <Mixer {...mixer(style.comp.program)} parts={BAND_PARTS} />
+        <Mixer {...mixer(style.comp.program)} />
       </Transport>}
       <ImportDialog open={source.importOpen} onClose={() => source.setImportOpen(false)} sources={CHORD_SOURCES}
         onImported={(added) => source.imported(added)} />

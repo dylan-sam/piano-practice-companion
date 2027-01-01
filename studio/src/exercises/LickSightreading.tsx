@@ -3,7 +3,7 @@ import { Recordings } from '../ui/Recordings'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDisplayMode } from '../ui/display'
 import type { Player } from '../audio/player'
-import { MELODY_PARTS, useMixer } from '../audio/useMixer'
+import { readingMutes, useMixer } from '../audio/useMixer'
 import { useHeardBeat, usePausedAt, usePlayer } from '../audio/usePlayer'
 import { BASE_BPM, type Arrangement } from '../engine/arrange'
 import type { MelodyOccurrence } from '../engine/melody'
@@ -287,9 +287,9 @@ export function LickSightreading() {
     forgetPause()
     if (endless.missed()) void switchToNext()
   }, () => STYLES.map(warmUpMidi))
-  // What Scoring checks is muted in the band once a keyboard is connected (the keyboard sounds it)
+  // What Scoring checks is muted at first in the band, and the keyboard's sound in the app (you play it)
   const mixer = useMixer(playerRef, readiness, { mode: 'lick-sightreading', mutedAtFirst: lesson?.mute,
-    played: { melody: checksMelody(checkMode(settings)), chords: checksChords(checkMode(settings)) } })
+    muted: readingMutes({ melody: checksMelody(checkMode(settings)), chords: checksChords(checkMode(settings)) }) })
   const mixerProps = mixer(getStyle(styleId).comp.program)
   // The lesson's target: a whole song judged, or enough of an infinite line, right enough and fast enough
   const count = readingCount(reading)
@@ -543,7 +543,7 @@ export function LickSightreading() {
           onChange={changePractice}
           onPickLoop={loopPicking.start} />
         {mode !== 'infinite' && <Substitutions practice={practice} onChange={changePractice} />}
-        <Mixer {...mixerProps} parts={MELODY_PARTS} />
+        <Mixer {...mixerProps} />
       </Transport>}
       <ImportDialog open={source.importOpen} onClose={() => source.setImportOpen(false)} sources={CHORD_SOURCES}
         onImported={(added) => source.imported(added)} />

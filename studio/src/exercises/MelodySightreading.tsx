@@ -3,7 +3,7 @@ import { useRecordings } from '../audio/useRecordings'
 import { Recordings } from '../ui/Recordings'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Player } from '../audio/player'
-import { MELODY_PARTS, useMixer } from '../audio/useMixer'
+import { readingMutes, useMixer } from '../audio/useMixer'
 import { useHeardBeat, usePausedAt, usePlayer } from '../audio/usePlayer'
 import { BASE_BPM } from '../engine/arrange'
 import { defaultPatternForStyle, patternsForStyle, PIANO_PATTERNS } from '../engine/pianoPatterns'
@@ -189,9 +189,9 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
     setPlaying(false)
     forgetPause()
   }, () => STYLES.map(warmUpMidi))
-  // What Scoring checks is muted in the band once a keyboard is connected (the keyboard sounds it)
+  // What Scoring checks is muted at first in the band, and the keyboard's sound in the app (you play it)
   const mixer = useMixer(playerRef, readiness, { mode: `${kind}-sightreading`, mutedAtFirst: lesson?.mute,
-    played: { melody: checksMelody(checkMode(settings)), chords: checksChords(checkMode(settings)) } })
+    muted: readingMutes({ melody: checksMelody(checkMode(settings)), chords: checksChords(checkMode(settings)) }) })
   const mixerProps = mixer(getStyle(styleId).comp.program)
   // The lesson's target: the whole piece judged, right enough, fast enough
   const count = readingCount(reading)
@@ -379,7 +379,7 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
           onChange={changePractice}
           onPickLoop={loopPicking.start} />
         <Substitutions practice={practice} onChange={changePractice} />
-        <Mixer {...mixerProps} parts={MELODY_PARTS} />
+        <Mixer {...mixerProps} />
       </Transport>}
       {kind === 'lead-sheets' && <ImportDialog open={source.importOpen} onClose={() => source.setImportOpen(false)}
         sources={LEAD_SOURCES} onImported={(added) => source.imported(added, readable(kind))} />}

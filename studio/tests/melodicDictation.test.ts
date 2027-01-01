@@ -7,10 +7,9 @@ import { melodyToAbc } from '../src/music/abc'
 import { diatonicStep, moveBySteps, nearestLetter, noteAtPosition, positionOf, signatureKey, spelledName, spelledPitch } from '../src/music/staff'
 import { parseStudioPlaylists } from '../src/library/playlistExport'
 import type { Tune } from '../src/music/songs'
-import { getStyle } from '../src/styles'
 import { DEFAULT_DISPLAY } from '../src/ui/display'
 import {
-  alteredNotes, answerChart, cutExcerpt, excerptAt, canDictate, hiddenRun, judge, MAX_ALL_NOTES, MAX_BARS, melodyAloneMidi, pickExcerpt,
+  alteredNotes, answerChart, cutExcerpt, excerptAt, canDictate, hiddenRun, judge, MAX_ALL_NOTES, MAX_BARS, pickExcerpt,
   transposeGuesses, type Excerpt,
 } from '../src/exercises/melodicDictation'
 import { makeLickChart, parseChords, parseNotes } from '../src/exercises/builder/lickCharts'
@@ -148,11 +147,6 @@ describe('answers', () => {
     expect(transposeGuesses({ 1: { pitch: 62, spelled: { letter: 'D', accidental: 0, octave: 4 } } }, 3)).toEqual({ 1: { pitch: 65 } })
   })
 
-  it('play the melody alone after a count-in', () => {
-    const { midi, timeline } = melodyAloneMidi(chart, getStyle('swing'), 0, 1)
-    expect(new TextDecoder().decode(midi.slice(0, 4))).toBe('MThd')
-    expect(timeline.countIn).toBe(8)
-  })
 })
 
 describe('writing hidden and placed notes', () => {
