@@ -1,16 +1,12 @@
-// Playlists in two places: the Playlists panel of the song list (make a playlist, show one, rename
-// one, delete one with all its songs, only those in no other playlist, or none) and the Manage
-// playlists dialog of Edit Song (tick the playlists the song is in, or make one with it). The App
-// Playlist is listed first in the panel; it cannot be renamed, and deleting it only hides it.
+// The parts of the playlists shared by the library menu (ui/LibraryMenu.tsx: make a playlist,
+// delete one with all its songs, only those in no other playlist, or none) and the Manage playlists
+// dialog of Edit Song (tick the playlists the song is in, or make one with it).
 
-import { RenameField } from './RenameField'
 import { useState } from 'react'
 import {
-  createPlaylist, DEFAULT_PLAYLIST_ID, DEFAULT_PLAYLIST_NAME, defaultHidden, deletePlaylist, hideDefaultPlaylist, renamePlaylist,
-  songsOf, songsToDelete, togglePlaylist, useHiddenSongs, usePlaylists, type Playlist, type PlaylistSongs,
+  createPlaylist, songsToDelete, togglePlaylist, usePlaylists, type Playlist, type PlaylistSongs,
 } from '../library/playlists'
 import type { Tune } from '../music/songs'
-import { Icon } from './Icon'
 
 /** The box ticking a song in a playlist. */
 function Tick({ list, song, onDeleted }: { list: Playlist; song: Tune | null; onDeleted?: (ids: string[]) => void }) {
@@ -57,73 +53,8 @@ export function PlaylistTicks({ song, onDeleted }: { song: Tune; onDeleted?: (id
   )
 }
 
-/** The panel of the song list. */
-export function PlaylistPanel({ tunes, shownId, onShow, onTunesDeleted, onClose }: {
-  tunes: Tune[] // the songs of the screen
-  shownId: string // the playlist shown in the list
-  onShow: (id: string) => void
-  onTunesDeleted?: (ids: string[]) => void
-  onClose: () => void
-}) {
-  const playlists = usePlaylists()
-  const [deleting, setDeleting] = useState('') // the playlist whose trash was pressed: what about its songs?
-  const [renaming, setRenaming] = useState('') // the playlist whose pencil was pressed: its name is being edited
-  const hidden = useHiddenSongs()
-
-  /** Delete a playlist, with all its songs, those in no other playlist, or none. */
-  const remove = async (list: Playlist, songs: PlaylistSongs) => {
-    setDeleting('')
-    const gone = await deletePlaylist(list.id, tunes, songs)
-    if (gone.length) onTunesDeleted?.(gone)
-    if (shownId === list.id) onShow(DEFAULT_PLAYLIST_ID)
-  }
-
-  return (
-    <section className="playlist-panel" aria-label="Playlists">
-      <div className="playlist-panel-head">
-        <strong>Playlists</strong>
-        <button className="library-import" onClick={onClose}>Close</button>
-      </div>
-      <p className="library-more">Make, show, rename or delete playlists here. To put a song in a playlist, open it, then use <b>Edit Song &gt; Manage playlists</b>.</p>
-      <ul className="playlist-list">
-        {!defaultHidden(hidden) && <li>
-          <button className="link-button playlist-name" onClick={() => onShow(DEFAULT_PLAYLIST_ID)} aria-current={shownId === DEFAULT_PLAYLIST_ID ? 'true' : undefined}>
-            {DEFAULT_PLAYLIST_NAME}
-          </button>
-          <span />
-          <span />
-          <button className="tune-remove" aria-label={`Delete ${DEFAULT_PLAYLIST_NAME}`} title={`Delete ${DEFAULT_PLAYLIST_NAME} (it is only hidden)`}
-            onClick={() => { if (window.confirm(`Delete the ${DEFAULT_PLAYLIST_NAME}? Its songs are only hidden. The lessons and exercises still use them, and Restore all default songs (main menu) brings it back.`)) hideDefaultPlaylist() }}>
-            <Icon name="trash" />
-          </button>
-        </li>}
-        {playlists.map((list) => (
-          <li key={list.id}>
-            {renaming === list.id ? <RenameField name={list.name} onRename={(name) => renamePlaylist(list.id, name)} onDone={() => setRenaming('')} /> : <>
-              <button className="link-button playlist-name" onClick={() => onShow(list.id)} aria-current={shownId === list.id ? 'true' : undefined}>
-                {list.name}
-              </button>
-              <span className="library-count">{songsOf(list, tunes).length}</span>
-              <button className="tune-remove tune-rename" aria-label={`Rename ${list.name}`} title={`Rename ${list.name}`}
-                onClick={() => { setDeleting(''); setRenaming(list.id) }}>
-                <Icon name="pencil" />
-              </button>
-              <button className="tune-remove" aria-label={`Delete ${list.name}`} title={`Delete ${list.name}`} aria-expanded={deleting === list.id}
-                onClick={() => { setRenaming(''); setDeleting(deleting === list.id ? '' : list.id) }}>
-                <Icon name="trash" />
-              </button>
-            </>}
-            {deleting === list.id && <DeleteChoices list={list} tunes={tunes} onChoose={(songs) => void remove(list, songs)} onCancel={() => setDeleting('')} />}
-          </li>
-        ))}
-      </ul>
-      <NewPlaylist song={null} onMade={(list) => onShow(list.id)} />
-    </section>
-  )
-}
-
 /** What to do with a deleted playlist's songs: delete all of them, only those in no other playlist, or none. */
-function DeleteChoices({ list, tunes, onChoose, onCancel }: {
+export function DeleteChoices({ list, tunes, onChoose, onCancel }: {
   list: Playlist
   tunes: Tune[]
   onChoose: (songs: PlaylistSongs) => void

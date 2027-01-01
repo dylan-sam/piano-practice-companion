@@ -251,7 +251,7 @@ button:disabled {
   min-width: 0;
 }
 
-/* Playlists, New and Import share the width of the list */
+/* New and Import share the width of the list */
 .library-actions > .library-import {
   flex: 1 1 0;
   justify-content: center;
@@ -391,6 +391,8 @@ button:disabled {
   width: 100%;
   margin-bottom: 8px;
 }
+/* The Categories and Progressions filters keep the same space below them as Sort by and Search by */
+.library-main > .check-filter { margin-bottom: 8px; }
 
 /* ---------- Lead sheet ---------- */
 
@@ -4595,37 +4597,176 @@ input.fader::-moz-range-thumb {
   .lesson-page-actions .button { flex: 1 1 100%; justify-content: center; }
 }
 
-/* ---------- Playlists: the chooser and the panel of the song list, the import and save targets, the export ---------- */
-.library-playlist { width: 100%; margin-bottom: 8px; }
-.playlist-panel {
-  margin: 0 0 10px;
-  padding: 10px;
+/* ---------- The library menu (ui/LibraryMenu.tsx), the playlists of Manage playlists, the import and save targets, the export ---------- */
+/* The song list under the menu: a column, nothing in it shrinking */
+.library-main { display: flex; flex-direction: column; min-width: 0; }
+.library-main > * { flex: none; }
+.library-menu { margin: 0 0 10px; }
+/* Narrower screens: the menu folds behind a button naming the list shown */
+.library-menu-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--paper);
+  border-radius: 6px;
+  background: var(--control);
+  font-size: 13px;
+  cursor: pointer;
 }
-.playlist-panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-.playlist-panel .library-more { margin: 4px 0 8px; }
+.library-menu-toggle { text-align: left; }
+.library-menu-toggle:hover { border-color: var(--ink-2); }
+.library-menu-toggle .library-menu-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.library-menu-fold { color: var(--muted); }
+.library-menu-body { padding: 6px 0 8px; border-bottom: 1px solid var(--line); }
+.library-menu-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+/* A list: its icon, name and number of songs; the list shown has its pencil and trash beside it */
+.library-menu-item { display: flex; flex-wrap: wrap; align-items: center; }
+.library-menu-button {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.library-menu-button:hover { background: var(--control); }
+.library-menu-button[aria-current='true'] { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); font-weight: 600; }
+/* A song dragged over a list it can be added to */
+.library-menu-button.library-menu-over { box-shadow: inset 0 0 0 2px var(--accent); }
+.library-menu .icon { width: 16px; height: 16px; }
+.library-menu-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.library-menu-count { flex: none; color: var(--muted); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.library-menu-actions { display: flex; flex: none; }
+.library-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 10px 0 2px;
+  padding: 0 0 0 8px;
+  color: var(--muted);
+  font: 600 12px/1.4 var(--sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.library-menu .playlist-new { margin: 4px 0 6px; }
+.library-menu .playlist-rename { flex: 1 1 100%; padding: 2px 0; }
+.library-menu .playlist-delete { flex: 1 1 100%; padding: 4px 8px 8px; }
+.library-menu .library-more { padding: 6px 8px 0; }
+/* A song's star: filled when the song is in Favorites */
+.tune-star:hover { color: var(--accent); }
+.tune-star[aria-pressed='true'] { color: var(--accent); }
+.tune-star[aria-pressed='true'] .icon { fill: currentColor; }
+
+/* The arrow that reduces the menu to a bar of icons: wide screens only */
+.library-menu-reduce { display: none; }
+
+/* The search: Search by, the box, then the recent searches or the chords read */
+.song-search { position: relative; }
+.song-search-recent,
+.song-search-chords {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: -2px 0 8px;
+}
+.song-search-note { flex: 1 1 100%; color: var(--muted); font-size: 12px; }
+.song-search-chip {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--control);
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+.song-search-chip:hover { border-color: var(--ink-2); }
+.song-search-by { color: var(--muted); }
+.song-search-read { display: flex; flex-wrap: wrap; gap: 4px; }
+.song-search-chord {
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font: 600 13px/1.5 var(--sans);
+}
+.song-search-unknown { color: var(--muted); font-weight: 400; text-decoration: line-through; }
+
+/* Wide screens: the menu is a column of its own beside the songs, always open */
+@media (min-width: 1760px) and (min-height: 501px) {
+  .library-menu-reduce {
+    display: block;
+    margin: 0 0 4px auto;
+    padding: 0 8px;
+    height: 24px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .library-menu-reduce:hover { background: var(--control); color: var(--ink); }
+  /* Reduced: a narrow bar of the lists' icons, each named on hover */
+  .library.library-has-menu:has(> .library-menu-reduced) { width: 316px; grid-template-columns: 40px minmax(0, 1fr); }
+  .library-menu-reduced .library-menu-reduce { margin: 0 auto 4px; }
+  .library-menu-reduced .library-menu-button { justify-content: center; padding: 7px 0; }
+  .library-menu-reduced .library-menu-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .library-menu-reduced .library-menu-count,
+  .library-menu-reduced .library-menu-actions,
+  .library-menu-reduced .playlist-new,
+  .library-menu-reduced .playlist-delete,
+  .library-menu-reduced .playlist-rename,
+  .library-menu-reduced .library-more { display: none; }
+  .library-menu-reduced .library-menu-head { margin: 6px 0; padding: 0; height: 1px; background: var(--line); overflow: hidden; }
+  .library-menu-reduced .library-menu-head > * { display: none; }
+  .workspace { grid-template-columns: auto minmax(0, 1fr); }
+  .library { width: 248px; }
+  .library.library-has-menu {
+    width: 460px;
+    display: grid;
+    grid-template-columns: 184px minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: start;
+  }
+  .library-has-menu > .library-menu { position: sticky; top: 0; margin: 0; }
+  .library-menu-toggle { display: none; }
+  .library-menu-body[hidden] { display: block; }
+  .library-menu-body { padding-top: 0; border-bottom: 0; }
+}
+
 .playlist-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
-/* A playlist: its name (wrapping), its number of songs, its pencil and its trash, inside the panel;
-   in Manage playlists, its box and its name */
+/* A playlist of Manage playlists: its box and its name */
 .playlist-list li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: 16px minmax(0, 1fr);
   align-items: center;
   column-gap: 6px;
   min-height: 30px;
 }
 .playlist-name { min-width: 0; text-align: left; overflow-wrap: anywhere; }
-.playlist-list.playlist-ticks li { grid-template-columns: 16px minmax(0, 1fr); }
-.playlist-list .library-count { margin: 0; }
-.playlist-list .link-button[aria-current='true'] { font-weight: 600; }
-.playlist-list .library-more { margin: 0; }
 .playlist-check { flex: none; width: 16px; text-align: center; color: var(--muted); }
 .playlist-new { display: flex; gap: 6px; }
 .playlist-new .library-search { flex: 1 1 auto; min-width: 0; margin: 0; }
 
-/* A song of one of the person's playlists: its remove button beside it */
+/* A song of the list: its star and, in one of the person's playlists, its remove button beside it */
 .tune-row { display: flex; align-items: center; flex-wrap: wrap; }
 .tune-row > .library-group { flex: 1 1 100%; }
 .tune-row > .tune { flex: 1 1 0; min-width: 0; }
@@ -4646,7 +4787,6 @@ input.fader::-moz-range-thumb {
 .playlist-rename { grid-column: 1 / -1; display: flex; gap: 6px; min-width: 0; }
 .playlist-rename .library-search { flex: 1 1 auto; min-width: 0; margin: 0; }
 .tune-remove .icon { width: 16px; height: 16px; vertical-align: middle; }
-.playlist-list .library-remove-confirm { flex: none; }
 
 .import-targets { display: grid; gap: 10px; }
 .import-target { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 10px; margin: 0; display: grid; gap: 6px; }

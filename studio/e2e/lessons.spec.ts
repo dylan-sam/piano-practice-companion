@@ -4,7 +4,7 @@
 // A Baroque prelude step (Unit 11) shows its voices on a grand staff and judges its chords.
 
 import { expect, test } from '@playwright/test'
-import { collectErrors, fakeMidiKeyboard, midiKeys, overflows, tapMidiKey } from './helpers'
+import { collectErrors, fakeMidiKeyboard, makePlaylist, menuList, midiKeys, overflows, shownList, tapMidiKey } from './helpers'
 
 test('changing only the lesson step query opens the new step', async ({ page }) => {
   await page.goto('/lessons/step?id=w1-avalon1')
@@ -194,10 +194,8 @@ test('a lick step opens Lick Sightreading on its own lick, whatever lick was cho
 test('a backup brings everything back after Delete all my data', async ({ page }) => {
   await page.goto('/play-along/lead-sheets')
   await page.locator('.library-list .tune').first().click()
-  await page.getByRole('button', { name: 'Playlists', exact: true }).click()
-  await page.getByRole('textbox', { name: 'New playlist name' }).fill('Kept in the backup')
-  await page.getByRole('button', { name: 'Create' }).click()
-  await expect(page.getByRole('button', { name: 'Kept in the backup', exact: true })).toBeVisible()
+  await makePlaylist(page, 'Kept in the backup')
+  await expect(shownList(page)).toHaveText('Kept in the backup')
   await page.goto('/lessons')
   await page.getByText('Unit 1. Time, chords and the first song').click()
   await page.locator('#w1-hands1').getByRole('button', { name: 'Mark done' }).click()
@@ -224,7 +222,7 @@ test('a backup brings everything back after Delete all my data', async ({ page }
   await expect(page.getByRole('button', { name: 'Restore a backup' })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('eartraining:lessons:progress'))).toContain('w1-hands1')
   await page.goto('/play-along/lead-sheets')
-  await expect(page.getByRole('combobox', { name: 'Playlist' }).locator('option', { hasText: 'Kept in the backup' })).toHaveCount(1)
+  await expect(menuList(page, 'Kept in the backup')).toHaveCount(1)
 })
 
 test('a step page: the theory first, in the key of the step, then what to do as a list with its picture', async ({ page }) => {

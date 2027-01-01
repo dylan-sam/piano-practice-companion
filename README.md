@@ -75,8 +75,9 @@ and you play along.
   chords...), drawn in blue on the sheet.
 - Record yourself over the band and keep the takes as MIDI, MP3 or WAV.
 - Write your own charts, or import iReal Pro playlists and MusicXML lead sheets.
+- Keep your songs in playlists and Favorites from the library menu, and find the ones you opened last.
 
-<img src="docs/images/playlists.png" alt="The song list and its playlists" width="640">
+<img src="docs/images/playlists.png" alt="The library menu and a playlist" width="640">
 
 ### Lead Sheet Player
 
@@ -566,9 +567,8 @@ publishing the iOS app there would need the OpenStand authors to agree. Google P
   iReal Pro charts.
 - **Player.** [OpenStand](https://github.com/canbmaj7/openstand)
   (AGPL-3.0-or-later), revision `9d49d2a`, modified for this project, with
-  later OpenStand work taken in up to #239 (December 2026), like the band's comping
-  in phrases, its pianist, drummer and walking bass, the recorded bass and
-  drums, the chords played as written, and the drawing four times a beat
+  later OpenStand work taken in up to #239 (December 2026), like the band's
+  drummer and walking bass, the recorded bass and drums, the chords played as written, and the drawing four times a beat
   (see [studio/README.md](studio/README.md)).
 - **Synthesizer.** [SpessaSynth](https://github.com/spessasus/SpessaSynth);
   sound bank GeneralUser GS by S. Christian Collins; piano: Salamander Grand Piano

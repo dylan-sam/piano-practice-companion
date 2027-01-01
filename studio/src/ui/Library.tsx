@@ -4,12 +4,16 @@ import { keyPrefersFlats, noteName } from '../music/chords'
 import type { Tune } from '../music/songs'
 import { getStyle } from '../styles'
 import { categoryNames, inCategories } from '../library/playlistExport'
-import { DEFAULT_PLAYLIST_ID, DEFAULT_PLAYLIST_NAME, defaultHidden, inDefaultPlaylist, removeSong, showPlaylist, songsOf, useHiddenSongs, usePlaylists, useShownPlaylist, type Playlist } from '../library/playlists'
+import { defaultHidden, FAVORITES_ID, inDefaultPlaylist, isFavorite, RECENT_ID, removeSong, showPlaylist, songsOf, toggleFavorite, useHiddenSongs, usePlaylists, useShownPlaylist, type Playlist } from '../library/playlists'
+import { noteOpened, noteSearch, useRecentSongs } from '../library/recents'
+import { isSearchBy, searchTunes, type SearchBy } from '../library/searchBy'
+import { SongSearch } from './SongSearch'
 import { listProgressions, searchSongs } from '../library/catalog'
 import { chartProgressions, hasProgressions, patternFromLabel } from '../library/progressionMatch'
 import { BANK_URL, type QuestionBank } from '../exercises/nameProgression'
 import { SCORE_LIMIT, versionToOpen, type CatalogProgression, type ScoreGroup } from '../library/scoreSearch'
-import { PlaylistPanel } from './PlaylistPanel'
+import { LibraryMenu, SONG_DRAG } from './LibraryMenu'
+import { Icon } from './Icon'
 import { difficultyOf, difficultyWhy, LEVELS } from '../music/difficulty'
 import { byTitle, sortTunes, type SortBy } from '../library/sortTunes'
 
@@ -30,6 +34,17 @@ interface LibraryProps {
 
 const CHOCO_COUNT = '28,000+' // songs of the ChoCo catalog (28,823 in its last build)
 const LIMIT = 250 // long playlists are filtered by search rather than scrolled
+const SEARCH_BY_KEY = 'eartraining:search-by' // what the search box searches, the same on every screen
+
+/** What the search box searched last (the titles at first). */
+function readSearchBy(): SearchBy {
+  try {
+    const by = localStorage.getItem(SEARCH_BY_KEY)
+    return isSearchBy(by) ? by : 'title'
+  } catch {
+    return 'title'
+  }
+}
 /**
  * What to say when the ChoCo catalog fails: the server not answering (a page instead of data, or
  * no connection) in plain words, any other error as it is.
@@ -40,14 +55,6 @@ function catalogMessage(error: unknown): string {
   }
   return String(error)
 }
-// Fold a text for search: lower case, no accents, runs of spaces as one
-const fold = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, ' ')
-    .toLowerCase()
-
 /** A song's difficulty, as its row shows it on hover: "Difficulty 53 of 100, Intermediate: mostly speed and chords". */
 function difficultyTitle(tune: Tune): string {
   const difficulty = difficultyOf(tune.chart)
@@ -55,10 +62,11 @@ function difficultyTitle(tune: Tune): string {
 }
 
 /**
- * The tune list: the playlist shown (the App Playlist: the songs shipped with the
- * app and a search of the ChoCo catalog; or one of the person's playlists), the Playlists panel
- * that makes, fills and deletes playlists, and a progression filter. Licks and exercises
- * (`categories`) are listed by category instead.
+ * The tune list: the list shown (the App Playlist: the songs shipped with the app and a search of
+ * the ChoCo catalog; Favorites, Recently opened, or one of the person's playlists), the library
+ * menu that chooses it and makes, renames and deletes playlists (ui/LibraryMenu.tsx), and a
+ * progression filter. Each song has a star (Favorites) and can be dragged onto a playlist. Licks
+ * and exercises (`categories`) are listed by category instead.
  */
 export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, onNew, emptyText, disabled, categories = false, onTunesDeleted, newLabel = 'New', panel }: LibraryProps) {
   const [query, setQuery] = useState('')
@@ -69,28 +77,50 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
   const [catalog, setCatalog] = useState<CatalogProgression[]>([])
   const [chosen, setChosen] = useState<string[]>([]) // progressions a song must contain
   const [matchAll, setMatchAll] = useState(false) // any of the chosen progressions (or all of them)
-  const [panelOpen, setPanelOpen] = useState(false)
   const [sortBy, setSortBy] = useState<SortBy>('list')
+  const [searchBy, setSearchBy] = useState<SearchBy>(readSearchBy)
   const playlists = usePlaylists()
   const shownId = useShownPlaylist()
   const hidden = useHiddenSongs() // shipped and ChoCo songs deleted
+  const recentIds = useRecentSongs()
 
-  // The playlist shown: one of the person's, or the default one (unless it is hidden: then their first)
+  // The list shown: Recently opened, one of the person's playlists (Favorites too, empty before
+  // its first song), or the default one (unless it is hidden: then their first)
   const noDefault = defaultHidden(hidden)
-  const shown: Playlist | null = categories ? null : playlists.find((list) => list.id === shownId) ?? (noDefault ? playlists[0] ?? null : null)
-  const showsNothing = !categories && !shown && noDefault // the default playlist hidden, and no playlist of the person's
-  const showCatalog = !categories && !shown && !noDefault && !!onLoadChoco
-  const shownGroups = useMemo(() => (showCatalog ? scoreGroups.filter((group) => !hidden.includes(`choco:${group.id}`)) : []),
-    [showCatalog, scoreGroups, hidden])
+  const showRecent = !categories && shownId === RECENT_ID
+  const noFavorites = !categories && shownId === FAVORITES_ID && !playlists.some((list) => list.id === FAVORITES_ID)
+  const shown: Playlist | null = categories || showRecent || noFavorites ? null
+    : playlists.find((list) => list.id === shownId) ?? (noDefault ? playlists[0] ?? null : null)
+  const ownList = showRecent || noFavorites || !!shown // a list of the menu other than the App Playlist
+  const showsNothing = !categories && !ownList && noDefault // the default playlist hidden, and no playlist of the person's
+  const showCatalog = !categories && !ownList && !noDefault && !!onLoadChoco
+  const menuId = showRecent ? RECENT_ID : noFavorites ? FAVORITES_ID : shown?.id ?? 'default'
+
+  // A song opened is noted for Recently opened
+  useEffect(() => {
+    if (!categories && selectedId && tunes.some((tune) => tune.id === selectedId)) noteOpened(selectedId)
+  }, [categories, selectedId, tunes])
+  const searchesCatalog = showCatalog && searchBy === 'title'
+  const shownGroups = useMemo(() => (searchesCatalog ? scoreGroups.filter((group) => !hidden.includes(`choco:${group.id}`)) : []),
+    [searchesCatalog, scoreGroups, hidden])
+
+  // The App Playlist's songs on this screen (the shipped ones by title), and those opened last
+  const appSongs = useMemo(() => tunes.filter((tune) => tune.source === 'bundled' && inDefaultPlaylist(tune) && !hidden.includes(tune.id)).sort(byTitle),
+    [tunes, hidden])
+  const recentSongs = useMemo(() => {
+    const byId = new Map(tunes.map((tune) => [tune.id, tune]))
+    return recentIds.flatMap((id) => (hidden.includes(id) ? [] : byId.get(id) ?? []))
+  }, [tunes, recentIds, hidden])
 
   // The songs of the list before the search and the progressions: a category's licks, a playlist's
-  // songs in its order, or the shipped songs by title
+  // songs in its order, the songs opened last, or the shipped songs by title
   const listed = useMemo(() => {
     if (categories) return inCategories(tunes, chosenCategories)
+    if (showRecent) return recentSongs
     if (shown) return songsOf(shown, tunes)
-    if (noDefault) return []
-    return tunes.filter((tune) => tune.source === 'bundled' && inDefaultPlaylist(tune) && !hidden.includes(tune.id)).sort(byTitle)
-  }, [categories, tunes, chosenCategories, shown, hidden, noDefault])
+    if (noDefault || noFavorites) return []
+    return appSongs
+  }, [categories, tunes, chosenCategories, showRecent, recentSongs, shown, noDefault, noFavorites, appSongs])
 
   // The progressions of each listed song, found once per list (progressionMatch.ts)
   const patterns = useMemo(() => catalog.flatMap((p) => patternFromLabel(p.id, p.label) ?? []), [catalog])
@@ -115,16 +145,31 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
     return counts
   }, [catalog, showCatalog, listed, songProgressions])
 
-  // The listed songs matching the search and the chosen progressions
+  // The listed songs matching the chosen progressions and the search. A text search puts the
+  // likeliest song first, unless Sort by asks for another order (or the list is by category)
   const matches = useMemo(() => {
-    const q = fold(query.trim())
-    return sortTunes(listed
-      .filter((t) => !q || fold(`${t.chart.title} ${t.chart.composer ?? ''}`).includes(q))
-      .filter((t) => hasProgressions(songProgressions.get(t.id) ?? new Set(), progressionsChosen, matchAll)), sortBy, categories)
-  }, [listed, query, songProgressions, progressionsChosen, matchAll, sortBy, categories])
+    const kept = listed.filter((t) => hasProgressions(songProgressions.get(t.id) ?? new Set(), progressionsChosen, matchAll))
+    const found = searchTunes(kept, searchBy, query)
+    if (found.ranked && sortBy === 'list' && !categories) return found.tunes
+    const inFound = new Set(found.tunes)
+    return sortTunes(found.ranked ? kept.filter((t) => inFound.has(t)) : found.tunes, sortBy, categories)
+  }, [listed, query, searchBy, songProgressions, progressionsChosen, matchAll, sortBy, categories])
+
+  /** Change what the search searches, and keep it for the next visit. */
+  const changeSearchBy = (by: SearchBy) => {
+    setSearchBy(by)
+    try { localStorage.setItem(SEARCH_BY_KEY, by) } catch { /* for this visit only */ }
+  }
+
+  /** Open a song of the list, the search that found it kept among the recent ones. */
+  const open = (id: string) => {
+    noteSearch({ by: searchBy, text: query })
+    onSelect(id)
+  }
 
   // Open one version of a score
   const openVersion = async (id: string) => {
+    noteSearch({ by: searchBy, text: query })
     // Report a failed chart load in the library without losing the search.
     try {
       await onLoadChoco?.(id)
@@ -135,8 +180,8 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
   }
 
   useEffect(() => {
-    // Query grouped ChoCo titles with a short pause while the user is typing.
-    if (!showCatalog) return
+    // Query grouped ChoCo titles with a short pause while the user is typing (a search by title only)
+    if (!searchesCatalog) return
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
       void searchSongs(query, progressionsChosen, matchAll, controller.signal)
@@ -146,7 +191,7 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
         })
     }, 180)
     return () => { window.clearTimeout(timer); controller.abort() }
-  }, [query, progressionsChosen, matchAll, showCatalog])
+  }, [query, progressionsChosen, matchAll, searchesCatalog])
 
   useEffect(() => {
     // Load the progressions offered by the filter once (for the saved and shipped songs too)
@@ -174,15 +219,15 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
   }, [categories, tunes])
 
   return (
-    <nav className="library" aria-label="Songs" inert={disabled}>
+    <nav className={categories ? 'library' : 'library library-has-menu'} aria-label="Songs" inert={disabled}>
+      {!categories && <LibraryMenu tunes={tunes} shownId={menuId} appCount={appSongs.length} appHidden={noDefault}
+        recentCount={recentSongs.length} onShow={showPlaylist} onTunesDeleted={onTunesDeleted} />}
+      <div className="library-main">
       <div className="library-head">
         <h2 className="visually-hidden">{categories ? 'List' : 'Songs'}</h2>
         <span className="library-actions">
           {onNew && <button className="library-import" onClick={onNew}>
             {newLabel}
-          </button>}
-          {!categories && <button className="library-import" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>
-            Playlists
           </button>}
           {onImport && <button className="library-import" onClick={onImport}>
             Import
@@ -191,17 +236,6 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
       </div>
 
       {panel}
-      {panelOpen && !categories && <PlaylistPanel tunes={tunes} shownId={shown?.id ?? DEFAULT_PLAYLIST_ID}
-        onShow={showPlaylist} onTunesDeleted={onTunesDeleted} onClose={() => setPanelOpen(false)} />}
-
-      {!categories && playlists.length + (noDefault ? 0 : 1) > 1 && (
-        <select className="select library-playlist" aria-label="Playlist" value={shown?.id ?? DEFAULT_PLAYLIST_ID}
-          onChange={(e) => showPlaylist(e.target.value)}>
-          {!noDefault && <option value={DEFAULT_PLAYLIST_ID}>{DEFAULT_PLAYLIST_NAME}</option>}
-          {playlists.map((list) => <option key={list.id} value={list.id}>{list.name} ({songsOf(list, tunes).length})</option>)}
-        </select>
-      )}
-
 
       {categories && categoryOptions.length > 1 && (
         <CheckFilter name="Categories" options={categoryOptions} chosen={chosenCategories} onChange={setChosenCategories} />
@@ -221,38 +255,37 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
           }
           summary={
             <p className="library-more">
-              Songs with {chosenLabels.join(matchAll ? ' and ' : ' or ')}. Search by title within them.
+              Songs with {chosenLabels.join(matchAll ? ' and ' : ' or ')}. Search within them.
             </p>
           }
         />
       )}
 
       <select className="select library-sort" aria-label="Sort by" value={sortBy} onChange={(e) => setSortBy(e.target.value as SortBy)}>
-        <option value="list">Sort by: {categories ? 'category' : shown ? 'playlist order' : 'title'}</option>
+        <option value="list">Sort by: {categories ? 'category' : showRecent ? 'last opened' : shown ? 'playlist order' : 'title'}</option>
         <option value="easy">Sort by: easiest first</option>
         <option value="hard">Sort by: hardest first</option>
       </select>
 
-      <input
-        className="library-search"
-        type="search"
-        placeholder={`Search ${matches.length}${showCatalog ? ` songs and ${CHOCO_COUNT} ChoCo charts` : categories ? '' : matches.length === 1 ? ' song' : ' songs'}`}
-        aria-label="Search songs"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+      <SongSearch by={searchBy} onBy={changeSearchBy} query={query} onQuery={setQuery} found={matches.length}
+        placeholder={`Search ${matches.length}${searchesCatalog ? ` songs and ${CHOCO_COUNT} ChoCo charts` : categories ? '' : matches.length === 1 ? ' song' : ' songs'}`} />
 
       <ul className="library-list">
         {matches.slice(0, LIMIT).map((tune, i, list) => {
           // In categories, each starts under a bar with its name
           const group = categories && (i === 0 || list[i - 1].playlist !== tune.playlist) ? tune.playlist : ''
           return (
-            <li key={tune.id} className={shown ? 'tune-row' : undefined}>
+            <li key={tune.id} className={categories ? undefined : 'tune-row'}>
               {group && <div className="library-group">{group}</div>}
               <button
                 className="tune"
                 aria-current={tune.id === selectedId ? 'true' : undefined}
-                onClick={() => onSelect(tune.id)}
+                onClick={() => open(tune.id)}
+                draggable={!categories}
+                onDragStart={categories ? undefined : (e) => {
+                  e.dataTransfer.setData(SONG_DRAG, tune.id)
+                  e.dataTransfer.effectAllowed = 'copy'
+                }}
               >
                 <span className="tune-title">{tune.chart.title}</span>
                 <span className="tune-meta">
@@ -263,7 +296,8 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
                   {tune.chart.minor ? '−' : ''}
                 </span>
               </button>
-              {shown && <button className="tune-remove" aria-label={`Remove ${tune.chart.title} from ${shown.name}`}
+              {!categories && <FavoriteStar tune={tune} favorite={isFavorite(playlists, tune)} />}
+              {shown && shown.id !== FAVORITES_ID && <button className="tune-remove" aria-label={`Remove ${tune.chart.title} from ${shown.name}`}
                 title={`Remove from ${shown.name}`}
                 onClick={() => void removeSong(shown, tune).then((gone) => { if (gone.length) onTunesDeleted?.(gone) })}>×</button>}
             </li>
@@ -301,11 +335,27 @@ export function Library({ tunes, selectedId, onSelect, onLoadChoco, onImport, on
       </ul>
       {matches.length === 0 && shownGroups.length === 0 && (
         <p className="library-more">{showsNothing
-          ? 'No playlist to show make one with Playlists, or bring the App Playlist back with Restore all default songs (main menu).'
+          ? 'No list to show. Make a playlist with +, or bring the App Playlist back with Restore all default songs on the main menu.'
+          : noFavorites || (shown?.id === FAVORITES_ID && !shown.songs.length)
+          ? 'No favorites yet. Press the star of a song to add it.'
+          : showRecent && !recentSongs.length
+          ? 'No song opened yet.'
           : shown && !shown.songs.length
-          ? 'This playlist is empty. Open a song, then add it with Edit Song > Manage playlists.'
+          ? 'This playlist is empty. Drag songs onto it in the menu, or open a song and use Edit Song > Manage playlists.'
           : !tunes.length && emptyText ? emptyText : 'No songs match.'}</p>
       )}
+      </div>
     </nav>
+  )
+}
+
+/** The star of a song's row: puts the song in Favorites, or takes it out. */
+function FavoriteStar({ tune, favorite }: { tune: Tune; favorite: boolean }) {
+  const label = favorite ? `Remove ${tune.chart.title} from Favorites` : `Add ${tune.chart.title} to Favorites`
+  return (
+    <button className="tune-remove tune-star" aria-pressed={favorite} aria-label={label} title={label}
+      onClick={() => void toggleFavorite(tune)}>
+      <Icon name="star" />
+    </button>
   )
 }

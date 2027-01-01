@@ -2,7 +2,7 @@
 // Export playlist as... (a playlist, the App Playlist too, in four formats), the band's track.
 
 import { expect, test } from '@playwright/test'
-import { collectErrors, setTempo } from './helpers'
+import { collectErrors, libraryMenu, menuList, setTempo, shownList } from './helpers'
 
 test('a new song is saved into a playlist, exported under a name and imported into a new playlist', async ({ page }) => {
   await page.goto('/play-along/chords')
@@ -18,7 +18,8 @@ test('a new song is saved into a playlist, exported under a name and imported in
   await expect(manage.getByRole('checkbox', { name: /in My songs/ })).toBeChecked()
   await manage.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Close' }).click()
-  await expect(page.getByRole('combobox', { name: 'Playlist' }).locator('option:checked')).toHaveText('My songs (1)')
+  await expect(shownList(page)).toHaveText('My songs')
+  await expect(menuList(page, 'My songs').locator('.library-menu-count')).toHaveText('1')
 
   // Export the playlist as a PPC .json file, then import it back into a new playlist
   await page.getByRole('button', { name: 'Export' }).click()
@@ -43,12 +44,14 @@ test('a new song is saved into a playlist, exported under a name and imported in
   await dialog.getByRole('button', { name: 'Close' }).click()
 
   // The same song is now in both playlists; both deleted with the song kept, it goes to "Without playlist"
-  await page.getByRole('button', { name: 'Playlists', exact: true }).click()
+  const lists = await libraryMenu(page)
   for (const name of ['My songs', 'Set list']) {
-    await page.getByRole('button', { name: `Delete ${name}` }).click()
-    await page.getByRole('button', { name: 'none of its songs' }).click()
+    await menuList(page, name).click()
+    await lists.getByRole('button', { name: `Delete ${name}` }).click()
+    await lists.getByRole('button', { name: 'none of its songs' }).click()
   }
-  await expect(page.getByRole('combobox', { name: 'Playlist' }).locator('option')).toHaveText([/App Playlist/, 'Without playlist (1)'])
+  await expect(lists.locator('.library-menu-button .library-menu-label')).toHaveText(['App Playlist', 'Favorites', 'Recently opened', 'Without playlist'])
+  await expect(menuList(page, 'Without playlist').locator('.library-menu-count')).toHaveText('1')
 })
 
 test('Export song as... copies a link that opens the song, and downloads MusicXML', async ({ page, context }) => {
@@ -69,7 +72,8 @@ test('Export song as... copies a link that opens the song, and downloads MusicXM
   await expect(save.getByRole('textbox', { name: /Name of the new playlist/ })).toHaveValue('Shared with me')
   await save.getByRole('textbox', { name: /Name of the new playlist/ }).fill('From a friend')
   await save.getByRole('button', { name: 'Save' }).click()
-  await expect(other.getByRole('combobox', { name: 'Playlist' }).locator('option:checked')).toHaveText('From a friend (1)')
+  await expect(shownList(other)).toHaveText('From a friend')
+  await expect(menuList(other, 'From a friend').locator('.library-menu-count')).toHaveText('1')
   await expect(other.locator('.library-list .tune.active, .library-list [aria-current="true"]').first()).toBeVisible()
   await other.close()
   const download = page.waitForEvent('download')

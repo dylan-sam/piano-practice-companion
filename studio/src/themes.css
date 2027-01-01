@@ -35,7 +35,6 @@
 :root[data-style='jazz'] .theory-card,
 :root[data-style='jazz'] .lesson-step,
 :root[data-style='jazz'] .results,
-:root[data-style='jazz'] .playlist-panel,
 :root[data-style='jazz'] .scale-panel,
 :root[data-style='jazz'] .popover-panel,
 :root[data-style='jazz'] .lesson-unit-recap,
@@ -55,6 +54,7 @@
 :root[data-style='jazz'] .band-toggle,
 :root[data-style='jazz'] .file-button,
 :root[data-style='jazz'] .library-import,
+:root[data-style='jazz'] .library-menu-toggle,
 :root[data-style='jazz'] .answer,
 :root[data-style='jazz'] .form-part,
 :root[data-style='jazz'] select { border-radius: 0; font-family: var(--heading); letter-spacing: 0.04em; }
@@ -127,7 +127,6 @@
 :root[data-style='watercolour'] .theory-card,
 :root[data-style='watercolour'] .lesson-step,
 :root[data-style='watercolour'] .results,
-:root[data-style='watercolour'] .playlist-panel,
 :root[data-style='watercolour'] .scale-panel,
 :root[data-style='watercolour'] .popover-panel,
 :root[data-style='watercolour'] .lesson-unit-recap,
@@ -147,6 +146,7 @@
 :root[data-style='watercolour'] .band-toggle,
 :root[data-style='watercolour'] .file-button,
 :root[data-style='watercolour'] .library-import,
+:root[data-style='watercolour'] .library-menu-toggle,
 :root[data-style='watercolour'] .answer,
 :root[data-style='watercolour'] .form-part,
 :root[data-style='watercolour'] select { border-radius: var(--sketch); border-color: var(--ink-2); }
@@ -237,7 +237,6 @@
 :root[data-style='cartoon'] .theory-card,
 :root[data-style='cartoon'] .lesson-step,
 :root[data-style='cartoon'] .results,
-:root[data-style='cartoon'] .playlist-panel,
 :root[data-style='cartoon'] .scale-panel,
 :root[data-style='cartoon'] .popover-panel,
 :root[data-style='cartoon'] .lesson-unit-recap,
@@ -257,6 +256,7 @@
 :root[data-style='cartoon'] .band-toggle,
 :root[data-style='cartoon'] .file-button,
 :root[data-style='cartoon'] .library-import,
+:root[data-style='cartoon'] .library-menu-toggle,
 :root[data-style='cartoon'] .answer,
 :root[data-style='cartoon'] .form-part,
 :root[data-style='cartoon'] select { border: 2.5px solid var(--outline); border-radius: 14px; font-weight: 600; box-shadow: 2px 2px 0 var(--outline); }

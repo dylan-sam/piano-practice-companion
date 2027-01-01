@@ -114,3 +114,25 @@ export async function play(page: Page): Promise<void> {
   await expect(button).toBeEnabled({ timeout: 60_000 })
   await button.click()
 }
+
+/** The library menu, unfolded first where a narrower screen folds it. */
+export async function libraryMenu(page: Page) {
+  const toggle = page.locator('.library-menu-toggle')
+  if (await toggle.isVisible() && (await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+  return page.locator('.library-menu')
+}
+
+/** Make a playlist with the library menu's +: it is then shown. */
+export async function makePlaylist(page: Page, name: string): Promise<void> {
+  const menu = await libraryMenu(page)
+  await menu.getByRole('button', { name: 'New playlist' }).click()
+  await menu.getByRole('textbox', { name: 'New playlist name' }).fill(name)
+  await menu.getByRole('button', { name: 'Create' }).click()
+}
+
+/** A list of the library menu, by its exact name. */
+export const menuList = (page: Page, name: string) =>
+  page.locator('.library-menu-button').filter({ has: page.locator('.library-menu-label').getByText(name, { exact: true }) })
+
+/** The name of the list the library shows. */
+export const shownList = (page: Page) => page.locator('.library-menu-button[aria-current="true"] .library-menu-label')

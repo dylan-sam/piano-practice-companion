@@ -9,6 +9,8 @@
 // only hidden, as is the whole App Playlist when it is deleted: they stay in the
 // app for the lessons and exercises, and Restore all default songs (main menu, or Delete all my
 // data) brings them back. The licks and exercises are not songs: they keep their own lists.
+// Favorites is a playlist like the others, with an id of its own: the star of a song's row puts
+// the song in it or takes it out, and it cannot be renamed or deleted.
 
 import { useSyncExternalStore } from 'react'
 import type { Tune } from '../music/songs'
@@ -26,6 +28,9 @@ export const DEFAULT_PLAYLIST_ID = 'default'
 export const DEFAULT_PLAYLIST_NAME = 'App Playlist'
 export const SHARED_PLAYLIST = 'Shared with me' // songs opened from a Piano Practice Companion link
 export const WITHOUT_PLAYLIST = 'Without playlist' // saved songs left in no other playlist
+export const FAVORITES_ID = 'favorites'
+export const FAVORITES_NAME = 'Favorites'
+export const RECENT_ID = 'recent' // the library menu's Recently opened (library/recents.ts), not a playlist
 const LICKS_FILE = 'bundled:licks.json:' // the id start of a shipped lick or exercise
 
 /** Whether a song is in the default playlist: shipped with the app (not a lick or an exercise), or a ChoCo chart. */
@@ -42,7 +47,7 @@ export const keptForPlaylists = (tune: Pick<Tune, 'source'>): boolean => tune.so
  */
 export function uniqueName(name: string, playlists: readonly Pick<Playlist, 'name'>[]): string {
   const base = name.trim() || 'My playlist'
-  const taken = new Set([DEFAULT_PLAYLIST_NAME, ...playlists.map((list) => list.name)].map((n) => n.trim().toLowerCase()))
+  const taken = new Set([DEFAULT_PLAYLIST_NAME, FAVORITES_NAME, ...playlists.map((list) => list.name)].map((n) => n.trim().toLowerCase()))
   if (!taken.has(base.toLowerCase())) return base
   let n = 2
   while (taken.has(`${base} ${n}`.toLowerCase())) n++
@@ -206,6 +211,31 @@ export async function deleteSongs(tunes: readonly Tune[]): Promise<string[]> {
     await put({ ...list, songs: list.songs.filter((song) => !gone.has(song)) })
   }
   return tunes.filter(keptForPlaylists).map((tune) => tune.id)
+}
+
+/** Whether a song is in Favorites. */
+export const isFavorite = (lists: readonly Playlist[], tune: Pick<Tune, 'id'>): boolean =>
+  lists.some((list) => list.id === FAVORITES_ID && list.songs.includes(tune.id))
+
+/** Put a song in Favorites (made the first time), or take it out. */
+export async function toggleFavorite(tune: Tune): Promise<void> {
+  await loadPlaylists()
+  const list = playlists.find((item) => item.id === FAVORITES_ID)
+  if (list?.songs.includes(tune.id)) return removeFromPlaylist(FAVORITES_ID, tune)
+  if (list) return addToPlaylist(FAVORITES_ID, [tune])
+  await saveTunes(tune.source === 'choco' ? [tune] : [])
+  await put({ id: FAVORITES_ID, name: FAVORITES_NAME, songs: [tune.id], createdAt: Date.now() })
+}
+
+/** Add songs dropped on a list of the library menu (by their ids, among the screen's songs). */
+export async function dropSongs(listId: string, ids: readonly string[], tunes: readonly Tune[]): Promise<void> {
+  const songs = tunes.filter((tune) => ids.includes(tune.id))
+  if (!songs.length) return
+  if (listId === FAVORITES_ID && !playlists.some((item) => item.id === FAVORITES_ID)) {
+    await toggleFavorite(songs[0])
+    songs.shift()
+  }
+  await addToPlaylist(listId, songs)
 }
 
 /** Rename a playlist (the name made unique among the others). */

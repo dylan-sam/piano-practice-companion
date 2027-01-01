@@ -16,8 +16,8 @@ OpenStand's example songs, telemetry and submission action.
 2026-12-23; re-written in this code, which has moved far from OpenStand's). Random
 keys (#124), the export ideas (#1, #70, #122, #126), the sheet sizes (#80), the chords
 played as written (#199, C-b6, C^7#11, C^13, C-11, C7b5, C7susb9, and no natural 13 on
-a 7b9 or 7#9 unless written; C11 is a 9sus4 chord), comping in phrases (#201), the
-jazz pianist, the drummer's head on the hi-hat, the walking bass that breathes and
+a 7b9 or 7#9 unless written; C11 is a 9sus4 chord), the drummer's head on the
+hi-hat, the walking bass that breathes and
 the recorded double bass and drums (#200, #239), and the drawing four times a beat
 (#229, with the highlighter under the writing and the level meter moving rather than
 resizing, #239). See [The band](#the-band) and [Drawing while playing](#drawing-while-playing).
@@ -105,10 +105,27 @@ kept on the device once added. A saved song left in no playlist goes to
 "Without playlist". Deleting a saved song erases it; deleting a shipped or ChoCo
 song, or the whole default playlist, only hides it (`eartraining:hidden-songs`),
 so the lessons and exercises keep their songs; Restore all default songs (`src/ui/RecoverAppSongs.tsx`,
-main menu) brings them back, with the example exercises deleted (hidden as `exercise:<id>`). The song list (`src/ui/Library.tsx`; the number listed in its search box)
-shows one playlist (the chooser only when there is more than one; the playlist
-shown is shared by every screen. `useShownPlaylist`), the Playlists panel
-(`src/ui/PlaylistPanel.tsx`, make, show, rename (`renamePlaylist`, the pencil; not the App Playlist) and delete playlists; a song's playlists are ticked in Edit Song's Manage playlists, `src/ui/ManagePlaylists.tsx`) and, for the licks and exercises, their categories.
+main menu) brings them back, with the example exercises deleted (hidden as `exercise:<id>`). The song list (`src/ui/Library.tsx`, the number listed in its search box) shows
+one list, shared by every screen (`useShownPlaylist`). The library menu
+(`src/ui/LibraryMenu.tsx`) chooses it. It lists the App Playlist, Favorites (a
+playlist with its own id, `FAVORITES_ID`, filled by the star of each row,
+`toggleFavorite`), Recently opened (`src/library/recents.ts`,
+`eartraining:recent-songs`, the last 30 ids) and the person's playlists, each
+with its number of songs. The menu makes playlists (+), renames the one shown
+(`renamePlaylist`) and deletes it. A row dragged onto Favorites or a playlist adds
+the song (`dropSongs`, data type `application/x-eartraining-songs`). From 1760 px
+wide the menu is a column of its own and the tune list grows to 460 px.
+Its arrow reduces it to a bar of icons (`eartraining:library-menu-reduced`).
+Narrower, it folds behind a button (`eartraining:library-menu-open`). The search
+(`src/ui/SongSearch.tsx`) has Search by (`src/library/searchBy.ts`, title with
+the composer, composer, style or chords, kept as `eartraining:search-by`). Text
+searches are forgiving (`src/library/textSearch.ts`, words in any order, accents
+and apostrophes ignored, one typo from 4 letters and two from 8, ranked). Chords
+are read by `src/library/chordSearch.ts` and found in any key. The last eight
+searches are kept (`eartraining:recent-searches`, `src/library/recents.ts`). A song's
+playlists are also ticked in Edit Song's Manage playlists
+(`src/ui/ManagePlaylists.tsx`, `src/ui/PlaylistPanel.tsx`). The licks and
+exercises list their categories instead.
 Export (`src/ui/ExportMenu.tsx`, files made in `src/library/songExport.ts`) has
 **Export song as...** (a Piano Practice Companion link or an iReal Pro link, copied;
 a PPC .json file; a MusicXML score) and **Export playlist as...** (a playlist, the
@@ -185,7 +202,7 @@ tunes:
 |---|---|---|
 | tunes | the catalog, the shipped lead sheets and every saved tune | the 1,479 shipped lead sheets and saved tunes with a melody (no catalog search, no New; the licks and exercises are in Exercises Sightreading) |
 | a lead sheet | drawn as a chord chart, played without its melody | drawn on a staff, played with its melody |
-| Mixer | bass, piano, drums | bass, piano, melody, drums |
+| Mixer | the melody muted at first | nothing muted at first |
 | Import | iReal Pro, PPC links and PPC .json exports | MusicXML, PPC links and PPC .json exports |
 | last tune opened | remembered | remembered separately |
 | no tune to play | (the catalog is always there) | a page explaining how to import lead sheets |
@@ -501,15 +518,19 @@ the judging until `go()` (called once the new song plays), so the clock of the s
 Play from the beginning cannot mark the new notes missed. A chord symbol keeps the chart's own
 spelling in the written key (F♯°7 in C minor).
 
-`useMixer(playerRef, readiness, { mode, mutedAtFirst, played })` keeps each
-mode's levels and mutes (`eartraining:mixer:<mode>`; master volume, Sync and the melody's instrument
-for all); with a MIDI keyboard connected it mutes the parts `played` names (what the screen's Scoring
-checks. The melody, the chords' piano) and turns back on a part it muted once that part is no longer
-played or the keyboard disconnects. There is no metronome track any more (no
-Click strip). The keys of a MIDI keyboard
-sound on the app's piano only when the MIDI keyboard menu's "Play MIDI keys sound through the app"
-is on (`MidiButton` in `src/exercises/ReadingControls.tsx`; `src/audio/keyboardSound.ts`, one setting
-for the app, off by default; `Player.keyNoteOn`). The menu's Delay check opens the Mixer with
+`useMixer(playerRef, readiness, { mode, muted, mutedAtFirst })` gives every screen the same five
+strips (`STRIPS`, bass, piano, melody, drums and Keyboard). The levels are shared
+(`eartraining:mixer-levels`, with the master volume, the Sync and the melody's instrument). `muted`
+lists what the screen mutes at first (`readingMutes` on a reading screen, from its Scoring). A mute
+changed by hand is kept for the mode (`eartraining:mutes:<mode>`) until the screen's default for
+that part changes. A lesson's `mutedAtFirst` lasts for the visit. A MIDI keyboard connected or not
+changes nothing. There is no metronome track any more (no Click strip). The count-in plays on a
+drum channel of its own (`COUNT_IN_CHANNEL`, made a rhythm part with a GS message), at the drums'
+level, so muting the drums leaves it. The keys of a MIDI keyboard sound on the app's piano only when
+the Keyboard strip is on. The MIDI keyboard menu's "Play MIDI keys sound through the app" is the same
+switch (`MidiButton` in `src/exercises/ReadingControls.tsx`). `src/audio/keyboardSound.ts` keeps its
+volume for the app and its on or off for each screen (`useKeyboardMode`, the games too), and
+`Player.keyNoteOn` reads it. The menu's Delay check opens the Mixer with
 `openPopover('mixer')` (`src/ui/openPopover.ts`) (the Settings sheet opens with it on a narrow screen, `openFor`), and
 Disconnect calls `disconnectMidi` (`src/audio/midiConnection.ts`, messages ignored until Connect,
 the app's plugin stopped); the app's own notes (`hear.ts`, a note
@@ -640,26 +661,11 @@ again** in the helper forget it.
 
 ## The band
 
-How the band plays, after OpenStand's later work (#201, #239), written again for this code:
+How the band plays, after OpenStand's later work (#239), written again for this code. The
+piano comps as it did before (`src/engine/comp.ts`, a rhythm per chord from the style). Its
+comping in phrases and its pianist line (#201, #239) were taken in for 1.3.7 and taken out
+again, as their touch sounded worse than the old comping.
 
-- **Comping in phrases** (`src/engine/phrases.ts`, the phrases in `src/styles/phrases.ts`):
-  in Swing, Ballad and Bossa Nova the piano plays ideas of two or four bars (a figure,
-  its answer, a rest) instead of an unrelated rhythm in each bar, never the same idea
-  twice in a row; a hit half a beat before a chord change plays the coming chord (a
-  push). A new chorus starts a new phrase; bars with more than two chords, chords
-  shorter than a beat and 6/8 bars play the style's rhythms. A style gets them through
-  `CompPart.phrases`.
-- **The jazz pianist** (`src/engine/pianist.ts`). In those styles and the Jazz Waltz
-  (`CompPart.lined`, Kelly's figures kept), the rootless voicings of the whole form are
-  chosen at once, as one line. The top note rises through one 16-beat phrase and comes
-  down through the next, in small steps, between C4 and E5, the lowest note above E3
-  (the bass's room), with no minor ninth. Its chords ring a little longer than
-  OpenStand's but stay detached. A held chord for at least 60% of the time to the next
-  stroke, a stab up to 1.8 beats where nothing follows it (`ring`; 1.2 beats on average
-  in a swing blues, against 0.9 for the old comping); and it plays 10 velocity steps
-  above the style's range (`LIFT` in `comp.ts`), about 3 dB above the old comping, as
-  its phrases leave more room. The hands sit 6 to 16 ticks behind the beat, the top
-  voice a little louder.
 - **The drummer** (`src/styles/headDrums.ts`). With more than one chorus, a swing
   drummer (Swing, Jazz Waltz) plays the first chorus on the hi-hat (open on 1 and 3,
   closed on 2 and 4) and moves to the ride for the solos.

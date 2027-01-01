@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { chartFromMeasures } from '../src/music/chart'
 import type { Tune } from '../src/music/songs'
 import {
-  DEFAULT_PLAYLIST_NAME, inDefaultPlaylist, keptForPlaylists, playlistNamed, playlistsFromNames, songsInNoPlaylist, songsOf,
+  DEFAULT_PLAYLIST_NAME, FAVORITES_ID, FAVORITES_NAME, inDefaultPlaylist, isFavorite, keptForPlaylists, playlistNamed, playlistsFromNames, songsInNoPlaylist, songsOf,
   uniqueName, type Playlist,
 } from '../src/library/playlists'
 import { choiceReady, firstChoice, targetOf } from '../src/library/playlistChoice'
+import { RECENT_LIMIT, withOpened } from '../src/library/recents'
 
 /** A tune of some source. */
 const tune = (id: string, source: Tune['source'], playlist?: string): Tune => ({
@@ -29,6 +30,7 @@ describe('playlists', () => {
     expect(uniqueName('Bossa', lists)).toBe('Bossa')
     expect(uniqueName('', lists)).toBe('My playlist')
     expect(uniqueName(DEFAULT_PLAYLIST_NAME, [])).toBe(`${DEFAULT_PLAYLIST_NAME} 2`)
+    expect(uniqueName(FAVORITES_NAME, [])).toBe(`${FAVORITES_NAME} 2`)
     expect(playlistNamed('JAZZ', lists)?.id).toBe('a')
   })
 
@@ -51,5 +53,26 @@ describe('playlists', () => {
     expect(targetOf({ mode: 'existing', name: 'x', playlist: 'a' })).toEqual({ playlist: 'a' })
     expect(targetOf({ mode: 'new', name: 'Bossa', playlist: 'a' })).toEqual({ newName: 'Bossa' })
     expect(choiceReady({ mode: 'new', name: ' ', playlist: '' })).toBe(false)
+  })
+})
+
+describe('Favorites and Recently opened', () => {
+  it('tells a song in Favorites by the playlist\'s own id', () => {
+    const lists: Playlist[] = [
+      { id: 'a', name: 'Favorites', songs: ['x'], createdAt: 1 },
+      { id: FAVORITES_ID, name: FAVORITES_NAME, songs: ['y'], createdAt: 2 },
+    ]
+    expect(isFavorite(lists, { id: 'y' })).toBe(true)
+    expect(isFavorite(lists, { id: 'x' })).toBe(false)
+  })
+
+  it('puts the song opened first, once, and keeps the last ones only', () => {
+    expect(withOpened(['a', 'b', 'c'], 'b')).toEqual(['b', 'a', 'c'])
+    expect(withOpened([], 'a')).toEqual(['a'])
+    const many = Array.from({ length: RECENT_LIMIT }, (_, i) => `s${i}`)
+    const next = withOpened(many, 'new')
+    expect(next).toHaveLength(RECENT_LIMIT)
+    expect(next[0]).toBe('new')
+    expect(next).not.toContain(`s${RECENT_LIMIT - 1}`)
   })
 })

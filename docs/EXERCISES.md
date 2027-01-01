@@ -43,11 +43,18 @@ described in [GAME.md](GAME.md).
 
 ## The song list
 
-Every screen with a song list shows one playlist. The **Practice Companion
-Playlist** (every song shipped with the app and a search of the ChoCo catalog,
-28,000+ chord charts) or one of yours, chosen above the list once you have made
-one (**Playlists**, where playlists are made, renamed with the pencil, or deleted;
-the app's own playlist cannot be renamed). A song opened from a Piano Practice
+Every screen with a song list has a library menu with all your lists and the
+number of songs in each. The **App Playlist** holds every song shipped with the
+app, and its search also looks through the ChoCo catalog (28,000+ chord charts).
+**Favorites** holds the songs whose star you pressed in the list. **Recently
+opened** holds the last 30 songs you opened. Your own playlists come after them.
+Press + to make one. The list shown has a pencil to rename it and a trash to delete
+it. The App Playlist can't be renamed, and deleting it only hides it. To put a
+song in a playlist, drag it from the list onto the playlist in the menu, or open it
+and use Edit Song > Manage playlists (on a phone, only the second way works).
+On wide screens the menu is a column beside the songs, and its arrow reduces it to a
+thin bar of icons at the side. On smaller ones it folds above them, behind a button
+that names the list shown. A song opened from a Piano Practice
 Companion link asks which playlist it goes into, as an import does. Exercises and licks are listed by **Categories** instead.
 Below the Progressions filter, **Sort by** orders the list by title (or the playlist's order,
 or by category), **easiest first** or **hardest first.** Each song shows its
@@ -71,6 +78,24 @@ the Things You Are (50). The score is mapped to 1-100 (fitted on the shipped son
 twentieth under 10, half under 30, all but a twentieth under 52) in five levels of
 twenty. Beginner, Elementary, Intermediate, Advanced, Expert. Licks and exercises are sorted inside
 their category. The ChoCo chord charts found by the search are not scored until opened.
+
+Under Sort by, **Search by** says what the search box looks for. The title
+(with the composer, so "jobim wave" finds Wave), the composer, the style, or the
+chords. A text search takes the words in any order and ignores accents and
+apostrophes ("aint" finds Ain't). It forgives a small typo in longer words, and
+the likeliest song comes first unless Sort by asks for another order. Only a
+title search looks through the ChoCo catalog. When the box is empty and you click
+in it, your last eight searches show up. A search is kept when you press Enter or
+open a song it found.
+
+A search by chords takes roman numerals (`ii V I`, `I vi ii V`, `bVII7 I`) or chord
+symbols (`Dm7 G7 Cmaj7`), with spaces or dashes between them. It finds them in any
+key. The chords you typed show as symbols under the box with the number of songs
+found, and a word it can't read is crossed out. Before you type, it shows a few
+examples to try. A plain major chord (`V`, `G`) also finds the dominant 7th, a 7
+on a capital numeral wants a dominant, and a chord repeated in a row counts once.
+It needs two chords or more. The Progressions filter and Sort by still apply to
+what it finds.
 
 Every list has a **Progressions** filter: the songs that contain **any of** the
 checked progressions (the default) or **all of** them. The catalog finds its own
@@ -117,7 +142,7 @@ occupies, and the bar after it:
 | **Display → Hide all chords** | leaves the chords around the gap empty too; the gap keeps its box so you know which passage to name |
 | **Display → Minor written / Repeat sign** | C− or Cm, and % for a repeated bar, as in the player. Roman numerals are not offered: they would name the answer. |
 | **Focus on mistakes** (On / Off) | asks more often the progressions you get wrong |
-| **Master** slider and **Mixer** | volumes of bass, piano or guitar and drums, shared with the player |
+| **Master** slider and **Mixer** | the same Mixer as on every screen, with the melody muted at first since a progression has none |
 
 Details:
 
@@ -255,12 +280,11 @@ kept under the result.
 | **Options → Nb of notes to guess** | 1 to 12 notes in a row, or every note but the first and last (excerpts then have at most 16 notes). An excerpt is the shortest run of at least two bars with enough notes. |
 | **Options → Alterations** | with or without alterations; *No alterations*: every note of the excerpt is in the key signature (in minor, that of the relative major, so a raised seventh counts as an alteration); *With alterations*: at least one note to guess is outside the key signature |
 | **Options → Show the chords** (Off) | writes the chord symbols over the staff while you write; they are always shown once you check |
-| **Options → Play with the band** (On) | bass, piano and drums play the chords under the melody; off, the melody plays alone after a count-in. Turning it on or off, or changing the style, pattern or choruses, lets a playing excerpt go on from where it is |
 | **Options → Sound of placed notes** (Off) | plays each note on the piano as it is placed on the staff |
 | **Hear the key**: *Tonic* (T) and *Cadence* (Y) | the tonic triad, and I-IV-V-I in major or i-iv-V-i in minor |
 | **Key** | the source's key, a random key for each excerpt, or one fixed tonic. Placed notes move with a key change. |
-| **Style**, **Tempo**, **Choruses** | the band's style (with or without the band, it sets the swing), the tempo (excerpts start at most at 100), and how many times the excerpt plays |
-| **Mixer** | melody, bass, piano, drums and master volume, shared with the player; with the band off, melody and drums (the count-in); the Melody strip's name chooses the melody's instrument (saxophone, piano, violin, guitar, flute) |
+| **Style**, **Tempo**, **Choruses** | the band's style, which sets the swing too, the tempo (excerpts start at most at 100), and how many times the excerpt plays. A new style, pattern or number of choruses lets a playing excerpt go on from where it is |
+| **Mixer** | the same Mixer as on every screen, with your keyboard muted at first. Mute the bass, piano and drums to hear the melody alone. The count-in still plays. The Melody strip's name chooses the melody's instrument (saxophone, piano, violin, guitar, flute) |
 
 ## Chord Sightreading
 
@@ -315,30 +339,21 @@ once.
 
 ### The band
 
-You play the chords; the band plays only **bass and drums**, with no piano (and no melody, a lead sheet chosen here is played as its chords only). The
-notes you play sound through an acoustic piano.
+You play the chords. The band plays bass, piano and drums, with its piano muted at first in the
+Mixer. There is no melody, so a lead sheet chosen here plays its chords only. Your keys sound
+through the app's acoustic piano only if you turn on the Keyboard strip.
 
 | Control | Choices |
 |---|---|
-| Style | the drum groove: Swing, Bossa Nova, Latin, Ballad, Blues, Straight Pop/Rock; a new style or bass pattern goes on from where the band is (in infinite mode too), and the chords already played keep their colours |
-| Bass pattern | Walking Bass, Boogie Walking Bass, Latin Bassline, Ballad Bassline, Root-Fifth Bassline, for any style |
+| Style | the drum groove: Swing, Bossa Nova, Latin, Ballad, Blues, Straight Pop/Rock; a new style or piano pattern goes on from where the band is (in infinite mode too), and the chords already played keep their colours |
+| Piano pattern | as in the players. Turn the piano on in the Mixer to hear it |
 | Key | the song's key, a random key (chosen when a song loads), or any key |
 | Tempo, choruses, Practice | as in the player (loop, keys, speed up); choosing keys or a speed-up while the band plays goes on from where it is, with the choruses needed to go round the keys, and the chords already played keep their colours; a new loop starts over |
 | Substitutions | as in the players (not in infinite mode): the band plays the chosen chord substitutions, the sheet shows them in blue, and the chords to play are the substitutes |
-| Mixer | bass, drums and master volume |
-
-Each style starts with its natural bass:
-
-| Style | Bass pattern |
-|---|---|
-| Swing | Walking Bass |
-| Blues | Boogie Walking Bass |
-| Bossa Nova, Latin | Latin Bassline |
-| Ballad | Ballad Bassline |
-| Straight Pop/Rock | Root-Fifth Bassline |
+| Mixer | the same Mixer as on every screen, with the piano, the melody and your keyboard muted at first |
 
 In other meters the bass follows the drums. A bar of 5/4, 6/4 or 7/4 is played in
-groups of beats (3 + 2, 3 + 3, 4 + 3), the bass pattern starting again on each
+groups of beats (3 + 2, 3 + 3, 4 + 3), the bass starting again on each
 group, and a bar of 6/8, 9/8 or 12/8 gets the compound bass, its eighths straight.
 
 ### Scoring
@@ -534,16 +549,17 @@ auto-scroller On/Off).
 | Key | the song's key, a random key, or any key; the sheet is redrawn in that key |
 | Tempo, choruses, Practice | as in the players (loop, keys, speed up); keys and speed-up apply without starting over, as in Chord Sightreading |
 | Substitutions | as in the players: the band plays the chosen substitutes (in blue on the sheet; with Check > Both, the left hand plays them), never under a melody note of a beat or more it clashes with |
-| Mixer | bass, piano, drums and melody: the band plays the melody too, so turn the Melody slider down or mute it to read on your own; with a MIDI keyboard connected, what Scoring checks is muted, since your keyboard sounds it: the melody when the melody is scored, the piano when the chords are (Chord Sightreading: the piano). A change of Scoring mutes the new part and turns back on a part muted this way that is no longer played; a part you turn on or off yourself stays as you set it. The **Melody** button opens the menu of its instruments, the one playing ticked. Levels and mutes are kept for each mode (each screen), the master volume and the Sync for all; there is no metronome strip. The app does not sound your MIDI keyboard's keys (the keyboard makes its own sound, and the app's would double each note, a little late): see the MIDI keyboard menu below |
+| Mixer | the same strips on every screen (bass, piano, melody, drums and Keyboard). Each screen mutes at first what it doesn't need. Here the melody is muted when the melody is scored, the piano when the chords are, and the Keyboard too since your keyboard makes its own sound. A change of Scoring sets those parts again. A part you turn on or off yourself stays that way on this screen. The **Melody** button opens the menu of its instruments, the one playing ticked. The levels, the master volume and the Sync are the same on every screen. There is no metronome strip |
 
 **The MIDI keyboard menu.** Once a keyboard is connected (or being looked
 for), the top bar's button shows its name and opens a menu. **Delay check**
 (opens the Mixer, where the check measures the whole delay, the app's sound
 reaching you, through the speakers or Bluetooth headphones, plus your MIDI keys
 reaching the app; the Sync is set to make up for both),
-**Play MIDI keys sound through the app** (Off by default, turn it on only if the
-keyboard has no speaker or is muted and you want to hear it through this device;
-one setting for every screen, the games too) and **Disconnect** (the keyboard is
+**Play MIDI keys sound through the app** (turn it on if the keyboard has no
+speaker or is muted. It is the Mixer's Keyboard strip, kept for each screen. It
+starts on in the Chord Player, the Lead Sheet Player and Name the progression,
+and off where your keys are judged) and **Disconnect** (the keyboard is
 ignored until Connect is pressed again).
 
 **Display > Next chorus preview** (on by default, in every player and

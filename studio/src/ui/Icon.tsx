@@ -1,5 +1,5 @@
 // The app's line icons (the home screen's tiles and statistics, the lessons' steps, the Recordings
-// menu's buttons): drawn with the text colour, 24 by 24, rounded strokes.
+// menu's buttons, the library menu): drawn with the text colour, 24 by 24, rounded strokes.
 
 const PATHS = {
   lessons: 'M3 8l9-4 9 4-9 4zM7 10v5c0 1.7 2.2 3 5 3s5-1.3 5-3v-5M21 8v6',
@@ -25,6 +25,9 @@ const PATHS = {
   pause: 'M8 5v14M16 5v14',
   rewind: 'M6 5v14M19 6l-9 6 9 6z',
   record: 'M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z',
+  star: 'M12 4l2.5 5.2 5.5.8-4 3.9 1 5.6-5-2.7-5 2.7 1-5.6-4-3.9 5.5-.8z',
+  list: 'M5 6h14M5 12h14M5 18h9',
+  plus: 'M12 5v14M5 12h14',
 } as const
 
 export type IconName = keyof typeof PATHS

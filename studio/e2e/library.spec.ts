@@ -1,8 +1,9 @@
-// The song list: one playlist of the app's songs (the person's own playlists made, chosen and
-// deleted in the Playlists panel), the categories of the exercises, and the Licks filter of Lick
-// Sightreading (check boxes, like the Progressions filter).
+// The song list: the library menu (the App Playlist, Favorites, Recently opened, and the person's
+// own playlists made, renamed, filled and deleted there), the categories of the exercises, and the
+// Licks filter of Lick Sightreading (check boxes, like the Progressions filter).
 
 import { expect, test, type Page } from '@playwright/test'
+import { makePlaylist, menuList, shownList } from './helpers'
 
 /** Open a check filter's panel and check (or uncheck) the boxes named. */
 async function check(page: Page, filter: RegExp, names: string[]) {
@@ -17,38 +18,38 @@ async function songCount(page: Page): Promise<number> {
   return Number(/Search (\d+)/.exec(placeholder ?? '')?.[1] ?? NaN)
 }
 
-test('one playlist of every shipped song, with no chooser until the person makes a playlist', async ({ page }) => {
+test('the library menu shows the App Playlist, Favorites, Recently opened and the playlists made', async ({ page }) => {
   await page.goto('/play-along/lead-sheets')
   // The study tunes, the OpenEWLD lead sheets and the Nottingham folk tunes, in one list by title
   await expect.poll(() => songCount(page)).toBe(1487)
-  await expect(page.getByRole('combobox', { name: 'Playlist' })).toHaveCount(0)
+  await expect(shownList(page)).toHaveText('App Playlist')
+  await expect(menuList(page, 'App Playlist').locator('.library-menu-count')).toHaveText('1,487')
   await page.getByRole('searchbox', { name: 'Search songs' }).fill('Blue Moon')
   await expect(page.locator('.library-list .tune-title').first()).toHaveText(/Blue Moon/)
   await page.getByRole('searchbox', { name: 'Search songs' }).fill('')
 
-  // Make a playlist (Playlists): the chooser appears and shows it, empty
+  // Make a playlist with +: it is shown, empty
   await page.locator('.library-list .tune').first().click()
-  await page.getByRole('button', { name: 'Playlists', exact: true }).click()
-  await page.getByRole('textbox', { name: 'New playlist name' }).fill('Jazz')
-  await page.getByRole('button', { name: 'Create' }).click()
-  const chooser = page.getByRole('combobox', { name: 'Playlist' })
-  await expect(chooser.locator('option:checked')).toHaveText('Jazz (0)')
+  const opened = await page.locator('.library-list .tune-title').first().innerText()
+  await makePlaylist(page, 'Jazz')
+  const menu = page.locator('.library-menu')
+  await expect(shownList(page)).toHaveText('Jazz')
+  await expect.poll(() => songCount(page)).toBe(0)
+  await expect(page.getByText('This playlist is empty.')).toBeVisible()
   // Renamed with its pencil (Escape leaves the name as it was); the App Playlist has no pencil
-  const panel = page.locator('.playlist-panel')
-  await expect(panel.getByRole('button', { name: /^Rename App Playlist/ })).toHaveCount(0)
-  await panel.getByRole('button', { name: 'Rename Jazz' }).click()
-  await panel.getByRole('textbox', { name: 'New name for Jazz' }).fill('Swing')
-  await panel.getByRole('textbox', { name: 'New name for Jazz' }).press('Escape')
-  await expect(chooser.locator('option:checked')).toHaveText('Jazz (0)')
-  await panel.getByRole('button', { name: 'Rename Jazz' }).click()
-  await panel.getByRole('textbox', { name: 'New name for Jazz' }).fill('Bebop')
-  await panel.getByRole('textbox', { name: 'New name for Jazz' }).press('Enter')
-  await expect(chooser.locator('option:checked')).toHaveText('Bebop (0)')
-  await panel.getByRole('button', { name: 'Rename Bebop' }).click()
-  await panel.getByRole('textbox', { name: 'New name for Bebop' }).fill('Jazz')
-  await panel.getByRole('button', { name: 'OK' }).click()
-  await expect(chooser.locator('option:checked')).toHaveText('Jazz (0)')
-  await panel.getByRole('button', { name: 'Close' }).click()
+  await expect(menu.getByRole('button', { name: /^Rename App Playlist/ })).toHaveCount(0)
+  await menu.getByRole('button', { name: 'Rename Jazz' }).click()
+  await menu.getByRole('textbox', { name: 'New name for Jazz' }).fill('Swing')
+  await menu.getByRole('textbox', { name: 'New name for Jazz' }).press('Escape')
+  await expect(shownList(page)).toHaveText('Jazz')
+  await menu.getByRole('button', { name: 'Rename Jazz' }).click()
+  await menu.getByRole('textbox', { name: 'New name for Jazz' }).fill('Bebop')
+  await menu.getByRole('textbox', { name: 'New name for Jazz' }).press('Enter')
+  await expect(shownList(page)).toHaveText('Bebop')
+  await menu.getByRole('button', { name: 'Rename Bebop' }).click()
+  await menu.getByRole('textbox', { name: 'New name for Bebop' }).fill('Jazz')
+  await menu.getByRole('button', { name: 'OK' }).click()
+  await expect(shownList(page)).toHaveText('Jazz')
   // The open song put in it with Edit Song > Manage playlists
   await page.getByRole('button', { name: 'Edit Song' }).click()
   await page.getByRole('button', { name: 'Manage playlists' }).click()
@@ -57,21 +58,37 @@ test('one playlist of every shipped song, with no chooser until the person makes
   await expect(box).toBeChecked()
   await page.getByRole('dialog', { name: /Playlists of/ }).getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Close' }).click()
-  await expect(chooser.locator('option:checked')).toHaveText('Jazz (1)')
+  await expect(menuList(page, 'Jazz').locator('.library-menu-count')).toHaveText('1')
   await expect.poll(() => songCount(page)).toBe(1)
   // Taken out again: a shipped song is not deleted, only taken out
-  await page.locator('.library-list .tune-remove').click()
+  await page.locator('.library-list .tune-remove:not(.tune-star)').click()
   await expect.poll(() => songCount(page)).toBe(0)
-  await expect(page.getByText('This playlist is empty.')).toBeVisible()
-  // Deleted, keeping the songs: back to the one playlist, no chooser
-  await page.getByRole('button', { name: 'Playlists', exact: true }).click()
-  await page.getByRole('button', { name: 'Delete Jazz' }).click()
-  await page.getByRole('button', { name: 'none of its songs' }).click()
-  await expect(chooser).toHaveCount(0)
+  // A song dragged from the App Playlist onto the playlist is added to it
+  await menuList(page, 'App Playlist').click()
+  await page.locator('.library-list .tune').nth(1).dragTo(menuList(page, 'Jazz'))
+  await expect(menuList(page, 'Jazz').locator('.library-menu-count')).toHaveText('1')
+
+  // The star puts a song in Favorites, and takes it out
+  const second = await page.locator('.library-list .tune-title').nth(1).innerText()
+  await page.locator('.library-list .tune-star').nth(1).click()
+  await expect(page.locator('.library-list .tune-star').nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await menuList(page, 'Favorites').click()
+  await expect(page.locator('.library-list .tune-title')).toHaveText([second])
+  await page.locator('.library-list .tune-star').click()
+  await expect(page.getByText('No favorites yet.')).toBeVisible()
+  // Recently opened has the song opened first
+  await menuList(page, 'Recently opened').click()
+  await expect(page.locator('.library-list .tune-title').first()).toHaveText(opened)
+
+  // Deleted, keeping the songs: back to the App Playlist
+  await menuList(page, 'Jazz').click()
+  await menu.getByRole('button', { name: 'Delete Jazz' }).click()
+  await menu.getByRole('button', { name: 'none of its songs' }).click()
+  await expect(menuList(page, 'Jazz')).toHaveCount(0)
+  await expect(shownList(page)).toHaveText('App Playlist')
   await expect.poll(() => songCount(page)).toBe(1487)
 
   // A song of the app deleted for good (Edit Song, two presses) is hidden; the main menu recovers it
-  await page.locator('.playlist-panel').getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Edit Song' }).click()
   await page.getByRole('button', { name: 'Delete song' }).click()
   await page.getByRole('button', { name: 'Delete it for good?' }).click()
@@ -84,13 +101,25 @@ test('one playlist of every shipped song, with no chooser until the person makes
   await expect.poll(() => songCount(page)).toBe(1487)
 })
 
+// On a narrower screen the menu folds above the songs, behind a button naming the list shown
+test('the library menu folds on a narrower screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/play-along/lead-sheets')
+  const toggle = page.getByRole('button', { name: 'Lists: App Playlist' })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(menuList(page, 'Favorites')).toBeHidden()
+  await toggle.click()
+  await menuList(page, 'Recently opened').click()
+  await expect(page.getByRole('button', { name: 'Lists: Recently opened' })).toBeVisible()
+})
+
 test('exercises and licks are listed by category, in their order', async ({ page }) => {
   await page.goto('/sightreading/exercises')
   await check(page, /^Categories/, ['Licks: Arpeggios'])
   const titles = await page.locator('.library-list .tune-title').allInnerTexts()
   expect(titles[0]).toBe('Arpeggio 1-3-5-7, scale down to the 9')
   expect(titles.slice(1).every((title) => /arpeggio/i.test(title))).toBe(true)
-  await expect(page.getByRole('button', { name: 'Playlists', exact: true })).toHaveCount(0)
+  await expect(page.locator('.library-menu')).toHaveCount(0)
 })
 
 test('the ChoCo charts are searched with the shipped songs', async ({ page }) => {
@@ -158,5 +187,64 @@ test('a song saved while the library is still loading stays in the list', async 
   // Once the library has loaded, the new song is still counted in its playlist
   await expect(page.locator('.readout')).not.toContainText('Loading', { timeout: 30_000 })
   await page.waitForTimeout(7000)
-  await expect(page.getByRole('combobox', { name: 'Playlist' }).locator('option:checked')).toHaveText('My songs (1)')
+  await expect(shownList(page)).toHaveText('My songs')
+  await expect(menuList(page, 'My songs').locator('.library-menu-count')).toHaveText('1')
+})
+
+// The search forgives: words in any order, no apostrophes, a typo; the likeliest song first. An
+// empty box shows the searches made last. Search by reads the composers, the styles or the chords
+// (typed freely, in any key), with the Progressions and Sort by still applied
+test('the search forgives, remembers, and searches by composer, style or chords', async ({ page }) => {
+  await page.goto('/play-along/lead-sheets')
+  await expect.poll(() => songCount(page)).toBe(1487)
+  const box = page.getByRole('searchbox', { name: 'Search songs' })
+  const titles = page.locator('.library-list .tune-title')
+  await box.fill('moon blue')
+  await expect(titles.first()).toHaveText('Blue Moon')
+  await box.fill('blue mooon')
+  await expect(titles.first()).toHaveText('Blue Moon')
+  await box.fill('aint we got')
+  await expect(titles.first()).toHaveText("Ain't We Got Fun?")
+  await box.press('Enter')
+  // Empty and focused, the box offers the last searches again
+  await box.fill('')
+  await box.focus()
+  await page.getByRole('group', { name: 'Recent searches' }).getByRole('button', { name: 'aint we got' }).click()
+  await expect(box).toHaveValue('aint we got')
+
+  // By composer
+  const searchBy = page.getByRole('combobox', { name: 'Search by' })
+  await searchBy.selectOption('composer')
+  await box.fill('gershwin')
+  await expect.poll(() => songCount(page)).toBeGreaterThan(0)
+  for (const meta of await page.locator('.library-list .tune-meta').allInnerTexts()) expect(meta).toMatch(/Gershwin/)
+
+  // By chords: read as symbols, with the number found; a word that is no chord is marked
+  await searchBy.selectOption('chords')
+  await box.fill('')
+  await box.blur() // focused and empty, the box shows the recent searches instead of the examples
+  await expect(page.locator('.song-search-chords .song-search-chip')).toHaveCount(6)
+  await box.fill('iii VI ii V I x')
+  await expect(page.locator('.song-search-chord')).toHaveText(['iii', 'VI', 'ii', 'V', 'I', 'x?'])
+  const found = await titles.count()
+  expect(found).toBeGreaterThan(0)
+  await expect(page.locator('.song-search-chords')).toContainText(`${found} songs found.`)
+  // The same songs hardest first, and fewer with a progression chosen too
+  await page.getByRole('combobox', { name: 'Sort by' }).selectOption('hard')
+  await expect.poll(() => titles.count()).toBe(found)
+  await check(page, /^Progressions/, ['vi – ii – V – I'])
+  await expect.poll(() => titles.count()).toBeLessThan(found)
+  await expect.poll(() => titles.count()).toBeGreaterThan(0)
+})
+
+// On a wide screen the arrow reduces the library menu to a bar of icons at the side
+test('the library menu reduces to a bar of icons', async ({ page }) => {
+  await page.goto('/play-along/lead-sheets')
+  await page.getByRole('button', { name: 'Reduce the lists' }).click()
+  await expect(page.locator('.library-menu-count').first()).toBeHidden()
+  await menuList(page, 'Recently opened').click()
+  await expect(shownList(page)).toHaveText('Recently opened')
+  await page.reload()
+  await page.getByRole('button', { name: 'Show the lists' }).click()
+  await expect(page.locator('.library-menu-count').first()).toBeVisible()
 })
