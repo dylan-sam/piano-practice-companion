@@ -49,7 +49,7 @@ export function readStageColors(root: HTMLElement = document.documentElement): S
     missed: '#4b4e6b',
     wrong: '#ff6b6b',
     label: palette.stage,
-    keyLabel: '#8a8478',
+    keyLabel: '#5f5a50',
     text: '#ffffff',
     font,
   }

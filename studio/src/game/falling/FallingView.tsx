@@ -19,7 +19,7 @@ import '../game.css'
 
 const LOOKAHEAD_BEATS = 4 // beats of notes shown above the keyboard: a beat is tall, so a note is long and slim
 const KEYBOARD_SHARE = 0.16 // of the canvas height
-const BAR_SHARE = 0.62 // of a key's width: a note is a slim bar over its key
+const BAR_SHARE = 0.68 // of a key's width: a note is a slim bar over its key
 const EFFECT_MS = 700
 const FLUSH_MS = 4000 // grades are written to the game every few seconds
 const MIN_WHITE_PX = 16 // narrower white keys (CSS pixels) cannot be told apart on a phone
@@ -177,6 +177,19 @@ function rounded(g: CanvasRenderingContext2D, x: number, y: number, w: number, h
   g.fill()
 }
 
+/**
+ * Set the largest font, up to `most` pixels, at which a text fits in `room` pixels of width.
+ * Returns the size set.
+ */
+function fitText(g: CanvasRenderingContext2D, text: string, most: number, room: number, family: string): number {
+  let size = Math.floor(most)
+  g.font = `700 ${size}px ${family}`
+  const width = g.measureText(text).width
+  if (width > room) size = Math.floor(size * room / width)
+  g.font = `700 ${size}px ${family}`
+  return size
+}
+
 /** A note's name for its bar, spelled in the key played (F♯ in D major, B♭ in C), with typeset signs. */
 const nameOf = (pitch: number, keyPc: number) => spellRoot(((pitch % 12) + 12) % 12, keyPc).replace('b', '\u266d').replace('#', '\u266f')
 
@@ -235,10 +248,13 @@ function paint(canvas: HTMLCanvasElement, s: {
     g.fillStyle = fill
     rounded(g, x, bottom - h, w, h, radius)
     if (note.start <= beat && note.end > beat) sounding.set(note.pitch, fill)
-    if (w >= 11 * ratio && h >= 18 * ratio) {
+    // The name inside the bar, clear of its edges: a margin on each side and below
+    const name = nameOf(note.pitch, s.keyPc)
+    const margin = Math.max(3 * ratio, w * 0.14)
+    const size = fitText(g, name, Math.min(20 * ratio, w * 0.7), w - margin * 2, c.font)
+    if (size >= 9 * ratio && h >= size + margin * 2) {
       g.fillStyle = c.label
-      g.font = `600 ${Math.round(Math.min(12 * ratio, w * 0.6))}px ${c.font}`
-      g.fillText(nameOf(note.pitch, s.keyPc), x + w / 2, bottom - 5 * ratio)
+      g.fillText(name, x + w / 2, bottom - margin)
     }
   }
 
@@ -264,9 +280,12 @@ function paint(canvas: HTMLCanvasElement, s: {
     g.fillStyle = light ?? c.white
     rounded(g, x, hitY, w, h - foot, keyRadius, false)
     if (pitch % 12 === 0) {
+      // The C's name at the key's foot, clear of its edges
+      const name = `C${Math.floor(pitch / 12) - 1}`
+      const margin = Math.max(3 * ratio, w * 0.12)
+      fitText(g, name, Math.min(18 * ratio, w * 0.6), w - margin * 2, c.font)
       g.fillStyle = light ? c.label : c.keyLabel
-      g.font = `600 ${Math.round(Math.min(11 * ratio, w * 0.45))}px ${c.font}`
-      g.fillText(`C${Math.floor(pitch / 12) - 1}`, key.x + key.w / 2, hitY + h - foot - 6 * ratio)
+      g.fillText(name, key.x + key.w / 2, hitY + h - foot - margin)
     }
   }
   for (const [pitch, key] of keys) {
