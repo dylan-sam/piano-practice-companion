@@ -98,7 +98,8 @@
 .achievement-text small { color: var(--muted); }
 
 /* The falling notes: the canvas takes the sheet's place, its height fitted to the screen */
-.falling-canvas { display: block; width: 100%; height: min(70vh, 640px); min-height: 260px; image-rendering: pixelated; background: #1a1c2c; }
+/* The falling notes: a clean stage in the theme's colours (falling/stageColors.ts) */
+.falling-canvas { display: block; width: 100%; height: min(78vh, 820px); min-height: 300px; border-radius: 10px; background: var(--desk); }
 @media (orientation: landscape) and (max-height: 500px) { .falling-canvas { height: calc(100svh - 175px); min-height: 160px; } }
 .falling-turn { display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; padding: 28px 16px; }
 .falling-turn strong { font-size: 0.8rem; }

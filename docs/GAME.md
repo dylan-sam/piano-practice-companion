@@ -115,9 +115,15 @@ runner and the hero of Survival) wear the look chosen for "You".
 
 An alternative to the sheet in Lead Sheet, Exercises and Lick Sightreading
 (**Display → Falling notes**), and so in the lessons that open them. Notes fall
-onto a keyboard in time with the band. The right hand in blue, the left in
-orange; a note hit turns green, a note passed without a hit grey, a wrong key
-flashes red. The keyboard spans the notes from C to C (two octaves at least); on a phone it
+onto a keyboard in time with the band, as slim bars with round ends and the
+note's name at their foot. They fall on a dark stage, in light mode too, over
+an ivory keyboard with rounded keys. Each theme has its own colours
+(`stageColors.ts`). Sober has night blue with amber and violet, Jazz navy with
+gold and blue, Watercolour slate with terracotta and soft blue, Cartoon indigo
+with yellow and pink. The right hand takes the warm colour and the left hand
+the cool one. A note hit turns green, a note passed without a hit turns grey,
+and a wrong key flashes red. The key you hold lights up in the colour of its
+note. The keyboard spans the notes from C to C (two octaves at least); on a phone it
 holds only the song's notes, from the white key below the lowest to the one above the highest
 (ten white keys at least, `fittedRange`), and says so when even those are too many to draw keys
 16 px wide.
@@ -131,14 +137,14 @@ It is offered only where every note to play is known (`fallingNotes.ts`):
 | Chords in any voicing and rhythm | nothing: the Display menu says why |
 
 In the Baroque prelude steps of the Lessons (Unit 11), a written figuration (or
-the upper of two voices) falls in blue over the bass of each chord in orange; the steps of block chords in any
+the upper of two voices) falls in the right hand's colour over the bass of each chord in the left hand's colour; the steps of block chords in any
 rhythm have nothing to drop, and those of your own figuration drop the chord's
 notes on every beat, as a guide.
 
 The judging is the screen's own (`exercises/useMelodyJudging.ts`). The
 falling notes are told of each key judged and grade each right one by how
 close it lands to its note. **Perfect** within a tenth of a beat, **Good**
-otherwise. With hit effects on, each grade shows with a burst of pixels, and a
+otherwise. With hit effects on, each grade shows with a widening ring, and a
 combo counts the hits in a row. Perfect and Good hits count for the missions
 and achievements, and a piece played to its end too. On a phone held upright
 the screen asks to be turned sideways.

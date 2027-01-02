@@ -348,7 +348,8 @@ export function MelodySightreading({ kind }: { kind: ReadingKind }) {
                 disabled={!leadSheets.length}>Choose random {words.item}</button>
             </div>)}
           {tune && falling.on && <FallingView notes={falling.notes} beat={falling.beat} bars={falling.bars} playing={playing}
-            held={keyboard.held} anyOctave={settings.anyOctave} keyListenerRef={keyListenerRef} />}
+            held={keyboard.held} anyOctave={settings.anyOctave} keyListenerRef={keyListenerRef}
+            keyPc={shownChart!.key + shownTranspose} />}
           {falling.on && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} playClicks={mixerProps.playClicks} />}
           {tune && !falling.on && <ReadingSheet chart={shownChart!} style={style} transpose={shownTranspose} position={position} beat={beat}
             playing={playing} loopPicking={loopPicking} loop={practice.loop} feedback={feedback} chordFeedback={chordFeedback} reading={reading}

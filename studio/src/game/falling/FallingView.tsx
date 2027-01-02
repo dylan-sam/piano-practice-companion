@@ -1,22 +1,25 @@
 // The falling-notes reader (an alternative to the sheet in the melody sightreaders): notes fall
-// onto a keyboard in time with the band, the right hand in blue and the left in orange, and turn
-// green when hit. With hit effects on, each hit shows Perfect or Good with a burst of pixels, and
-// a combo counts the hits in a row. Drawn on a canvas in the game palette; on a phone held upright
-// it asks to be turned sideways. On a phone the keyboard holds only the song's notes, and says so
+// onto a keyboard in time with the band, as rounded bars with their note's name, the right hand in
+// the theme's light and the left in its second colour (stageColors.ts), and turn green when hit.
+// The key played lights in the colour of its note. With hit effects on, each hit shows Perfect or
+// Good with a ring, and a combo counts the hits in a row. Drawn on a canvas; on a phone held
+// upright it asks to be turned sideways. On a phone the keyboard holds only the song's notes, and says so
 // when even those are too many to draw keys that can be told apart.
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { recordGame } from '../gameCheck'
 import { useGame } from '../gameState'
-import { PALETTE } from '../pixels'
+import { spellRoot } from '../../music/chords'
 import { usePortraitPhone } from '../usePortraitPhone'
 import type { JudgedKey } from '../../exercises/useMelodyJudging'
 import { useDrawerScreen } from '../../ui/useNarrowScreen'
 import { fittedRange, GOOD_WITHIN, gradeHit, isBlack, keyboardRange, whiteKeys, type FallingNote, type HitGrade } from './fallingNotes'
+import { useStageColors, type StageColors } from './stageColors'
 import '../game.css'
 
-const LOOKAHEAD_BEATS = 6 // beats of notes shown above the keyboard
-const KEYBOARD_SHARE = 0.2 // of the canvas height
+const LOOKAHEAD_BEATS = 4 // beats of notes shown above the keyboard: a beat is tall, so a note is long and slim
+const KEYBOARD_SHARE = 0.16 // of the canvas height
+const BAR_SHARE = 0.62 // of a key's width: a note is a slim bar over its key
 const EFFECT_MS = 700
 const FLUSH_MS = 4000 // grades are written to the game every few seconds
 const MIN_WHITE_PX = 16 // narrower white keys (CSS pixels) cannot be told apart on a phone
@@ -32,6 +35,7 @@ export interface FallingViewProps {
   held: ReadonlySet<number>
   anyOctave: boolean
   keyListenerRef: RefObject<JudgedKey | null> // set here: told of each key judged
+  keyPc: number // the key played in (its tonic's pitch class): the notes' names are spelled in it
 }
 
 /** Where each key of the range is drawn: its left edge and width, in canvas pixels. */
@@ -53,8 +57,9 @@ function keyLayout(low: number, high: number, width: number): Map<number, { x: n
 }
 
 /** The falling notes, drawn while mounted. */
-export function FallingView({ notes, beat, bars, playing, held, anyOctave, keyListenerRef }: FallingViewProps) {
+export function FallingView({ notes, beat, bars, playing, held, anyOctave, keyListenerRef, keyPc }: FallingViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const colors = useStageColors()
   const game = useGame()
   const effectsOn = game.settings.effects
   const portrait = usePortraitPhone()
@@ -66,9 +71,9 @@ export function FallingView({ notes, beat, bars, playing, held, anyOctave, keyLi
   const tooWide = phone && width > 0 && whites * MIN_WHITE_PX > width
   // What changes every frame lives in refs, so the drawing loop never restarts
   const state = useRef({ hit: new Set<FallingNote>(), missed: new Set<FallingNote>(), wrong: new Map<number, number>(),
-    effects: [] as Effect[], combo: 0, best: 0, perfect: 0, good: 0, lastFlush: 0, notes, held, effectsOn, anyOctave, beat, bars, range })
+    effects: [] as Effect[], combo: 0, best: 0, perfect: 0, good: 0, lastFlush: 0, notes, held, effectsOn, anyOctave, beat, bars, range, keyPc })
   // The latest props for the drawing loop, after each render
-  useEffect(() => { Object.assign(state.current, { notes, held, effectsOn, anyOctave, beat, bars, range }) })
+  useEffect(() => { Object.assign(state.current, { notes, held, effectsOn, anyOctave, beat, bars, range, keyPc }) })
 
   // A new piece starts with nothing hit
   useEffect(() => {
@@ -120,12 +125,12 @@ export function FallingView({ notes, beat, bars, playing, held, anyOctave, keyLi
     if (!canvas || portrait) return
     let frame = 0
     const draw = () => {
-      paint(canvas, state.current)
+      if (colors.current) paint(canvas, state.current, colors.current)
       frame = requestAnimationFrame(draw)
     }
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
-  }, [portrait])
+  }, [portrait, colors])
 
   if (portrait) {
     return <div className="falling-turn pixel-panel"><strong className="pixel-font">Turn your phone sideways</strong>
@@ -160,14 +165,26 @@ function flush(s: { perfect: number; good: number; lastFlush: number }): void {
   s.lastFlush = performance.now()
 }
 
-/** A palette colour. */
-const color = (key: string) => PALETTE[key]
+/**
+ * A rectangle with rounded corners (a plain one where the browser has no roundRect). `top` false
+ * keeps the top corners square, for a key hanging from the hit line.
+ */
+function rounded(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, radius: number, top = true): void {
+  const r = Math.min(radius, w / 2, h / 2)
+  g.beginPath()
+  if (g.roundRect) g.roundRect(x, y, w, h, top ? r : [0, 0, r, r])
+  else g.rect(x, y, w, h)
+  g.fill()
+}
 
-/** Draw one frame. */
+/** A note's name for its bar, spelled in the key played (F♯ in D major, B♭ in C), with typeset signs. */
+const nameOf = (pitch: number, keyPc: number) => spellRoot(((pitch % 12) + 12) % 12, keyPc).replace('b', '\u266d').replace('#', '\u266f')
+
+/** Draw one frame in the theme's colours. */
 function paint(canvas: HTMLCanvasElement, s: {
   notes: FallingNote[]; hit: Set<FallingNote>; missed: Set<FallingNote>; wrong: Map<number, number>; effects: Effect[]
-  combo: number; held: ReadonlySet<number>; effectsOn: boolean; beat: () => number; bars: number[]; range: [number, number]
-}): void {
+  combo: number; held: ReadonlySet<number>; effectsOn: boolean; beat: () => number; bars: number[]; range: [number, number]; keyPc: number
+}, c: StageColors): void {
   const ratio = window.devicePixelRatio || 1
   const width = Math.round(canvas.clientWidth * ratio)
   const height = Math.round(canvas.clientHeight * ratio)
@@ -182,22 +199,23 @@ function paint(canvas: HTMLCanvasElement, s: {
   const keyboardH = Math.max(48 * ratio, Math.round(height * KEYBOARD_SHARE))
   const hitY = height - keyboardH
   const perBeat = hitY / LOOKAHEAD_BEATS
-  const unit = Math.max(2, Math.round(ratio * 2)) // the pixel size of outlines
-  const yOf = (b: number) => Math.round(hitY - (b - beat) * perBeat)
+  const yOf = (b: number) => hitY - (b - beat) * perBeat
+  const gap = Math.max(1, Math.round(ratio)) // between the keys and around the notes
 
-  g.fillStyle = color('k')
+  g.fillStyle = c.stage
   g.fillRect(0, 0, width, height)
   // Lanes at each C, and the bars' lines
-  g.fillStyle = color('K')
-  for (const [pitch, key] of keys) if (pitch % 12 === 0) g.fillRect(Math.round(key.x), 0, unit / 2, hitY)
+  g.fillStyle = c.lane
+  for (const [pitch, key] of keys) if (pitch % 12 === 0) g.fillRect(Math.round(key.x), 0, gap, hitY)
   for (const start of s.bars) {
     const y = yOf(start)
-    if (y < 0 || y > hitY) continue
-    g.fillStyle = color('g')
-    g.fillRect(0, y, width, unit / 2)
+    if (y >= 0 && y <= hitY) g.fillRect(0, Math.round(y), width, gap)
   }
 
-  // The notes, the left hand under the right
+  // The notes, the left hand under the right, each named at its foot when there is room
+  const sounding = new Map<number, string>() // the keys a note is reaching now, and its colour
+  g.textAlign = 'center'
+  g.textBaseline = 'alphabetic'
   for (const note of s.notes) {
     if (note.end < beat - 1) continue
     if (note.start > beat + LOOKAHEAD_BEATS) break
@@ -209,42 +227,73 @@ function paint(canvas: HTMLCanvasElement, s: {
     }
     const top = yOf(note.end)
     const bottom = yOf(note.start)
-    const h = Math.max(unit * 3, bottom - top - unit)
-    const [fill, edge] = s.hit.has(note) ? ['l', 'e'] : s.missed.has(note) ? ['g', 'K'] : note.hand === 'right' ? ['c', 'B'] : ['o', 'r']
-    const x = Math.round(key.x + unit / 2)
-    const w = Math.max(unit * 2, Math.round(key.w - unit))
-    g.fillStyle = color(edge)
-    g.fillRect(x, bottom - h, w, h)
-    g.fillStyle = color(fill)
-    g.fillRect(x + unit, bottom - h + unit, w - unit * 2, h - unit * 2)
-  }
-
-  // The hit line and the keyboard: white keys, then black ones; held keys lit, wrong ones red
-  g.fillStyle = color('y')
-  g.fillRect(0, hitY - unit, width, unit)
-  const lit = (pitch: number) => {
-    const wrongAt = s.wrong.get(pitch)
-    if (wrongAt && now - wrongAt < 300) return 'r'
-    return s.held.has(pitch) ? 'y' : null
-  }
-  for (const black of [false, true]) {
-    for (const [pitch, key] of keys) {
-      if (key.black !== black) continue
-      const h = black ? Math.round(keyboardH * 0.6) : keyboardH
-      g.fillStyle = color('k')
-      g.fillRect(Math.round(key.x), hitY, Math.round(key.w), h)
-      g.fillStyle = color(lit(pitch) ?? (black ? 'K' : 'w'))
-      g.fillRect(Math.round(key.x) + unit / 2, hitY, Math.round(key.w) - unit, h - unit / 2)
-      if (!black && pitch % 12 === 0) {
-        g.fillStyle = color('g')
-        g.font = `${Math.round(7 * ratio)}px 'Press Start 2P', monospace`
-        g.textAlign = 'center'
-        g.fillText(`C${Math.floor(pitch / 12) - 1}`, key.x + key.w / 2, height - 6 * ratio)
-      }
+    const w = Math.max(gap * 3, Math.round(key.w * (key.black ? 0.9 : BAR_SHARE)))
+    const radius = Math.min(w / 2, 8 * ratio) // round ends, like a pill on a narrow key
+    const h = Math.max(radius * 2, bottom - top - gap * 2)
+    const fill = s.hit.has(note) ? c.hit : s.missed.has(note) ? c.missed : note.hand === 'right' ? c.right : c.left
+    const x = key.x + (key.w - w) / 2
+    g.fillStyle = fill
+    rounded(g, x, bottom - h, w, h, radius)
+    if (note.start <= beat && note.end > beat) sounding.set(note.pitch, fill)
+    if (w >= 11 * ratio && h >= 18 * ratio) {
+      g.fillStyle = c.label
+      g.font = `600 ${Math.round(Math.min(12 * ratio, w * 0.6))}px ${c.font}`
+      g.fillText(nameOf(note.pitch, s.keyPc), x + w / 2, bottom - 5 * ratio)
     }
   }
 
-  // Perfect and Good, a burst of pixels, and the combo
+  // The keyboard under the stage: ivory keys with round feet and a gap between them, a shaded
+  // foot on the white keys, a lit edge on the black ones. A held key lights in its note's colour
+  // (the hit line's when no note is there), a wrong one in red for a moment
+  const lit = (pitch: number) => {
+    const wrongAt = s.wrong.get(pitch)
+    if (wrongAt && now - wrongAt < 300) return c.wrong
+    return s.held.has(pitch) ? sounding.get(pitch) ?? c.line : null
+  }
+  const keyGap = Math.max(2 * ratio, Math.round(gap * 2))
+  const keyRadius = 6 * ratio
+  const foot = 5 * ratio
+  for (const [pitch, key] of keys) {
+    if (key.black) continue
+    const x = key.x + keyGap / 2
+    const w = key.w - keyGap
+    const h = keyboardH - keyGap
+    const light = lit(pitch)
+    g.fillStyle = light ?? c.whiteShade
+    rounded(g, x, hitY, w, h, keyRadius, false)
+    g.fillStyle = light ?? c.white
+    rounded(g, x, hitY, w, h - foot, keyRadius, false)
+    if (pitch % 12 === 0) {
+      g.fillStyle = light ? c.label : c.keyLabel
+      g.font = `600 ${Math.round(Math.min(11 * ratio, w * 0.45))}px ${c.font}`
+      g.fillText(`C${Math.floor(pitch / 12) - 1}`, key.x + key.w / 2, hitY + h - foot - 6 * ratio)
+    }
+  }
+  for (const [pitch, key] of keys) {
+    if (!key.black) continue
+    const w = key.w * 0.86
+    const x = key.x + (key.w - w) / 2
+    const h = Math.round(keyboardH * 0.6)
+    const light = lit(pitch)
+    g.fillStyle = c.stage // a thin outline against the white keys
+    rounded(g, x - keyGap / 2, hitY, w + keyGap, h + keyGap / 2, keyRadius * 0.7, false)
+    g.fillStyle = light ?? c.black
+    rounded(g, x, hitY, w, h, keyRadius * 0.6, false)
+    if (!light) {
+      g.fillStyle = c.blackShine
+      rounded(g, x + w * 0.2, hitY + h - 7 * ratio, w * 0.6, 3 * ratio, 1.5 * ratio)
+    }
+  }
+
+  // The hit line over the keys, softly lit
+  g.save()
+  g.shadowColor = c.line
+  g.shadowBlur = 14 * ratio
+  g.fillStyle = c.line
+  g.fillRect(0, hitY - 3 * ratio, width, 3 * ratio)
+  g.restore()
+
+  // Perfect and Good with a widening ring, and the combo
   s.effects = s.effects.filter((e) => now - e.born < EFFECT_MS)
   if (!s.effectsOn) return
   for (const effect of s.effects) {
@@ -252,24 +301,23 @@ function paint(canvas: HTMLCanvasElement, s: {
     if (!key) continue
     const t = (now - effect.born) / EFFECT_MS
     const cx = key.x + key.w / 2
-    const tone = effect.grade === 'perfect' ? 'y' : 'C'
+    const tone = effect.grade === 'perfect' ? c.hit : c.line
     g.globalAlpha = 1 - t
-    for (let i = 0; i < 8; i++) {
-      const angle = (i / 8) * Math.PI * 2 + effect.seed
-      const r = t * 34 * ratio
-      g.fillStyle = color(i % 2 ? tone : 'w')
-      g.fillRect(Math.round(cx + Math.cos(angle) * r), Math.round(hitY - 6 * ratio + Math.sin(angle) * r * 0.6), unit * 2, unit * 2)
-    }
-    g.fillStyle = color(tone)
-    g.font = `${Math.round(10 * ratio)}px 'Press Start 2P', monospace`
+    g.strokeStyle = tone
+    g.lineWidth = 2 * ratio
+    g.beginPath()
+    g.ellipse(cx, hitY, (8 + t * 26) * ratio, (4 + t * 10) * ratio, 0, 0, Math.PI * 2)
+    g.stroke()
+    g.fillStyle = tone
+    g.font = `700 ${Math.round(12 * ratio)}px ${c.font}`
     g.textAlign = 'center'
-    g.fillText(effect.grade === 'perfect' ? 'PERFECT' : 'GOOD', cx, hitY - (18 + t * 26) * ratio)
+    g.fillText(effect.grade === 'perfect' ? 'Perfect' : 'Good', cx, hitY - (18 + t * 26) * ratio)
     g.globalAlpha = 1
   }
   if (s.combo >= 2) {
-    g.fillStyle = color('y')
-    g.font = `${Math.round(10 * ratio)}px 'Press Start 2P', monospace`
+    g.fillStyle = c.text
+    g.font = `700 ${Math.round(13 * ratio)}px ${c.font}`
     g.textAlign = 'left'
-    g.fillText(`COMBO ${s.combo}`, 10 * ratio, 20 * ratio)
+    g.fillText(`Combo ${s.combo}`, 12 * ratio, 22 * ratio)
   }
 }

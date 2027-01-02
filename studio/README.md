@@ -132,7 +132,10 @@ a PPC .json file; a MusicXML score) and **Export playlist as...** (a playlist, t
 App Playlist included. A .txt list of PPC links or of iReal Pro links, a PPC .json
 file written with `serializeStudioPlaylists`, a .zip of MusicXML scores). MusicXML is
 written by `src/formats/musicxmlWrite.ts` (melody, chord symbols, key, meters, repeats,
-endings, marks, tempo; the shipped lead sheets read back unchanged, `tests/musicxmlWrite.test.ts`),
+endings, marks, tempo; the shipped lead sheets read back unchanged, `tests/musicxmlWrite.test.ts`).
+Every export is checked against the official MusicXML 4.0 schema (`tests/musicxmlValid.test.ts`,
+the schema in `tests/musicxml-schema`, read with `xmllint-wasm`). That covers the shipped songs,
+the lesson songs, the Bach parts, the licks, the lesson exercises and a chart with every marking,
 zip archives by `src/formats/zip.ts` (stored, no compression; it also reads .mxl files).
 Several one-song iReal Pro links imported together go into one playlist, "iReal Pro links".
 A new song is saved into a playlist chosen in `src/ui/SaveToPlaylist.tsx`, and so is a song opened
