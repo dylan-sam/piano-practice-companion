@@ -7,7 +7,7 @@
 // order, so the sheet can follow the player note by note.
 
 import { barMeters, type Chart, type ChartBar } from './chart'
-import { noteName, parseChord, spellRoot, transposeChord } from './chords'
+import { noteName, parseChord, spellRoot, transposeChord, type Chord } from './chords'
 import { notesByBar, type MelodyNote } from './melody'
 import { displayText, type DisplaySettings } from '../ui/display'
 
@@ -132,9 +132,16 @@ export function chordText(symbol: string | null, transpose: number, keyPc: numbe
   // written key a chart's own spelling stands (F#o7 in C minor, as Bach writes it, not Gbo7)
   const moved = transposeChord(chord, transpose)
   const written = transpose % 12 === 0 ? /^([A-G][b#]?)[^/]*(?:\/([A-G][b#]?))?$/.exec(symbol) : null
-  const root = written?.[1] ?? spellRoot(moved.root, keyPc)
-  const bass = written?.[2] ?? spellRoot(moved.bass, keyPc)
-  const label = root + moved.suffix + (moved.bass !== moved.root ? `/${bass}` : '')
+  return chordName(moved, keyPc, display, written?.[1], written?.[2])
+}
+
+/**
+ * A chord as plain text in the Display menu's notation, its roots spelled in the key played
+ * (`root` and `bass` as written, when given).
+ */
+export function chordName(chord: Chord, keyPc: number, display: DisplaySettings,
+  root = spellRoot(chord.root, keyPc), bass = spellRoot(chord.bass, keyPc)): string {
+  const label = root + chord.suffix + (chord.bass !== chord.root ? `/${bass}` : '')
   return displayText(label, display, display.roman ? keyPc : null)
     .replace(/\^/g, '\u0394').replace(/h/g, '\u00f8').replace(/(?<!n)o/g, '\u00b0')
 }

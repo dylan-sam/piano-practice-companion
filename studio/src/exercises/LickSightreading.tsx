@@ -510,7 +510,7 @@ export function LickSightreading() {
             </p>}
           </div>
           {reachedGoal && <LessonDone />}
-          {shownChart && falling.on && <FallingView notes={falling.notes} beat={falling.beat} bars={falling.bars} playing={playing}
+          {shownChart && falling.on && <FallingView notes={falling.notes} beat={falling.beat} bars={falling.bars} chords={falling.chords} playing={playing}
             held={keyboard.held} anyOctave={settings.anyOctave} keyListenerRef={keyListenerRef}
             keyPc={shownChart.key + shownTranspose} />}
           {falling.on && <GameSync sync={mixerProps.sync} onSync={mixerProps.onSync} playClicks={mixerProps.playClicks} />}

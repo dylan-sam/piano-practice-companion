@@ -4,6 +4,7 @@
 
 import type { MelodyOccurrence } from '../../engine/melody'
 import type { Timeline } from '../../engine/timeline'
+import type { Chord } from '../../music/chords'
 import { handEvents, STAGE_OF } from '../../lessons/songExcerpt'
 import type { LeftHandStage } from '../../exercises/sightReading'
 import type { CheckMode } from '../../exercises/melodyReading'
@@ -128,3 +129,20 @@ export function gradeHit(notes: readonly FallingNote[], hit: ReadonlySet<Falling
 
 /** Whether a key is black. */
 export const isBlack = (pitch: number): boolean => [1, 3, 6, 8, 10].includes(((pitch % 12) + 12) % 12)
+
+/**
+ * Where the chord changes on a timeline, and to what: a chord held over the next bar, or played
+ * again right after itself, is not a change.
+ */
+export function chordChanges(timeline: Timeline): { at: number; chord: Chord }[] {
+  const changes: { at: number; chord: Chord }[] = []
+  let last = ''
+  let end = -1
+  for (const slot of timeline.slots) {
+    const name = `${slot.chord.root} ${slot.chord.suffix} ${slot.chord.bass}`
+    if (name !== last || slot.start > end + 1e-6) changes.push({ at: slot.start, chord: slot.chord })
+    last = name
+    end = slot.start + slot.beats
+  }
+  return changes
+}

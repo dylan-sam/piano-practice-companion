@@ -1,6 +1,7 @@
 // The falling-notes reader (an alternative to the sheet in the melody sightreaders): notes fall
 // onto a keyboard in time with the band, as rounded bars with their note's name, the right hand in
 // the theme's light and the left in its second colour (stageColors.ts), and turn green when hit.
+// A faint line crosses the stage at each chord change, the chord's name at its right end.
 // The key played lights in the colour of its note. With hit effects on, each hit shows Perfect or
 // Good with a ring, and a combo counts the hits in a row. Drawn on a canvas; on a phone held
 // upright it asks to be turned sideways. On a phone the keyboard holds only the song's notes, and says so
@@ -9,7 +10,9 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { recordGame } from '../gameCheck'
 import { useGame } from '../gameState'
-import { spellRoot } from '../../music/chords'
+import { chordName } from '../../music/abc'
+import { spellRoot, type Chord } from '../../music/chords'
+import { useDisplay } from '../../ui/display'
 import { usePortraitPhone } from '../usePortraitPhone'
 import type { JudgedKey } from '../../exercises/useMelodyJudging'
 import { useDrawerScreen } from '../../ui/useNarrowScreen'
@@ -32,6 +35,7 @@ export interface FallingViewProps {
   notes: FallingNote[]
   beat: () => number // the band's heard beat
   bars: number[] // beats where bars start
+  chords: { at: number; chord: Chord }[] // where the chord changes, and to what
   playing: boolean
   held: ReadonlySet<number>
   anyOctave: boolean
@@ -58,7 +62,7 @@ function keyLayout(low: number, high: number, width: number): Map<number, { x: n
 }
 
 /** The falling notes, drawn while mounted. */
-export function FallingView({ notes, beat, bars, playing, held, anyOctave, keyListenerRef, keyPc }: FallingViewProps) {
+export function FallingView({ notes, beat, bars, chords, playing, held, anyOctave, keyListenerRef, keyPc }: FallingViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const colors = useStageColors()
   const game = useGame()
@@ -71,12 +75,15 @@ export function FallingView({ notes, beat, bars, playing, held, anyOctave, keyLi
   const octaves = Math.max(2, Math.min(7, Math.floor(width / (7 * WHITE_PX))))
   const range = useMemo(() => (phone ? fittedRange(notes) : keyboardRange(notes, octaves)), [phone, notes, octaves])
   const whites = whiteKeys(range[0], range[1])
+  // The chord changes, named in the Display menu's notation
+  const display = useDisplay()
+  const changes = useMemo(() => chords.map(({ at, chord }) => ({ at, name: chordName(chord, keyPc, display) })), [chords, keyPc, display])
   const tooWide = phone && width > 0 && whites * MIN_WHITE_PX > width
   // What changes every frame lives in refs, so the drawing loop never restarts
   const state = useRef({ hit: new Set<FallingNote>(), missed: new Set<FallingNote>(), wrong: new Map<number, number>(),
-    effects: [] as Effect[], combo: 0, best: 0, perfect: 0, good: 0, lastFlush: 0, notes, held, effectsOn, anyOctave, beat, bars, range, keyPc })
+    effects: [] as Effect[], combo: 0, best: 0, perfect: 0, good: 0, lastFlush: 0, notes, held, effectsOn, anyOctave, beat, bars, changes, range, keyPc })
   // The latest props for the drawing loop, after each render
-  useEffect(() => { Object.assign(state.current, { notes, held, effectsOn, anyOctave, beat, bars, range, keyPc }) })
+  useEffect(() => { Object.assign(state.current, { notes, held, effectsOn, anyOctave, beat, bars, changes, range, keyPc }) })
 
   // A new piece starts with nothing hit
   useEffect(() => {
@@ -199,7 +206,8 @@ const nameOf = (pitch: number, keyPc: number) => spellRoot(((pitch % 12) + 12) %
 /** Draw one frame in the theme's colours. */
 function paint(canvas: HTMLCanvasElement, s: {
   notes: FallingNote[]; hit: Set<FallingNote>; missed: Set<FallingNote>; wrong: Map<number, number>; effects: Effect[]
-  combo: number; held: ReadonlySet<number>; effectsOn: boolean; beat: () => number; bars: number[]; range: [number, number]; keyPc: number
+  combo: number; held: ReadonlySet<number>; effectsOn: boolean; beat: () => number; bars: number[]
+  changes: { at: number; name: string }[]; range: [number, number]; keyPc: number
 }, c: StageColors): void {
   const ratio = window.devicePixelRatio || 1
   const width = Math.round(canvas.clientWidth * ratio)
@@ -227,6 +235,15 @@ function paint(canvas: HTMLCanvasElement, s: {
     const y = yOf(start)
     if (y >= 0 && y <= hitY) g.fillRect(0, Math.round(y), width, gap)
   }
+  // A faint line at each chord change, under the notes (its name is written over them, below)
+  // The chords' names at the size of the notes' names on a white key
+  const whiteW = width / whiteKeys(low, high)
+  const chordSize = Math.round(Math.max(12 * ratio, Math.min(20 * ratio, whiteW * BAR_SHARE * 0.7)))
+  const shownChanges = s.changes.filter(({ at }) => yOf(at) >= chordSize && yOf(at) <= hitY)
+  g.globalAlpha = 0.45
+  g.fillStyle = c.line
+  for (const { at } of shownChanges) g.fillRect(0, Math.round(yOf(at)), width, Math.max(1, Math.round(1.5 * ratio)))
+  g.globalAlpha = 1
 
   // The notes, the left hand under the right, each named at its foot when there is room
   const sounding = new Map<number, string>() // the keys a note is reaching now, and its colour
@@ -260,6 +277,24 @@ function paint(canvas: HTMLCanvasElement, s: {
       g.fillText(name, x + w / 2, bottom - margin)
     }
   }
+
+  // Each chord's name at the right end of its line, on a dark tab so a note under it cannot hide it
+  g.font = `700 ${chordSize}px ${c.font}`
+  g.textAlign = 'right'
+  g.textBaseline = 'bottom'
+  for (const { at, name } of shownChanges) {
+    const y = Math.round(yOf(at))
+    const pad = 5 * ratio
+    const w = g.measureText(name).width + pad * 2
+    g.globalAlpha = 0.75
+    g.fillStyle = c.stage
+    rounded(g, width - w - 4 * ratio, y - chordSize - pad, w, chordSize + pad, 4 * ratio)
+    g.globalAlpha = 0.9
+    g.fillStyle = c.text
+    g.fillText(name, width - 4 * ratio - pad, y - pad / 2)
+    g.globalAlpha = 1
+  }
+  g.textBaseline = 'alphabetic'
 
   // The keyboard under the stage: ivory keys with round feet and a gap between them, a shaded
   // foot on the white keys, a lit edge on the black ones. A held key lights in its note's colour

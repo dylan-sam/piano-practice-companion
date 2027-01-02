@@ -123,7 +123,10 @@ gold and blue, Watercolour slate with terracotta and soft blue, Cartoon indigo
 with yellow and pink. The right hand takes the warm colour and the left hand
 the cool one. A note hit turns green, a note passed without a hit turns grey,
 and a wrong key flashes red. The key you hold lights up in the colour of its
-note. The keyboard spans the notes from C to C, two octaves at least. A wider
+note. A faint line crosses the stage at each chord change, with the chord's
+name at its right end, the size of the notes' names. It is written as the
+Display menu writes chords, and a chord held over the next bar draws no new
+line (`chordChanges`). The keyboard spans the notes from C to C, two octaves at least. A wider
 screen shows more octaves (keys about 40 px wide, up to seven), with the song's
 notes kept in the middle, and the falling notes take the whole width beside the
 song list. On a phone it

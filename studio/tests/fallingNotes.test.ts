@@ -2,8 +2,10 @@
 import { describe, expect, test } from 'vitest'
 import { buildTimeline } from '../src/engine/timeline'
 import { chartFromMeasures } from '../src/music/chart'
-import { fallingNotes, fittedRange, fallingUnavailable, gradeHit, keyboardRange, whiteKeys, type FallingNote } from '../src/game/falling/fallingNotes'
+import { chordChanges, fallingNotes, fittedRange, fallingUnavailable, gradeHit, keyboardRange, whiteKeys, type FallingNote } from '../src/game/falling/fallingNotes'
 import type { MelodyOccurrence } from '../src/engine/melody'
+import { chordName } from '../src/music/abc'
+import { DEFAULT_DISPLAY } from '../src/ui/display'
 
 const melody: MelodyOccurrence[] = [
   { measure: 0, at: 0, start: 4, end: 5, pitch: 72, chorus: 0 },
@@ -69,5 +71,19 @@ describe('the keyboard of a phone', () => {
     expect(whiteKeys(low, high)).toBe(10)
     expect(low).toBeLessThan(64)
     expect(high).toBeGreaterThan(65)
+  })
+})
+
+describe('the chord lines', () => {
+  test('a line at each change, none where a chord is held over the next bar', () => {
+    const held = buildTimeline(chartFromMeasures({ title: 't', style: 'swing', key: 0, bpm: 120 }, [['D-7'], ['G7'], ['G7'], ['C^7']]), 0, 1)
+    const changes = chordChanges(held)
+    expect(changes.map((c) => c.at)).toEqual([8, 12, 20, 24])
+    expect(changes.map((c) => chordName(c.chord, 0, DEFAULT_DISPLAY))).toEqual(['D-7', 'G7', 'C\u03947', 'D-7'])
+  })
+  test('the names follow the key and the Display menu', () => {
+    const [first] = chordChanges(buildTimeline(chartFromMeasures({ title: 't', style: 'swing', key: 0, bpm: 120 }, [['D-7']]), 3, 1))
+    expect(chordName(first.chord, 3, DEFAULT_DISPLAY)).toBe('F-7')
+    expect(chordName(first.chord, 3, { ...DEFAULT_DISPLAY, minor: 'm' })).toBe('Fm7')
   })
 })
