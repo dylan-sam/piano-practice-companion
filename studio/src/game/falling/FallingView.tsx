@@ -23,6 +23,7 @@ const BAR_SHARE = 0.68 // of a key's width: a note is a slim bar over its key
 const EFFECT_MS = 700
 const FLUSH_MS = 4000 // grades are written to the game every few seconds
 const MIN_WHITE_PX = 16 // narrower white keys (CSS pixels) cannot be told apart on a phone
+const WHITE_PX = 40 // a comfortable white key: a wider screen shows more octaves, each key about this wide
 
 interface Effect { x: number; y: number; grade: HitGrade; born: number; seed: number }
 
@@ -63,10 +64,12 @@ export function FallingView({ notes, beat, bars, playing, held, anyOctave, keyLi
   const game = useGame()
   const effectsOn = game.settings.effects
   const portrait = usePortraitPhone()
-  // The keys drawn: on a phone only the song's notes, elsewhere whole octaves
+  // The keys drawn: on a phone only the song's notes, elsewhere whole octaves, as many as the
+  // width holds with keys about WHITE_PX wide (two at least)
   const phone = useDrawerScreen()
-  const range = useMemo(() => (phone ? fittedRange(notes) : keyboardRange(notes)), [phone, notes])
   const width = useCanvasWidth(canvasRef, !portrait)
+  const octaves = Math.max(2, Math.min(7, Math.floor(width / (7 * WHITE_PX))))
+  const range = useMemo(() => (phone ? fittedRange(notes) : keyboardRange(notes, octaves)), [phone, notes, octaves])
   const whites = whiteKeys(range[0], range[1])
   const tooWide = phone && width > 0 && whites * MIN_WHITE_PX > width
   // What changes every frame lives in refs, so the drawing loop never restarts

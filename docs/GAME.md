@@ -123,7 +123,10 @@ gold and blue, Watercolour slate with terracotta and soft blue, Cartoon indigo
 with yellow and pink. The right hand takes the warm colour and the left hand
 the cool one. A note hit turns green, a note passed without a hit turns grey,
 and a wrong key flashes red. The key you hold lights up in the colour of its
-note. The keyboard spans the notes from C to C (two octaves at least); on a phone it
+note. The keyboard spans the notes from C to C, two octaves at least. A wider
+screen shows more octaves (keys about 40 px wide, up to seven), with the song's
+notes kept in the middle, and the falling notes take the whole width beside the
+song list. On a phone it
 holds only the song's notes, from the white key below the lowest to the one above the highest
 (ten white keys at least, `fittedRange`), and says so when even those are too many to draw keys
 16 px wide.

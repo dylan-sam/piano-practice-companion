@@ -90,13 +90,19 @@ export function fittedRange(notes: readonly FallingNote[]): [low: number, high: 
   return [Math.max(21, low), Math.min(108, high)]
 }
 
-/** The keyboard's lowest and highest keys: the notes' range from C to C, two octaves at least. */
-export function keyboardRange(notes: readonly FallingNote[]): [low: number, high: number] {
-  if (!notes.length) return [48, 72]
+/**
+ * The keyboard's lowest and highest keys: the notes' range from C to C, `octaves` at least (two;
+ * a wide screen asks for more), the notes kept in the middle and never past the piano's 88 keys.
+ */
+export function keyboardRange(notes: readonly FallingNote[], octaves = 2): [low: number, high: number] {
+  if (!notes.length) return [60 - Math.floor(octaves / 2) * 12, 60 + Math.ceil(octaves / 2) * 12]
   let low = Math.floor(Math.min(...notes.map((n) => n.pitch)) / 12) * 12
   let high = Math.ceil((Math.max(...notes.map((n) => n.pitch)) + 1) / 12) * 12
-  while (high - low + 1 < MIN_KEYS) {
-    if (low > 21 && (high >= 108 || (high - 60) >= (60 - low))) low -= 12
+  const keys = Math.max(MIN_KEYS, Math.min(7, octaves) * 12 + 1)
+  // Octaves are added on the side nearer the notes' middle, so the notes stay in the centre
+  const middle = (Math.min(...notes.map((n) => n.pitch)) + Math.max(...notes.map((n) => n.pitch))) / 2
+  while (high - low + 1 < keys) {
+    if (low > 21 && (high >= 108 || (high - middle) >= (middle - low))) low -= 12
     else high += 12
   }
   return [Math.max(21, low), Math.min(108, high)]

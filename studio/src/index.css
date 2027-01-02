@@ -2878,6 +2878,8 @@ input.fader::-moz-range-thumb {
   align-content: start;
   gap: 18px;
 }
+/* With the falling notes, the stage takes the whole width beside the song list: more keys fit */
+.sight-stage:has(> .falling-canvas) { max-width: none; }
 
 .sight-picker {
   padding: 10px 12px;

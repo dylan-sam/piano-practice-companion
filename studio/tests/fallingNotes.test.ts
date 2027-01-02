@@ -41,6 +41,13 @@ describe('falling notes', () => {
     expect(high).toBeGreaterThan(64)
   })
 
+  test('a wide screen shows more octaves, the notes in the middle', () => {
+    const notes: FallingNote[] = [{ start: 0, end: 1, pitch: 60, hand: 'right' }, { start: 1, end: 2, pitch: 72, hand: 'right' }]
+    expect(keyboardRange(notes, 4)).toEqual([36, 84]) // C4 to C5 with two octaves under and one over the top C
+    expect(keyboardRange(notes, 7)).toEqual([24, 108]) // C1 to C8
+    expect(keyboardRange(notes, 1)).toEqual(keyboardRange(notes))
+  })
+
   test('a hit near its note is Perfect, a little later Good', () => {
     const notes = fallingNotes(melody, 'melody', 'chord', timeline, null, 0.5)
     expect(gradeHit(notes, new Set(), 4.05, 72, false)).toEqual({ note: notes[0], grade: 'perfect' })
