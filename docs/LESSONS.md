@@ -188,6 +188,17 @@ eighth notes that start anywhere in the bar (week 4). Each song's first step nam
 recording to listen to (`listen` in `program.ts`), and the first song step has a card of the
 words of jazz (lead sheet, changes, form, chorus, head, comping, swing).
 
+A test checks this order (`studio/tests/lessonOrder.test.ts`). It walks the
+program step by step and reads what each step teaches and uses
+(`studio/src/lessons/concepts.ts`). A drill teaches the chords of the exercise it
+builds, or a voicing in Chord Sightreading. A listen step teaches the pattern and
+the substitutions it lets you hear. A song step that plays chords uses the song's
+chords, and at stage 3 its pattern and the voicing the pattern is made of. It
+fails when a step uses something no earlier step taught. A few gaps are known
+and listed in the test with the reason. Avalon's whole chords in week 2 come
+before the 7th chords are drilled in week 3, and the augmented and sus chords of
+a few songs are never drilled.
+
 ## Scales
 
 Each unit brings one new scale idea and keeps the earlier ones:
